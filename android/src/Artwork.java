@@ -1,4 +1,5 @@
 package studio.rafli.sela.android;
+import android.content.Context;
 
 import android.graphics.*;
 import android.util.Base64;
@@ -32,6 +33,35 @@ final class Artwork {
             if(c.getResponseCode()!=200||c.getContentType()==null||!c.getContentType().startsWith(type))throw new IOException();
             return bytes(c.getInputStream(),limit);
         }finally{c.disconnect();}
+    }
+    static InputStream picture(Context context,String id) throws IOException {
+        File local=Catalog.cover(context,id);
+        if(local.isFile())return new FileInputStream(local);
+        Catalog.get(context).restore(id);
+        String url=Host.imageUrl(id);
+        if(url==null||url.length()>4096)throw new IOException();
+        URL u=new URL(url);
+        String domain=u.getHost().toLowerCase(java.util.Locale.ROOT);
+        if(new PrivacyFilter(true).block(domain))throw new IOException();
+        if(!"https".equals(u.getProtocol())||u.getUserInfo()!=null||u.getPort()!=-1||
+            !(domain.endsWith(".ytimg.com")||domain.endsWith(".googleusercontent.com")||
+            domain.endsWith(".scdn.co")||domain.endsWith(".spotifycdn.com")||
+            domain.endsWith(".ggpht.com")))throw new IOException();
+        File recent=new File(context.getCacheDir(),"art-"+id+".jpg");
+        if(recent.isFile())return new FileInputStream(recent);
+        byte[] jpeg=Base64.decode(image(get(url,2097152,"image/")),Base64.NO_WRAP);
+        File tmp=File.createTempFile("art-",".tmp",context.getCacheDir());
+        try{
+            try(FileOutputStream out=new FileOutputStream(tmp)){out.write(jpeg);}
+            if(tmp.renameTo(recent)){
+                File[] files=context.getCacheDir().listFiles((d,name)->name.startsWith("art-")&&name.endsWith(".jpg"));
+                if(files!=null&&files.length>300){
+                    java.util.Arrays.sort(files,java.util.Comparator.comparingLong(File::lastModified));
+                    for(int i=0;i<files.length-240;i++)files[i].delete();
+                }
+            }
+        }finally{tmp.delete();}
+        return new ByteArrayInputStream(jpeg);
     }
     static String thumbnail(String id) throws Exception{
         if(id==null||!id.matches("[a-zA-Z0-9]{22}"))throw new IOException();

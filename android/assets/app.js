@@ -120,6 +120,10 @@ window.response=({id,type,text:payload})=>{
   if(paired.length)return content(paired,'local')
   return lookup(true)
  }
+ if(type==='echo'){
+  if(network()&&external()&&origin!=='local')content(parse(payload),'LRCLIB')
+  return
+ }
  if(type==='remote'||type==='network'){
   if(!network()||!external()||origin==='local')return
   try{

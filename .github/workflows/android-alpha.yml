@@ -31,7 +31,7 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
-          gradle -p android/host --no-daemon --console plain prepareHost
+          gradle -p android/host --no-daemon --console plain prepareHost probeModule
           bash android/build.sh stage
           bash android/build.sh full
       - uses: actions/upload-artifact@v4

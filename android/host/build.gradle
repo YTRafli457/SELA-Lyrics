@@ -15,3 +15,9 @@ tasks.register('prepareHost', Sync) {
     into '../out/host'
     doLast { println destinationDir.list().sort() }
 }
+
+tasks.register('probeModule', Sync) {
+    dependsOn tasks.testClasses
+    from sourceSets.test.output.classesDirs
+    into '../out/fixture'
+}

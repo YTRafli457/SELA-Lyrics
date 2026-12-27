@@ -66,49 +66,58 @@ public final class Probe extends Instrumentation {
         }
         photo.recycle();
     }
-    private void checkPlayer() throws Exception{
-        check(Streaming.widget("spotify",Streaming.link("spotify","https://open.spotify.com/track/1234567890123456789012?si=x"))
-            .equals("https://open.spotify.com/embed/track/1234567890123456789012"),"Spotify embed destination");
-        check(Streaming.searchPage("ytmusic","tes & langit").getQueryParameter("search_query").equals("tes & langit"),"YouTube search route");
-        check(!Streaming.pageAllowed("ytmusic",Uri.parse("https://m.youtube.com.bad.invalid/")),"Restricted main frame");
-        final CompletableFuture<Boolean> started=new CompletableFuture<>();
-        final CompletableFuture<String> shell=new CompletableFuture<>();
-        final CompletableFuture<Boolean> dialog=new CompletableFuture<>();
-        final WebView[] browser=new WebView[1];
-        final InAppPlayer[] player=new InAppPlayer[1];
-        runOnMainSync(()->{
-            try{
-                InAppPlayer p=player[0]=new InAppPlayer((MainActivity)screen,"ytmusic","https://youtu.be/abcdefghijk",
-                    new JSONObject().put("title","Langit").put("lists",new JSONArray().put("Uji")));
-                ViewGroup root=screen.findViewById(android.R.id.content);
-                ((ViewGroup)root.getChildAt(0)).addView(p,new ViewGroup.LayoutParams(-1,-1));
-                WebView v=browser[0]=p.prepareBrowser();
-                v.getSettings().setBlockNetworkLoads(true);
-                p.navigate();
-                started.complete(!v.getSettings().getAllowFileAccess()&&!v.getSettings().getAllowContentAccess()
-                    &&!android.webkit.CookieManager.getInstance().acceptThirdPartyCookies(v));
-            }catch(Throwable t){started.completeExceptionally(t);}
-        });
-        check(started.get(6,TimeUnit.SECONDS),"Isolated web player with cookie shield");
-        Thread.sleep(1300);
-        runOnMainSync(()->browser[0].evaluateJavascript("typeof Sela==='undefined' && document.querySelector('iframe').src.indexOf('https://www.youtube.com/embed/abcdefghijk?')===0",shell::complete));
-        check("true".equals(shell.get(5,TimeUnit.SECONDS)),"Offline player shell without app bridge");
-        runOnMainSync(()->{
-            try{
-                ViewGroup header=(ViewGroup)player[0].getChildAt(0);
-                header.getChildAt(3).performClick();
-                java.lang.reflect.Field f=InAppPlayer.class.getDeclaredField("dialog");f.setAccessible(true);
-                AlertDialog modal=(AlertDialog)f.get(player[0]);
-                dialog.complete(modal.isShowing());
-                modal.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            }catch(Throwable t){dialog.completeExceptionally(t);}
-        });
-        check(dialog.get(5,TimeUnit.SECONDS),"Playlist dialog opened");
-        Thread.sleep(650);
-        check("true".equals(js("JSON.parse(localStorage['music.lists']).some(l=>l.name==='Uji'&&l.ids.includes('web:ytmusic:video:abcdefghijk'))")),"Provider selection saved to playlist");
-        runOnMainSync(()->{
-            InAppPlayer p=player[0];((ViewGroup)p.getParent()).removeView(p);p.release();
-        });
+    // Test-only classpath. No test package or injection hooks are in either distributed APK.
+    @SuppressWarnings("unchecked")
+    private void nativeFlow(String url) throws Exception {
+        File temp=File.createTempFile("probe-", ".apk",ctx.getCodeCacheDir());
+        try(InputStream in=getContext().getAssets().open("silence.eapk");OutputStream out=new FileOutputStream(temp)){
+            check(temp.setReadOnly(),"Read-only probe");
+            byte[] data=new byte[8192];int n;
+            while((n=in.read(data))!=-1)out.write(data,0,n);
+        }
+        ClassLoader loader=new dalvik.system.DexClassLoader(temp.getPath(),ctx.getCodeCacheDir().getPath(),null,Host.class.getClassLoader());
+        Object fixture=loader.loadClass("studio.rafli.probe.SilenceExtension").getConstructor(String.class).newInstance(url);
+        java.lang.reflect.Field clients=Host.class.getDeclaredField("clients");
+        clients.setAccessible(true);
+        java.util.Map<String,Object> map=(java.util.Map<String,Object>)clients.get(null);
+        Object original=map.put("ytmusic",fixture);
+        try{
+            JSONArray result=Host.browse("ytmusic","search","Hening");
+            check(result.getJSONObject(0).getJSONArray("items").length()==1,"Extension query");
+            check("true".equals(js("Sela.installed('ytmusic')")),"Installed extension bridge");
+            runOnMainSync(()->{ ViewGroup root=screen.findViewById(android.R.id.content); ((WebView)((ViewGroup)root.getChildAt(0)).getChildAt(0)).reload(); });
+            Thread.sleep(2000);
+            js("$('goHome').click(); document.querySelector('[data-page=home]').click(); document.querySelector('.sourceBar button').click()");
+            boolean ready=false;
+            for(int i=0;i<25&&!ready;i++){Thread.sleep(250);ready="true".equals(js("!!document.querySelector('[data-shelf] .sleeve')"));}
+            check(ready,"Real host to home shelves");
+            snap("shelves");
+            js("document.querySelector('[data-shelf] .sleeve').click()");
+            for(int i=0;i<50;i++){
+                advance(null,0,300);
+                if(state.optBoolean("playing")&&state.optInt("position")>100)break;
+            }
+            check("Hening".equals(state.optString("title"))&&state.optBoolean("playing")
+                &&state.optInt("duration")==6000&&state.optInt("position")>0,"EAPK tap to native audio");
+            String id=state.getString("localId");
+            check("ytmusic".equals(state.optString("extension")),"Native source");
+            advance("pause",0,900);
+            check("true".equals(js("!$('mini').hidden && !$('hub').hidden")),"Mini player stays on shelves");
+            js("$('mini').querySelector('.item').click()");
+            Thread.sleep(450);
+            check("true".equals(js("!$('nowPlaying').hidden")),"Now playing");
+            snap("now-playing");
+            js("$('nowPlaying').querySelector('.addTrack').click(); $('popCard').querySelector('.option').click(); $('popCard').querySelector('input').value='Uji'; $('popCard').querySelector('.cta').click()");
+            check("true".equals(js("JSON.parse(localStorage['music.lists']).some(l=>l.name==='Uji'&&l.ids.includes('"+id+"'))")),"Extension playlist");
+            String saved=ctx.getSharedPreferences("library",0).getString("songs","");
+            check(saved.contains(id)&&!saved.contains("silence.eapk")&&!saved.contains("streamables"),"Saved extension reference");
+            advance("next",0,1100);
+            check("Senja".equals(state.optString("title")),"Next extension track");
+            advance("stop",0,500);
+        }finally{
+            map.put("ytmusic",original);
+            temp.delete();
+        }
     }
     @Override public void onStart(){
         Bundle status=new Bundle();int code=Activity.RESULT_CANCELED;
@@ -169,7 +178,7 @@ public final class Probe extends Instrumentation {
             advance("shuffle",0,60);advance("repeat",0,60);advance("sleep",15,60);
             check(state.optBoolean("shuffle")&&state.optInt("repeat")==1&&state.optLong("sleep")>850000,"Shuffle repeat timer");
             advance("stop",0,450);
-            checkPlayer();
+            check("undefined".equals(js("typeof Sela.listen").replace("\"","")),"No web playback bridge");
             check(Streaming.request("spotify","play","Langit & Malam").getPackage().equals(Streaming.SP),"Spotify intent");
             check(Streaming.request("ytmusic","search","A & B").getData().getQueryParameter("q").equals("A & B"),"Music search");
             check(Streaming.link("spotify","https://open.spotify.com/track/1234567890123456789012?si=demo")
@@ -214,6 +223,15 @@ public final class Probe extends Instrumentation {
                 Host.close(provider);
                 ExtensionInfo.ensure(ctx,provider);
                 check(Host.ready(provider),"Reopen "+provider);
+                if("ytmusic".equals(provider)){
+                    try{
+                        JSONArray sections=Host.browse(provider,"search","instrumental");
+                        notes.append("Live catalogue sections ").append(sections.length()).append("\n");
+                    }catch(Exception|LinkageError e){
+                        notes.append("Provider unavailable in CI: ").append(e.getClass().getSimpleName()).append("\n");
+                    }
+                    nativeFlow(url);
+                }
                 ExtensionInfo.remove(ctx,provider);
                 check(!Host.ready(provider),"Unload "+provider);
                 check(info.optBoolean("supported")&&provider.equals(info.getString("adapter")),"Exact "+provider+" package");

@@ -21,6 +21,9 @@ final class Catalog {
     private final Context app;
     private final SharedPreferences prefs;
     private final Map<String,JSONObject> items=new LinkedHashMap<>();
+    private final Map<String,JSONObject> results=new LinkedHashMap<String,JSONObject>(){
+        protected boolean removeEldestEntry(Map.Entry<String,JSONObject> e){return size()>1800;}
+    };
     private final Map<String,String> seen=new HashMap<>();
     private static Catalog instance;
     static synchronized Catalog get(Context context){
@@ -34,7 +37,10 @@ final class Catalog {
             JSONArray saved=new JSONArray(prefs.getString("songs","[]"));
             for(int i=0;i<saved.length()&&i<LIMIT;i++){
                 JSONObject song=saved.getJSONObject(i);
-                items.put(song.getString("id"),song);seen.put(identity(Uri.parse(song.getString("uri"))),song.getString("id"));
+                if(song.has("extension")){
+                    try{Host.restore(song);}catch(Exception invalid){continue;}
+                }else seen.put(identity(Uri.parse(song.getString("uri"))),song.getString("id"));
+                items.put(song.getString("id"),song);
             }
         }catch(JSONException ignored){}
     }
@@ -62,12 +68,47 @@ final class Catalog {
         if(ms<1||item==null||!item.optBoolean("stream")||item.optInt("duration")==ms)return;
         try{item.put("duration",ms);save();}catch(JSONException ignored){}
     }
-    synchronized JSONObject find(String id){return items.get(id);}
+    synchronized void register(JSONArray shelves) throws JSONException {
+        for(int i=0;i<shelves.length();i++){
+            JSONArray rows=shelves.getJSONObject(i).getJSONArray("items");
+            for(int j=0;j<rows.length();j++){
+                JSONObject row=rows.getJSONObject(j);
+                if("track".equals(row.getString("kind")))results.put(row.getString("id"),row);
+            }
+        }
+    }
+    synchronized JSONObject find(String id){
+        return items.containsKey(id)?items.get(id):results.get(id);
+    }
+    synchronized boolean remember(String id){
+        if(items.containsKey(id))return true;
+        if(!results.containsKey(id)||items.size()>=LIMIT)return false;
+        try{
+            JSONObject record=Host.record(id);
+            if(record==null||record.toString().length()>16384)return false;
+            items.put(id,record);save();return true;
+        }catch(Exception e){return false;}
+    }
+    synchronized JSONObject localMatch(JSONObject ref){
+        String artist=ref.optString("artist").trim(),name=ref.optString("title").trim();
+        if(artist.isEmpty()||name.isEmpty())return null;
+        for(JSONObject item:items.values()){
+            if(item.optBoolean("stream")||!artist.equalsIgnoreCase(item.optString("artist").trim())||
+                !name.equalsIgnoreCase(item.optString("title").trim()))continue;
+            long duration=ref.optLong("duration");
+            if(duration==0||Math.abs(item.optLong("duration")-duration)<3500)return item;
+        }
+        return null;
+    }
+    synchronized void restore(String id) {
+        JSONObject item=items.get(id);
+        if(item!=null&&item.has("reference"))Host.restore(item);
+    }
     synchronized JSONArray all() throws JSONException {
         JSONArray list=new JSONArray();
         for(JSONObject song:items.values()){
             JSONObject publicData=new JSONObject();
-            for(String name:new String[]{"id","title","artist","album","duration","hasCover","paired","stream"})
+            for(String name:new String[]{"id","title","artist","album","duration","hasCover","paired","stream","extension","kind"})
                 publicData.put(name,song.opt(name));
             list.put(publicData);
         }
@@ -84,7 +125,7 @@ final class Catalog {
     synchronized boolean remove(String id){
         JSONObject song=items.remove(id);
         if(song==null)return false;
-        seen.remove(identity(Uri.parse(song.optString("uri"))));
+        if(!song.has("extension"))seen.remove(identity(Uri.parse(song.optString("uri"))));
         if(!song.optBoolean("stream"))releaseIfUnused(song.optString("grant"));
         cover(app,id).delete();
         save();return true;

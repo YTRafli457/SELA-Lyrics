@@ -77,7 +77,7 @@ bash -x android/test/session.sh
 adb shell am force-stop studio.rafli.sela.android.nativeplayer
 adb install --no-incremental android/out/probe.apk
 adb shell am instrument -w -e revision "$GITHUB_SHA" studio.rafli.sela.test/studio.rafli.sela.android.Probe | tee checks/qa.log
-for f in playing library stream remote; do
+for f in playing library stream remote shelves now-playing; do
   adb pull /sdcard/Android/data/studio.rafli.sela.android.nativeplayer/files/$f.png checks/ || true
 done
 adb logcat -d -s chromium:E AndroidRuntime:E > checks/after-test.log

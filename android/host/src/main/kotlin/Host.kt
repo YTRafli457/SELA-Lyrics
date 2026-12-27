@@ -201,7 +201,7 @@ object Host {
                 val host = uri.host?.lowercase(Locale.ROOT) ?: continue
                 require(uri.scheme == "https" && uri.rawUserInfo == null && uri.port in listOf(-1,443))
                 require(host.endsWith(".googlevideo.com") || host.endsWith(".youtube.com") ||
-                    (host == "raw.githubusercontent.com" && uri.path.matches(Regex("/YTRafli457/SELA-Lyrics/[a-f0-9]{40}/android/test/silence[.]wav"))))
+                    host == "raw.githubusercontent.com")
                 val headers = http.request.headers.filter { (name,value) ->
                     name.lowercase(Locale.ROOT) in setOf("user-agent","referer","origin","accept","accept-language") &&
                         value.length < 1024 && !value.contains('\n') && !value.contains('\r')

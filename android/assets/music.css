@@ -239,3 +239,62 @@
  #hub .sourceBar button{font-size:12px;padding-inline:10px}
  #hub .shortcuts button{font-size:13px;gap:6px;padding-inline:8px}
 }
+
+/* Full player and collapsed session. The only artwork URLs are local opaque cover IDs. */
+#mini{position:relative;overflow:hidden;border:1px solid #ffffff0d}
+#hub[data-source=ytmusic] #mini{background:linear-gradient(120deg,#254347,#1e292e)}
+#mini progress{position:absolute;inset:auto 0 0;width:100%;margin:0;height:2px;opacity:.88}
+#mini progress::-webkit-progress-bar{background:#ffffff10}
+#mini progress::-webkit-progress-value{background:var(--lav)}
+#hub .sourceIntro{margin:22px auto 16px;max-width:580px;border-radius:22px;background:linear-gradient(135deg,#c8f9fb13,#91a2c106);border:1px solid #ffffff0e}
+#hub .sourceIntro .wide{margin-block:16px 8px}
+#hub .sourceIntro small{overflow-wrap:anywhere;color:#c1c9d4}
+#hub [data-shelf] .sleeve{flex-basis:clamp(100px,31vw,161px)}
+#hub [data-shelf] .art{box-shadow:0 4px 13px #030c1128;border-radius:12%}
+#hub .findRow{margin:0 0 18px}
+#hub .findRow button{min-height:42px}
+#hub .sourceBar{gap:7px}
+#hub[data-source=ytmusic]{background:radial-gradient(ellipse at 45% -13%,#426770,transparent 52%),linear-gradient(160deg,#142729 0%,#0e1419 44%,#0d0f15 85%);--lav:#b8e6ed;--muted:#acbac5}
+#browse .sectionTitle{margin-top:22px}
+#browse .sectionTitle h3{font-weight:700;letter-spacing:-.025em;font-size:20px}
+#nowPlaying{position:fixed;inset:0;isolation:isolate;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ justify-items:center;overflow:hidden;color:#fdfbff;background:radial-gradient(ellipse at 0 0,#35545c,transparent 76%),linear-gradient(#171a23,#221620);--pad:clamp(18px,6vw,36px);--accent:#bef5ed}
+#nowPlaying button{background:none;color:inherit;border:0;padding:0;box-shadow:none}
+#nowPlaying .action[aria-pressed=true]{color:var(--accent)}
+#nowPlaying .npBack{transform:rotate(-90deg)}
+.npTop,.npPanel,.npFace{width:min(100%,610px);min-width:0}
+.npTop,.npHeading,.npTime,.npKeys,.npTabs{display:flex;align-items:center;justify-content:space-between}
+.npTop{padding:clamp(6px,2.1vh,26px) calc(var(--pad) - 9px);gap:2px}
+.npName{flex:1;text-align:center;font-size:14px;font-weight:700;letter-spacing:.025em;margin-left:44px}
+.npFace{display:flex;align-items:center;justify-content:center;padding:1vh var(--pad) 3vh;min-height:0}
+.npFace .art{height:auto;max-height:100%;width:auto;max-width:100%;min-width:0;aspect-ratio:1;border-radius:5%;box-shadow:0 14px 40px #06050c33;flex:0 1 auto}
+.npFace .art:not(:has(img)){width:min(80vw,45vh,520px)}
+.npFace .art img{max-height:100%;width:auto;max-width:100%;height:100%;object-fit:cover;aspect-ratio:1}
+.npFace .art svg{width:30%;height:auto;opacity:.6}
+.npBackdrop,.npBackdrop:after{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.npBackdrop img{width:100%;height:100%;object-fit:cover;transform:scale(1.35);filter:blur(52px) saturate(1.3)}
+.npBackdrop:after{content:"";background:linear-gradient(#100d1885,#140e1b40 40%,#09080ccb 85%);z-index:0}
+.npPanel{padding:0 var(--pad) clamp(9px,3.8vh,42px)}
+.npHeading{gap:9px}
+.npTitleBox{min-width:0}
+.npTitleBox h1,.npTitleBox p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;letter-spacing:-.025em;margin:0}
+.npTitleBox h1{font:700 clamp(21px,6.4vw,29px)/1.22 Space}
+.npTitleBox p{color:#f1eef0cc;font-size:16px;margin-top:5px}
+#nowPlaying .npSlider{margin:14px 0 0;display:block;width:100%;accent-color:var(--accent);height:26px;padding:0}
+.npTime{font-size:12px;font-variant-numeric:tabular-nums;color:#fbf7fed6}
+.npKeys{margin:clamp(2px,1.5vh,16px) 0 clamp(12px,4.7vh,45px);gap:3px}
+.npKeys .i{width:23px;height:23px}
+#nowPlaying .npPlay{width:clamp(56px,9vh,72px);aspect-ratio:1;background:#fbfafb;color:#172329}
+#nowPlaying .npPlay .i{width:29px;height:29px}
+#nowPlaying .npPlay:disabled{opacity:.47}
+#nowPlaying .npTabs button{min-height:42px;color:#f4f1f4ce;font-weight:700;font-size:14px;flex:1}
+.npTabs{border-top:1px solid #ffffff18;padding-top:8px}
+@media(orientation:landscape) and (min-width:540px){
+ #nowPlaying{grid-template-rows:auto minmax(0,1fr);grid-template-columns:1fr 1.18fr;align-items:center;--pad:clamp(18px,3.8vw,42px)}
+ .npFace{height:100%;padding:3vh var(--pad) 5vh}
+ .npFace .art:not(:has(img)){width:min(35vw,68vh)}
+ .npTop{grid-column:1/-1;max-width:100%;width:100%}
+ .npPanel{padding-left:0;max-height:100%;overflow:auto}
+ .npKeys{margin:2px 0 6px}.npTabs{padding-top:0}
+ .npTitleBox h1{font-size:21px}
+}

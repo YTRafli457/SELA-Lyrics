@@ -20,7 +20,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private WebView view;
     private android.widget.FrameLayout frame;
-    private InAppPlayer onlinePanel;
+    private Future<?> catalogRequest;
     private boolean live, ready;
     private SessionSource source;
     private int importId, photoId;
@@ -58,14 +58,14 @@ public final class MainActivity extends Activity {
                     String file=url.substring(HOME.length());
                     if(file.matches("covers/[0-9a-f-]{36}[.]jpg")){
                         try{return new WebResourceResponse("image/jpeg",null,
-                            new FileInputStream(Catalog.cover(MainActivity.this,file.substring(7,43))));}
-                        catch(IOException ignored){}
+                            Artwork.picture(MainActivity.this,file.substring(7,43)));}
+                        catch(Exception ignored){}
                     }
                     if(file.matches("[A-Za-z0-9_/-]+[.](html|js|css|woff|svg)")){
                         String mime=file.endsWith(".js")?"application/javascript":file.endsWith(".css")?"text/css":
                             file.endsWith(".woff")?"font/woff":file.endsWith(".svg")?"image/svg+xml":"text/html";
                         try {return new WebResourceResponse(mime,file.endsWith(".woff")?null:"utf-8",getAssets().open(file));}
-                        catch(IOException ignored){}
+                        catch(Exception ignored){}
                     }
                 }
                 return new WebResourceResponse("text/plain","utf-8",null);
@@ -81,47 +81,16 @@ public final class MainActivity extends Activity {
     private void send(String method,JSONObject payload){
         if(view!=null&&ready)view.evaluateJavascript("window."+method+"("+payload.toString()+")",null);
     }
-    void playerEvent(JSONObject event){send("onlineEvent",event);}
-    private void releasePlayer(){
-        if(onlinePanel==null)return;
-        InAppPlayer old=onlinePanel;onlinePanel=null;
-        frame.removeView(old);old.release();
-        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        view.requestFocus();refresh();
-    }
-    void closePlayer(){
-        releasePlayer();
-        try{playerEvent(new JSONObject().put("kind","close"));}catch(Exception ignored){}
-    }
-    void playerStep(int step){
-        releasePlayer();
-        try{playerEvent(new JSONObject().put("kind","step").put("step",step));}catch(Exception ignored){}
-    }
-    private void listen(String provider,String value,String config){
-        if(!live||onlinePanel!=null)return;
-        try{
-            Streaming.target(provider);
-            if(value==null||value.length()>1600||config==null||config.length()>262144)
-                throw new IllegalArgumentException();
-            onlinePanel=new InAppPlayer(this,provider,value,new JSONObject(config));
-            if(Playback.current!=null)Playback.current.command("pause",0);
-            main.removeCallbacks(poll);
-            view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(view.getWindowToken(),0);
-            frame.addView(onlinePanel,new android.widget.FrameLayout.LayoutParams(-1,-1));
-            onlinePanel.reload();
-        }catch(Exception e){
-            closePlayer();notifyUI("musicEvent","Tidak bisa membuka pemutar. Periksa judul atau tautan lagu.",null);
-        }
-    }
     private final Runnable poll=new Runnable(){
         public void run(){
-            if(!live||!ready||onlinePanel!=null)return;
+            if(!live||!ready)return;
             try{
                 JSONObject data=Playback.current==null?source.readSession():Playback.current.snapshot();
                 trackId=data.optString("trackId");
                 queryTitle=data.optString("title");queryArtist=data.optString("artist");
                 send("session",data);
+                String error=Playback.takeError();
+                if(error!=null)send("musicEvent",new JSONObject().put("message",error));
             }catch(Exception e){send("session",new JSONObject());}
             main.postDelayed(this,650);
         }
@@ -129,14 +98,11 @@ public final class MainActivity extends Activity {
     private void refresh(){main.removeCallbacks(poll);if(live&&ready)main.post(poll);}
     @Override protected void onResume(){super.onResume();live=true;view.onResume();refresh();}
     @Override protected void onPause(){live=false;main.removeCallbacks(poll);view.onPause();super.onPause();}
-    @Override protected void onStop(){if(onlinePanel!=null)onlinePanel.suspend();super.onStop();}
     @Override protected void onDestroy(){
-        releasePlayer();
         source.close();additions.shutdownNow();io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
         view.removeJavascriptInterface("Sela");view.destroy();view=null;super.onDestroy();
     }
     @Override public void onBackPressed(){
-        if(onlinePanel!=null){onlinePanel.back();return;}
         if(!ready){moveTaskToBack(true);return;}
         view.evaluateJavascript("window.closeSheet && window.closeSheet()",value->{
             if(!"true".equals(value))moveTaskToBack(true);
@@ -159,6 +125,14 @@ public final class MainActivity extends Activity {
         });
     }
     private void fetch(int id,String title,String artist){
+        if(ExtensionInfo.installed(this,"lyrics")){
+            try{
+                ExtensionInfo.ensure(this,"lyrics");
+                String timed=Host.lyrics(title,artist);
+                if(!timed.isEmpty()){result(id,"echo",timed);return;}
+            }catch(Exception|LinkageError ignored){}
+            if(Thread.currentThread().isInterrupted())return;
+        }
         HttpURLConnection conn=null;
         try{
             Uri u=Uri.parse("https://lrclib.net/api/search").buildUpon()
@@ -234,11 +208,47 @@ public final class MainActivity extends Activity {
         });
     }
     private final class Bridge {
-        @JavascriptInterface public void listen(String key,String term,String options){
-            main.post(()->MainActivity.this.listen(key,term,options));
+        @JavascriptInterface public boolean installed(String key){
+            return key!=null&&ExtensionInfo.installed(MainActivity.this,key);
         }
-        @JavascriptInterface public void saved(String list){
-            main.post(()->{if(onlinePanel!=null&&list!=null)onlinePanel.saved(list);});
+        @JavascriptInterface public boolean retain(String id){
+            return id!=null&&Catalog.get(MainActivity.this).remember(id);
+        }
+        @JavascriptInterface public void extension(String key,String hash,boolean enable){
+            main.post(()->{
+                if(!live||key==null||hash==null)return;
+                if(catalogRequest!=null)catalogRequest.cancel(true);
+                if(!enable&&Playback.current!=null&&Playback.current.uses(key))Playback.current.command("stop",0);
+                additions.execute(()->{
+                    JSONObject reply=new JSONObject();
+                    try{
+                        reply.put("key",key);
+                        if(enable)ExtensionInfo.activate(MainActivity.this,key,hash);
+                        else ExtensionInfo.remove(MainActivity.this,key);
+                        reply.put("ok",true);
+                    }catch(Exception|LinkageError ignored){}
+                    main.post(()->send("extensionResult",reply));
+                });
+            });
+        }
+        @JavascriptInterface public void feed(int token,String key,String mode,String text){
+            main.post(()->{
+                if(!live||mode==null||text==null||text.length()>200||
+                   !("ytmusic".equals(key)||"spotify".equals(key)))return;
+                if(catalogRequest!=null)catalogRequest.cancel(true);
+                catalogRequest=io.submit(()->{
+                    JSONObject payload=new JSONObject();
+                    try{
+                        payload.put("token",token).put("source",key);
+                        ExtensionInfo.ensure(MainActivity.this,key);
+                        org.json.JSONArray sections=Host.browse(key,mode,text);
+                        if(Thread.currentThread().isInterrupted())return;
+                        Catalog.get(MainActivity.this).register(sections);
+                        payload.put("sections",sections);
+                    }catch(Exception|LinkageError ignored){}
+                    main.post(()->send("feedResult",payload));
+                });
+            });
         }
         @JavascriptInterface public void library(){main.post(()->{if(live)collection("");});}
         @JavascriptInterface public void choose(String kind){main.post(()->chooseFile(kind));}
@@ -251,17 +261,6 @@ public final class MainActivity extends Activity {
                 Playback.begin(MainActivity.this,id,new org.json.JSONArray().put(id).toString());
             }catch(IllegalStateException full){notifyUI("musicEvent","Koleksi sudah penuh.",null);}
             catch(Exception e){notifyUI("musicEvent","Isi judul dan tautan HTTPS langsung ke file audio tanpa parameter.",null);}
-        });}
-        @JavascriptInterface public void streaming(String key,String mode,String term){main.post(()->{
-            if(!live)return;
-            try{
-                JSONObject result=Streaming.open(MainActivity.this,source,key,mode,term);
-                if(Playback.current!=null)Playback.current.command("stop",0);
-                source.prefer(result.getString("pkg"));
-                send("streamRoute",result);
-            }catch(IllegalArgumentException bad){
-                notifyUI("musicEvent","Judul atau tautan tidak cocok dengan layanan ini.",null);
-            }catch(Exception missing){notifyUI("musicEvent","Tidak ada aplikasi yang dapat membuka permintaan ini.",null);}
         });}
         @JavascriptInterface public void remote(int generation,String cmd,int value){main.post(()->{
             if(!live||Playback.current!=null)return;
