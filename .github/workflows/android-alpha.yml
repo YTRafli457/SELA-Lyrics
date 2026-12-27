@@ -19,9 +19,12 @@ jobs:
         run: |
           javac -d /tmp/clock android/src/SessionClock.java android/stage/SpotifyClock.java android/test/ClockTest.java
           java -ea -cp /tmp/clock studio.rafli.sela.android.ClockTest
+          javac -d /tmp/clock android/player/PrivacyFilter.java android/test/PrivacyTest.java
+          java -ea -cp /tmp/clock studio.rafli.sela.android.PrivacyTest
       - name: Build and verify test APK
         run: |
           node android/test/lyrics.cjs
+          node android/test/online.cjs
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi

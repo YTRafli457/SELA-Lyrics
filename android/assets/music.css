@@ -185,3 +185,57 @@
 .i.link{padding:0}
 #hub:not([hidden]):has(#mini:not([hidden])) ~ #popup[hidden] ~ #notice{bottom:151px}
 #popup:not([hidden]) ~ #notice{bottom:auto;top:14px}
+
+/* Music shelves. Short rows scroll independently without changing the page width. */
+#hub[data-source=ytmusic]{background:radial-gradient(ellipse at 66% -21%,#343752,transparent 56%),linear-gradient(161deg,#14282c 0,#10101a 40%,#100f16 72%)}
+#hub[data-source=spotify]{background:radial-gradient(ellipse at 86% -12%,#224d41,transparent 52%),#0f1117}
+#hub[data-source]:not([data-source=""]){--lav:#b6ebdf;--tile:#242532}
+#hub[data-source]:not([data-source=""]) #destinations [aria-pressed=true] .i{background:#214440}
+#hub .sourceBar{margin:6px 0 15px;gap:6px}
+#hub .sourceBar button{flex:0 0 auto;padding:11px 15px;white-space:nowrap;border-radius:16px}
+#hub .sourceBar [aria-pressed=false]{background:#ffffff12;color:#e1e4ed}
+#hub .sourceBar [aria-pressed=true]{color:#111821}
+.findRow,.listTools{display:flex;gap:8px;align-items:center}
+#hub .findRow button,#hub .listTools .action{background:#ffffff0c;border:1px solid #ffffff0d;min-height:48px}
+#hub .findRow .action{width:48px;border-radius:16px;color:var(--lav)}
+#hub .findMusic{flex:1;justify-content:flex-start;gap:11px;border-radius:16px;color:#d5d5e3;font-weight:400}
+#hub .findMusic svg{color:var(--lav)}
+.listTools .cta{flex:1}
+#popup .pickSongs{max-height:40vh;overflow:auto;margin-block:10px}
+#popup .pickSongs .item{width:100%;min-height:58px}
+.pickSongs [aria-pressed=true]{color:#b6ebdf}
+.rail{display:flex;align-items:flex-start;gap:13px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:5px 0 5px;margin-right:calc(-1 * var(--space));padding-right:var(--space)}
+.rail::-webkit-scrollbar{display:none}
+#hub .sleeve{display:flex;flex-direction:column;align-items:stretch;padding:0;gap:9px;text-align:left;min-width:0;flex:0 0 clamp(111px,34vw,164px);background:none;scroll-snap-align:start}
+#hub .sleeve .descriptor b{font-size:14px;letter-spacing:-.025em}
+#hub .sleeve .descriptor small{font-size:12px}
+.mosaic,.sleeveArt,.newList,.sleeve>.art{position:relative;overflow:hidden;aspect-ratio:1;width:100%;height:auto;border-radius:17px}
+.mosaic,.newList{display:grid;background:#242531}
+.mosaic{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
+.mosaic .art{width:100%;height:100%;border-radius:0}
+.newList{place-items:center;border:1px dashed #a6a2ba80;background:linear-gradient(140deg,#2b293a,#1c1c26)}
+.newList .i,.sleeve>.art .i{width:35px;height:35px;color:var(--lav)}
+.badge{background:radial-gradient(circle at 70% 10%,var(--halo),#22212a 120%);color:var(--tint)}
+.sleeve>.badge .i{color:var(--tint)}
+.sleeveArt{isolation:isolate;box-shadow:inset 0 0 0 1px #ffffff0f}
+.sleeveArt i{position:absolute;display:block}
+.sleeveArt .i.search{position:absolute;right:8%;bottom:8%;width:28px;height:28px;padding:6px;background:#121723a1;border-radius:50%;color:white}
+.sleeveArt.rain{background:linear-gradient(150deg,#123348,#6796ac 42%,#bdd0cb 90%)}
+.rain i:first-child{inset:0;background:linear-gradient(170deg,#355669,#061827);clip-path:polygon(0 55%,22% 45%,43% 61%,67% 59%,100% 39%,100% 100%,0 100%)}
+.rain i:nth-child(2){inset:0;background:linear-gradient(165deg,#0a2d34,#04131b);clip-path:polygon(0 75%,40% 71%,67% 60%,100% 75%,100% 100%,0 100%)}
+.rain i:nth-child(3){inset:0;background:repeating-linear-gradient(109deg,transparent 0 5px,#d0f8ff55 5.5px,transparent 6px 8px);mask-image:repeating-linear-gradient(40deg,#000,transparent 14px,#000 38px)}
+.sleeveArt.sun{background:linear-gradient(#d75b7e,#ffa869 66%,#ab4856)}
+.sun i:first-child{width:54%;height:54%;border-radius:50%;background:#ffe8a9;left:23%;top:20%;box-shadow:0 0 25px #ffce88}
+.sun i:nth-child(2){top:57%;left:0;right:0;bottom:0;background:repeating-linear-gradient(#d45d69 0 1px,transparent 2px 4px),linear-gradient(#ffad65,#903456)}
+.sun i:nth-child(3){inset:0;clip-path:polygon(0 60%,34% 79%,64% 81%,100% 64%,100% 100%,0 100%);background:#4e213e}
+.sleeveArt.night{background:radial-gradient(circle at 34% 31%,#fbeaee 0 7%,#c5a6ff70 8%,transparent 33%),linear-gradient(#242151,#bb82df 82%,#3b3b87)}
+.night i{inset:25% 0 0;background:repeating-linear-gradient(90deg,#211d40 0 3px,transparent 3px 5px),repeating-linear-gradient(0deg,#211d40 0 5px,#f4adcb 5px 6px);clip-path:polygon(0 25%,18% 25%,18% 50%,34% 50%,34% 30%,49% 30%,49% 42%,59% 42%,59% 5%,78% 5%,78% 55%,90% 55%,90% 24%,100% 24%,100% 100%,0 100%)}
+.night i:nth-child(2){transform:translate(-20%,25%);background:#181530;z-index:1}
+.sleeveArt.club{background:repeating-radial-gradient(ellipse at 80% 15%,#7affd2 0 3px,#233256 5px 11px,#14112e 12px 15px)}
+.sleeveArt.club i:first-child{inset:0;background:linear-gradient(30deg,#6a35d6,transparent)}
+.sleeveArt.focus{background:linear-gradient(145deg,#e8b098,#a55253)}
+.focus i:first-child{inset:12% -18% -12% 18%;border-radius:50%;background:radial-gradient(circle,#251e29 2%,#efb57f 3% 22%,transparent 23%),repeating-radial-gradient(#2c2132 3%,#15101c 4%)}
+@media(max-width:366px){
+ #hub .sourceBar button{font-size:12px;padding-inline:10px}
+ #hub .shortcuts button{font-size:13px;gap:6px;padding-inline:8px}
+}

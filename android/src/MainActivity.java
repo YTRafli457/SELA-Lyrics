@@ -19,6 +19,8 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private WebView view;
+    private android.widget.FrameLayout frame;
+    private InAppPlayer onlinePanel;
     private boolean live, ready;
     private SessionSource source;
     private int importId, photoId;
@@ -33,7 +35,7 @@ public final class MainActivity extends Activity {
         view = new WebView(this);
         view.setBackgroundColor(0xff100f19);
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
-        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame=new android.widget.FrameLayout(this);
         frame.setBackgroundColor(0xff100f19);
         frame.addView(view);
         frame.setOnApplyWindowInsetsListener((v,insets)->{
@@ -79,9 +81,42 @@ public final class MainActivity extends Activity {
     private void send(String method,JSONObject payload){
         if(view!=null&&ready)view.evaluateJavascript("window."+method+"("+payload.toString()+")",null);
     }
+    void playerEvent(JSONObject event){send("onlineEvent",event);}
+    private void releasePlayer(){
+        if(onlinePanel==null)return;
+        InAppPlayer old=onlinePanel;onlinePanel=null;
+        frame.removeView(old);old.release();
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        view.requestFocus();refresh();
+    }
+    void closePlayer(){
+        releasePlayer();
+        try{playerEvent(new JSONObject().put("kind","close"));}catch(Exception ignored){}
+    }
+    void playerStep(int step){
+        releasePlayer();
+        try{playerEvent(new JSONObject().put("kind","step").put("step",step));}catch(Exception ignored){}
+    }
+    private void listen(String provider,String value,String config){
+        if(!live||onlinePanel!=null)return;
+        try{
+            Streaming.target(provider);
+            if(value==null||value.length()>1600||config==null||config.length()>262144)
+                throw new IllegalArgumentException();
+            onlinePanel=new InAppPlayer(this,provider,value,new JSONObject(config));
+            if(Playback.current!=null)Playback.current.command("pause",0);
+            main.removeCallbacks(poll);
+            view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(view.getWindowToken(),0);
+            frame.addView(onlinePanel,new android.widget.FrameLayout.LayoutParams(-1,-1));
+            onlinePanel.reload();
+        }catch(Exception e){
+            closePlayer();notifyUI("musicEvent","Tidak bisa membuka pemutar. Periksa judul atau tautan lagu.",null);
+        }
+    }
     private final Runnable poll=new Runnable(){
         public void run(){
-            if(!live||!ready)return;
+            if(!live||!ready||onlinePanel!=null)return;
             try{
                 JSONObject data=Playback.current==null?source.readSession():Playback.current.snapshot();
                 trackId=data.optString("trackId");
@@ -94,11 +129,14 @@ public final class MainActivity extends Activity {
     private void refresh(){main.removeCallbacks(poll);if(live&&ready)main.post(poll);}
     @Override protected void onResume(){super.onResume();live=true;view.onResume();refresh();}
     @Override protected void onPause(){live=false;main.removeCallbacks(poll);view.onPause();super.onPause();}
+    @Override protected void onStop(){if(onlinePanel!=null)onlinePanel.suspend();super.onStop();}
     @Override protected void onDestroy(){
+        releasePlayer();
         source.close();additions.shutdownNow();io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
         view.removeJavascriptInterface("Sela");view.destroy();view=null;super.onDestroy();
     }
     @Override public void onBackPressed(){
+        if(onlinePanel!=null){onlinePanel.back();return;}
         if(!ready){moveTaskToBack(true);return;}
         view.evaluateJavascript("window.closeSheet && window.closeSheet()",value->{
             if(!"true".equals(value))moveTaskToBack(true);
@@ -127,7 +165,7 @@ public final class MainActivity extends Activity {
                 .appendQueryParameter("track_name",title).appendQueryParameter("artist_name",artist).build();
             conn=(HttpURLConnection)new URL(u.toString()).openConnection();
             conn.setConnectTimeout(6000);conn.setReadTimeout(8000);conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.4 (https://github.com/YTRafli457/SELA-Lyrics)");
+            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.5 (https://github.com/YTRafli457/SELA-Lyrics)");
             if(conn.getResponseCode()!=200)throw new IOException();
             result(id,"remote",read(conn.getInputStream(),2097152));
         }catch(Exception e){result(id,"network","");}
@@ -196,6 +234,12 @@ public final class MainActivity extends Activity {
         });
     }
     private final class Bridge {
+        @JavascriptInterface public void listen(String key,String term,String options){
+            main.post(()->MainActivity.this.listen(key,term,options));
+        }
+        @JavascriptInterface public void saved(String list){
+            main.post(()->{if(onlinePanel!=null&&list!=null)onlinePanel.saved(list);});
+        }
         @JavascriptInterface public void library(){main.post(()->{if(live)collection("");});}
         @JavascriptInterface public void choose(String kind){main.post(()->chooseFile(kind));}
         @JavascriptInterface public void streamFile(String url,String title,String artist){main.post(()->{

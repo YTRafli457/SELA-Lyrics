@@ -8,6 +8,8 @@ module.exports=async(browser,url)=>{
   window.calls=[]
   window.Sela={broadcastOnly:()=>true,library(){},open(){},photo(){},fullscreen(){},cover(){},
    choose:kind=>calls.push(kind),control:(cmd,v)=>calls.push(cmd+':'+v),queue:()=>musicQueue({ids:['b','a']}),
+   listen:(key,term,options)=>calls.push(['inside',key,term,JSON.parse(options)]),
+   saved:list=>calls.push(['saved',list]),
    remote:(id,cmd,n)=>calls.push([id,cmd,n]),
    streaming:(key,mode,term)=>calls.push([key,mode,term]),
    streamFile:(url,title,artist)=>calls.push([url,title,artist]),
@@ -29,6 +31,7 @@ module.exports=async(browser,url)=>{
    for(const node of document.querySelectorAll('#hubTop,#browse,#mini,#destinations,#transport,#popCard,#player,#screen,#hub,#hub button')){
     const b=node.getBoundingClientRect()
     if(!b.width)continue
+    if(node.closest('.rail'))continue
     if(b.left < -1||b.right>innerWidth+1||node.scrollWidth>node.clientWidth+2&&node.id!=='browse')result.push([node.id||node.className,b.left,b.right,node.scrollWidth,node.clientWidth])
    }
    return result
@@ -87,6 +90,8 @@ module.exports=async(browser,url)=>{
  await snap('extension')
  await button('Lepas ekstensi')
  assert(!await p.isChecked('#online'))
+ await button('Kelola Spotify')
+ await button('Nonaktifkan')
  await p.locator('.service.spotify .enableService').click()
  await p.evaluate(()=>musicEvent({detail:{name:'YouTube Music',version:'vba0fa73',author:'demo',kind:'music',adapter:'ytmusic',supported:true}}))
  await button('Impor dan aktifkan YouTube Music')
@@ -111,13 +116,44 @@ module.exports=async(browser,url)=>{
  await tab('search')
  await button('Spotify')
  await p.fill('#query','Sore & Pagi')
- await button('Coba putar')
- assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['spotify','play','Sore & Pagi'])
+ await button('Cari di SELA')
+ assert.deepEqual((await p.evaluate(()=>calls.at(-1))).slice(0,3),['inside','spotify','Sore & Pagi'])
  await snap('stream-search')
+ await p.evaluate(()=>onlineEvent({kind:'save',provider:'spotify',url:'https://open.spotify.com/track/1234567890123456789012?si=abcd',title:'Sore dan pagi',list:'Sore'}))
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['saved','Sore'])
+ await p.evaluate(()=>onlineEvent({kind:'close'}))
  await button('YouTube Music')
- await p.fill('#query','https://music.youtube.com/watch?v=abcdefghijk')
- await button('Buka tautan')
- assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['ytmusic','link','https://music.youtube.com/watch?v=abcdefghijk'])
+ const link='https://music.youtube.com/watch?v=abcdefghijk'
+ await p.fill('#query',link)
+ await button('Putar di SELA')
+ assert.deepEqual((await p.evaluate(()=>calls.at(-1))).slice(0,3),['inside','ytmusic',link])
+ await p.evaluate(()=>onlineEvent({kind:'close'}))
+ await button('Simpan ke playlist')
+ await p.fill('.name','Langit uji');await button('Pilih playlist');await button('Sore')
+ await p.reload();await inject()
+ await tab('library');await button('Playlist');await button('Sore')
+ assert.equal(await p.locator('#results .songRow').count(),3)
+ await button('Opsi Langit uji');await button('Geser ke atas')
+ await button('Tambahkan lagu');await button('Seperti dahulu');await button('Simpan pilihan')
+ assert.deepEqual(await p.locator('#results .songRow b').allTextContents(),['Warna ungu','Langit uji','Sore dan pagi','Seperti dahulu'])
+ await snap('playlist')
+ await button('Putar')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['b'])
+ await button('Berikutnya')
+ assert.deepEqual((await p.evaluate(()=>calls.at(-1))).slice(0,3),['inside','ytmusic',link])
+ await p.evaluate(()=>onlineEvent({kind:'step',step:1}))
+ assert.deepEqual((await p.evaluate(()=>calls.at(-1))).slice(0,3),['inside','spotify','https://open.spotify.com/track/1234567890123456789012'])
+ await p.evaluate(()=>onlineEvent({kind:'step',step:1}))
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['a'])
+ await click('#goHome')
+ await tab('home');await button('YouTube Music');await snap('shelves')
+ await button('Cari Hujan sore')
+ assert.equal((await p.evaluate(()=>calls.at(-1)))[1],'ytmusic')
+ await p.evaluate(()=>onlineEvent({kind:'close'}))
+ await tab('search');await button('YouTube Music')
+ await p.fill('#query',link)
+ await button('Buka aplikasi YouTube Music')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['ytmusic','link',link])
  await p.evaluate(()=>{
   window.streamRoute({pkg:'com.google.android.apps.youtube.music',route:'link'})
   window.session({app:'com.google.android.apps.youtube.music',title:'Tes sesi',artist:'Studio',duration:90000,playing:true,position:2500,speed:1,generation:81,remote:{toggle:true,seek:true,next:true}})

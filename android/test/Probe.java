@@ -66,6 +66,50 @@ public final class Probe extends Instrumentation {
         }
         photo.recycle();
     }
+    private void checkPlayer() throws Exception{
+        check(Streaming.widget("spotify",Streaming.link("spotify","https://open.spotify.com/track/1234567890123456789012?si=x"))
+            .equals("https://open.spotify.com/embed/track/1234567890123456789012"),"Spotify embed destination");
+        check(Streaming.searchPage("ytmusic","tes & langit").getQueryParameter("search_query").equals("tes & langit"),"YouTube search route");
+        check(!Streaming.pageAllowed("ytmusic",Uri.parse("https://m.youtube.com.bad.invalid/")),"Restricted main frame");
+        final CompletableFuture<Boolean> started=new CompletableFuture<>();
+        final CompletableFuture<String> shell=new CompletableFuture<>();
+        final CompletableFuture<Boolean> dialog=new CompletableFuture<>();
+        final WebView[] browser=new WebView[1];
+        final InAppPlayer[] player=new InAppPlayer[1];
+        runOnMainSync(()->{
+            try{
+                InAppPlayer p=player[0]=new InAppPlayer((MainActivity)screen,"ytmusic","https://youtu.be/abcdefghijk",
+                    new JSONObject().put("title","Langit").put("lists",new JSONArray().put("Uji")));
+                ViewGroup root=screen.findViewById(android.R.id.content);
+                ((ViewGroup)root.getChildAt(0)).addView(p,new ViewGroup.LayoutParams(-1,-1));
+                WebView v=browser[0]=p.prepareBrowser();
+                v.getSettings().setBlockNetworkLoads(true);
+                p.navigate();
+                started.complete(!v.getSettings().getAllowFileAccess()&&!v.getSettings().getAllowContentAccess()
+                    &&!android.webkit.CookieManager.getInstance().acceptThirdPartyCookies(v));
+            }catch(Throwable t){started.completeExceptionally(t);}
+        });
+        check(started.get(6,TimeUnit.SECONDS),"Isolated web player with cookie shield");
+        Thread.sleep(1300);
+        runOnMainSync(()->browser[0].evaluateJavascript("typeof Sela==='undefined' && document.querySelector('iframe').src.indexOf('https://www.youtube.com/embed/abcdefghijk?')===0",shell::complete));
+        check("true".equals(shell.get(5,TimeUnit.SECONDS)),"Offline player shell without app bridge");
+        runOnMainSync(()->{
+            try{
+                ViewGroup header=(ViewGroup)player[0].getChildAt(0);
+                header.getChildAt(3).performClick();
+                java.lang.reflect.Field f=InAppPlayer.class.getDeclaredField("dialog");f.setAccessible(true);
+                AlertDialog modal=(AlertDialog)f.get(player[0]);
+                dialog.complete(modal.isShowing());
+                modal.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            }catch(Throwable t){dialog.completeExceptionally(t);}
+        });
+        check(dialog.get(5,TimeUnit.SECONDS),"Playlist dialog opened");
+        Thread.sleep(650);
+        check("true".equals(js("JSON.parse(localStorage['music.lists']).some(l=>l.name==='Uji'&&l.ids.includes('web:ytmusic:video:abcdefghijk'))")),"Provider selection saved to playlist");
+        runOnMainSync(()->{
+            InAppPlayer p=player[0];((ViewGroup)p.getParent()).removeView(p);p.release();
+        });
+    }
     @Override public void onStart(){
         Bundle status=new Bundle();int code=Activity.RESULT_CANCELED;
         try{
@@ -125,6 +169,7 @@ public final class Probe extends Instrumentation {
             advance("shuffle",0,60);advance("repeat",0,60);advance("sleep",15,60);
             check(state.optBoolean("shuffle")&&state.optInt("repeat")==1&&state.optLong("sleep")>850000,"Shuffle repeat timer");
             advance("stop",0,450);
+            checkPlayer();
             check(Streaming.request("spotify","play","Langit & Malam").getPackage().equals(Streaming.SP),"Spotify intent");
             check(Streaming.request("ytmusic","search","A & B").getData().getQueryParameter("q").equals("A & B"),"Music search");
             check(Streaming.link("spotify","https://open.spotify.com/track/1234567890123456789012?si=demo")

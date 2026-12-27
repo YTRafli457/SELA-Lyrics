@@ -101,7 +101,7 @@ public final class Playback extends Service {
         for(String k:new String[]{"title","artist","album","duration","hasCover","paired","stream"})out.put(k,song.opt(k));
         return out.put("localId",id()).put("app",song.optBoolean("stream")?"stream":"local").put("position",position())
             .put("speed",1).put("playing",running&&!buffering).put("loading",!ready).put("buffering",buffering).put("started",running)
-            .put("repeat",repeat).put("shuffle",shuffled)
+            .put("repeat",repeat).put("shuffle",shuffled).put("finished",finished)
             .put("sleep",Math.max(0,deadline-SystemClock.elapsedRealtime()));
     }
     private void releasePlayer(){

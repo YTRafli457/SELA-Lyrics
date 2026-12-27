@@ -48,9 +48,10 @@ final class Streaming {
         }else{
             String video=null,list=null;
             if("youtu.be".equals(host)&&parts.size()==1)video=parts.get(0);
-            else if("music.youtube.com".equals(host)||"www.youtube.com".equals(host)||"youtube.com".equals(host)){
+            else if("music.youtube.com".equals(host)||"www.youtube.com".equals(host)||"youtube.com".equals(host)||"m.youtube.com".equals(host)){
                 if("/watch".equals(u.getPath()))video=u.getQueryParameter("v");
                 if("/playlist".equals(u.getPath()))list=u.getQueryParameter("list");
+                if(parts.size()==2&&parts.get(0).matches("shorts|live|embed"))video=parts.get(1);
             }
             if(video!=null&&video.matches("[a-zA-Z0-9_-]{11}"))
                 return Uri.parse("https://music.youtube.com/watch?v="+video);
@@ -58,6 +59,31 @@ final class Streaming {
                 return Uri.parse("https://music.youtube.com/playlist?list="+list);
         }
         throw new IllegalArgumentException();
+    }
+    // Only canonical IDs are passed to official players or saved to a playlist.
+    static Uri selection(String key,String text){
+        try{return link(key,text);}catch(RuntimeException invalid){return null;}
+    }
+    static boolean pageAllowed(String key,Uri u){
+        if(u==null||!"https".equals(u.getScheme())||u.getEncodedAuthority()==null)return false;
+        String host=u.getEncodedAuthority();
+        if("spotify".equals(key))return "open.spotify.com".equals(host);
+        return "ytmusic".equals(key)&&("m.youtube.com".equals(host)||"www.youtube.com".equals(host)
+            ||"music.youtube.com".equals(host)||"youtube.com".equals(host)||"youtu.be".equals(host));
+    }
+    static Uri searchPage(String key,String query){
+        if(query==null||query.trim().isEmpty()||query.length()>180||query.contains("://")
+           ||query.matches("(?s).*\\p{Cntrl}.*"))throw new IllegalArgumentException();
+        if(SP.equals(target(key)))return request(key,"search",query).getData();
+        return Uri.parse("https://m.youtube.com/results").buildUpon()
+            .appendQueryParameter("search_query",query.trim()).build();
+    }
+    static String widget(String key,Uri link){
+        Uri u=link(key,link.toString());
+        if(SP.equals(target(key)))return "https://open.spotify.com/embed"+u.getPath();
+        String video=u.getQueryParameter("v");
+        String src=video!=null?video:"videoseries?list="+u.getQueryParameter("list");
+        return "https://www.youtube.com/embed/"+src+(video==null?"&":"?")+"playsinline=1&autoplay=1&enablejsapi=1";
     }
     static Intent request(String key,String mode,String term){
         String pkg=target(key);

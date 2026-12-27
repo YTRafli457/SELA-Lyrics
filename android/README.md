@@ -1,22 +1,30 @@
-# SELA Lyrics · Android 0.4 Alpha
+# SELA Lyrics · Android 0.5 Alpha
 
 Versi uji Android 10 ke atas dengan Android System WebView terkini. Putar lagu di perangkat dengan lirik dan poster atau ikuti pemutar eksternal yang kompatibel. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
 
 ## Memulai
 
-- **SELA Lyrics · Stream Player** cocok untuk mencoba koleksi lokal tanpa akses notifikasi. Paket `studio.rafli.sela.android.stream.player` bisa dipasang berdampingan dengan edisi lama. Siaran opsional Spotify hanya bekerja jika tersedia di perangkat.
-- **SELA Lyrics · Stream** (edisi lengkap) juga dapat mengikuti sesi media Android dengan persetujuan pengguna. Akses sesi eksternal tidak diperlukan untuk memutar file lokal.
+- **SELA Player · 0.5** cocok untuk mencoba koleksi lokal tanpa akses notifikasi. Paket `studio.rafli.sela.android.inapp.player` bisa dipasang berdampingan dengan edisi lama. Siaran opsional Spotify hanya bekerja jika tersedia di perangkat.
+- **SELA Lyrics · 0.5** (edisi lengkap) juga dapat mengikuti sesi media Android dengan persetujuan pengguna. Akses sesi eksternal tidak diperlukan untuk memutar file lokal.
 - Buka **Tambah lagu** atau **+** untuk memilih beberapa file audio atau satu folder melalui pemilih sistem. Pilih folder untuk memasangkan, misalnya, `Malam.mp3` dengan `Malam.lrc` di lokasi yang sama. Lirik lokal yang terbaca diutamakan. Pilih **Lirik → Buka .lrc** jika ingin memasangkan file lain selama pemutaran.
 - Ketuk judul untuk mulai. Geser waktu, acak antrean, ulangi semua atau satu lagu, atau buka **•••** untuk antrean, playlist dan timer tidur. Tekan logo atau tombol Kembali untuk membuka koleksi sambil mendengarkan lewat pemutar mini.
 - **Cari** mencocokkan judul, artis, dan album lokal. **Koleksi** memuat lagu, favorit, riwayat dan playlist. Gunakan **•••** di samping lagu untuk mengaturnya. Hapus dari koleksi tidak menghapus berkas asli.
 - Maksimal 300 lagu per impor dan 1.200 entri di koleksi. Pemindaian dibatasi hingga delapan tingkat subfolder dan 120 folder. Dukungan format mengikuti dekoder Android. Tidak ada izin baca seluruh penyimpanan. SELA menyimpan akses baca yang diberikan, metadata dan miniatur sampul di perangkat. Jika file dipindah atau akses dicabut, hapus entri terkait lalu pilih kembali filenya.
 
-## Streaming
+## Putar di dalam SELA
 
-1. Di **Ekstensi**, aktifkan Spotify atau YouTube Music. Kedua integrasi disertakan dalam aplikasi. Kamu juga bisa memilih sumber lewat **Cari**.
-2. Ketik judul dan artis. **Coba putar** mengirim permintaan putar ke layanan yang dipilih. **Cari di Spotify** atau **Cari di YouTube Music** membuka hasil di layanan itu. Tanpa aplikasi yang cocok, SELA mencoba membuka halaman resmi di peramban. Kamu bisa menempelkan tautan HTTPS resmi sebagai pengganti judul.
-3. Musik diputar oleh layanan asal. Setelah lagu berjalan, kembali ke SELA untuk lirik. Di edisi lengkap, setelah diberi akses sesi Android, SELA menampilkan tombol sesuai kemampuan pemutar. Putar, jeda, sebelumnya, berikutnya dan geser posisi bergantung pada sesi yang aktif. Perintah untuk sesi yang sudah berganti ditolak.
-4. Edisi Player dapat mengirim permintaan keluar tanpa akses notifikasi. Edisi ini tidak menyediakan kontrol sesi Android. Tombol **•••** di samping nama layanan mengelola integrasi. Menonaktifkan integrasi tidak mencabut izin sistem atau menghentikan pemutar lain.
+1. Pilih **YouTube Music**, **Spotify** atau **Offline** di Beranda. Kartu suasana menjalankan pencarian musik saat diketuk. Lagu yang sudah disimpan dapat dibuka dari Koleksi.
+2. Masukkan judul lalu tekan **Cari di SELA**. Hasil muncul dari situs resmi dalam jendela SELA. Pencarian YouTube Music memakai halaman YouTube seluler. Tombol **Music** beralih ke halaman YouTube Music bila didukung. Pilih hasil untuk memutar. Gunakan **Pemutar** untuk tampilan sematan jika tersedia.
+3. Untuk langsung membuka pemutar, tempel tautan HTTPS resmi di Cari lalu ketuk **Putar di SELA**. Tombol **Situs** membuka halaman layanan di dalam aplikasi. Pilihan terpisah **Buka aplikasi** mengirim permintaan ke pemutar eksternal.
+4. Saat lagu memiliki tautan yang dapat disimpan, ketuk **＋ Playlist**. Periksa judul lalu pilih playlist yang ada atau buat nama baru. Jika halaman tidak memberikan tautan lagu, salin tautan berbagi resmi lalu buka **＋ → Tautan YouTube atau Spotify**. Tautan playlist layanan disimpan sebagai satu entri.
+5. Di **Koleksi → Playlist** pilih nama playlist. **Tambahkan lagu** membuka pemilih koleksi dan tautan. Menu **•••** di tiap entri dapat mengubah urutan atau mengeluarkan lagu. Playlist tersimpan di data aplikasi pada HP, termasuk setelah dibuka ulang. Menghapus data aplikasi atau mencopot aplikasi menghapus playlist. Instalasi 0.4 tetap terpisah.
+6. Dalam daftar campuran, gunakan tombol berikutnya untuk berganti sumber. Perpindahan otomatis tersedia untuk file lokal di depan layar dan saat pemutar YouTube satu video melaporkan akhir pemutaran. Gunakan **Lanjut** untuk sumber lain. Acak, ulang, notifikasi dan pemutaran latar penuh dikhususkan untuk antrean audio internal.
+
+Ketersediaan lagu dan kontrol mengikuti layanan dan WebView. Spotify dapat membatasi durasi ke cuplikan. Sebagian halaman dapat meminta aplikasi atau menolak pemutaran. Pemutar online berhenti saat ditutup atau aplikasi ditinggalkan. Gunakan tombol buka kembali setelah kembali ke SELA. Untuk lirik selaras waktu, gunakan file sendiri atau mode Ikuti pemutar. SELA menyimpan tautan, judul dan pilihan playlist, tanpa mengunduh lagu.
+
+### Perisai
+
+Jendela online terpisah dari WebView koleksi lokal. Tidak ada JavaScript interface ke Android di jendela online. Layanan menerima permintaan pencarian, tautan yang dibuka, serta data web standar. Perisai memblokir cookie pihak ketiga dan permintaan subresource ke daftar lokal domain iklan serta pelacak. Ketuk ikon perisai untuk melihat jumlah permintaan dan domain yang cocok sejak halaman dibuka, atau mengubah pilihan per layanan. Mengubahnya memuat ulang halaman. Perisai aktif secara bawaan, tidak memfilter aplikasi lain atau mengubah isi siaran. Iklan yang disajikan langsung oleh layanan dapat tetap muncul.
 
 ### Audio pribadi
 
@@ -32,9 +40,9 @@ SELA membersihkan salinan sementara setelah pemeriksaan. Tidak ada pemasangan ek
 
 ## Menghubungkan pemutar
 
-APK SELA-Lyrics-Android-0.4-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
+APK SELA-Lyrics-Android-0.5-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
 
-Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.3. Edisi lengkap memakai paket `studio.rafli.sela.android.stream`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
+Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4. Edisi lengkap memakai paket `studio.rafli.sela.android.inapp`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
 
 Font Default mengikuti Windows untuk Brat Paper, Mono dan Stack menggunakan Arial 400 atau sans-serif bawaan jika Arial tidak tersedia. Pilihan font manual diutamakan.
 
@@ -60,6 +68,9 @@ Gunakan Linux, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Node.js dan 
 
 ```sh
 node android/test/lyrics.cjs
+node android/test/online.cjs
+javac -d android/out/tests android/player/PrivacyFilter.java android/test/PrivacyTest.java
+java -ea -cp android/out/tests studio.rafli.sela.android.PrivacyTest
 javac -d android/out/tests android/src/SessionClock.java android/stage/SpotifyClock.java android/test/ClockTest.java
 java -ea -cp android/out/tests studio.rafli.sela.android.ClockTest
 bash android/build.sh stage

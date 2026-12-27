@@ -7,7 +7,7 @@ fs.cpSync('android/assets',root,{recursive:true})
 for(const f of ['timing.js','sync.js','design.js','mark.svg','fonts'])fs.cpSync('ui/'+f,root+'/'+f,{recursive:true})
 fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split('if(typeof window')[0])
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome',args:['--allow-file-access-from-files']})
+ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'}),args:['--allow-file-access-from-files']})
  try{
  const p=await browser.newPage({viewport:{width:360,height:735}})
  p.setDefaultTimeout(5000)
