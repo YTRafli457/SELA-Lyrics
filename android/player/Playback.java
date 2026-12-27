@@ -34,7 +34,60 @@ public final class Playback extends Service {
     private int index,repeat;
     private long deadline;
     private JSONObject song;
-    private final Runnable timeout=()->{if(current==this&&!ready)failure();};
+    private List<Host.Choice> choices=Collections.emptyList();
+    private final Set<Integer> tried=new LinkedHashSet<>();
+    private int selected=-1,restoreMs,lastMs;
+    private long lastProgress;
+    private final Runnable watch=new Runnable(){
+        @Override public void run(){
+            if(current!=Playback.this||!running||!ready||selected<0)return;
+            int ms=position();
+            long now=SystemClock.elapsedRealtime();
+            if(ms!=lastMs){lastMs=ms;lastProgress=now;}
+            else if(now-lastProgress>=9500){fallback("Audio berhenti merespons");return;}
+            main.postDelayed(this,1000);
+        }
+    };
+    private void watchProgress(){
+        main.removeCallbacks(watch);
+        if(selected>=0){
+            lastProgress=SystemClock.elapsedRealtime();
+            main.postDelayed(watch,1000);
+        }
+    }
+    private void fallback(String reason){
+        if(current!=this)return;
+        if(selected<0){failure();return;}
+        if(ready&&lastMs>0)restoreMs=lastMs;
+        boolean playAfter=running||resume;
+        for(int i=0;i<choices.size();i++)if(!tried.contains(i)){
+            attempt(i,playAfter);return;
+        }
+        fail(reason+" setelah "+tried.size()+" pilihan audio. Ketuk lagu untuk mencoba lagi.");
+    }
+    private void attempt(int index,boolean playAfter){
+        main.removeCallbacks(timeout);main.removeCallbacks(watch);
+        MediaPlayer old=player;player=null;
+        if(old!=null)old.release();
+        selected=index;tried.add(index);
+        ready=running=buffering=finished=false;resume=playAfter;
+        try{
+            configurePlayer();
+            NetworkRequest request=choices.get(index).getRequest();
+            Uri uri=Uri.parse(request.getUrl());
+            if(new PrivacyFilter(true).block(uri.getHost()))throw new IllegalArgumentException();
+            publish();
+            main.postDelayed(timeout,10000);
+            player.setDataSource(this,uri,request.getHeaders());
+            player.prepareAsync();
+        }catch(Exception e){fallback("Sumber audio gagal dibuka");}
+    }
+    private final Runnable timeout=()->{
+        if(current!=this||ready)return;
+        if(!choices.isEmpty())fallback("Waktu memuat audio habis");
+        else if(song!=null&&song.has("extension"))fail("Ekstensi tidak merespons dalam 23 detik. Coba lagi.");
+        else failure();
+    };
     private final Runnable sleep=()->{deadline=0;pause(false);};
     private final BroadcastReceiver noisy=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent i){
@@ -106,16 +159,56 @@ public final class Playback extends Service {
         JSONObject out=new JSONObject();
         if(song==null)return out;
         for(String k:new String[]{"title","artist","album","duration","hasCover","paired","stream","extension","matched"})out.put(k,song.opt(k));
+        if(selected>=0){
+            JSONArray labels=new JSONArray();
+            for(Host.Choice c:choices)labels.put(c.getLabel());
+            out.put("qualities",labels).put("quality",selected);
+        }
         return out.put("localId",id()).put("app",song.optBoolean("stream")?"stream":"local").put("position",position())
             .put("speed",1).put("playing",running&&!buffering).put("loading",!ready).put("buffering",buffering).put("started",running)
             .put("repeat",repeat).put("shuffle",shuffled).put("finished",finished)
             .put("sleep",Math.max(0,deadline-SystemClock.elapsedRealtime()));
     }
     private void releasePlayer(){
+        main.removeCallbacks(watch);
+        choices=Collections.emptyList();tried.clear();selected=-1;lastMs=restoreMs=0;
         main.removeCallbacks(timeout);
         if(resolving!=null){resolving.cancel(true);resolving=null;}
         buffering=running=ready=resume=finished=false;
         if(player!=null){player.release();player=null;}
+    }
+    private String reason(int code){
+        switch(code){
+            case MediaPlayer.MEDIA_ERROR_IO:return "Koneksi ke sumber audio gagal (IO)";
+            case MediaPlayer.MEDIA_ERROR_MALFORMED:return "Data audio tidak valid";
+            case MediaPlayer.MEDIA_ERROR_UNSUPPORTED:return "Format audio tidak didukung perangkat";
+            case MediaPlayer.MEDIA_ERROR_TIMED_OUT:return "Koneksi audio melewati batas waktu";
+            default:return "Android gagal memutar audio ("+code+")";
+        }
+    }
+    private void configurePlayer(){
+            player=new MediaPlayer();
+            player.setAudioAttributes(attributes);
+            player.setOnErrorListener((p,what,extra)->{if(p==player)fallback(reason(extra));return true;});
+            player.setOnPreparedListener(p->{
+                if(p!=player)return;
+                main.removeCallbacks(timeout);ready=true;buffering=false;
+                if(song.optBoolean("stream")){
+                    if(p.getDuration()>0)try{song.put("duration",p.getDuration());}catch(JSONException ignored){}
+                    Catalog.get(this).duration(id(),p.getDuration());metadata();
+                }
+                if(restoreMs>0&&p.getDuration()>restoreMs)p.seekTo(restoreMs,MediaPlayer.SEEK_CLOSEST);
+                restoreMs=0;
+                if(resume)play();else publish();
+            });
+            player.setOnInfoListener((p,what,extra)->{
+                if(p!=player||!ready)return false;
+                if(what==MediaPlayer.MEDIA_INFO_BUFFERING_START)buffering=true;
+                else if(what==MediaPlayer.MEDIA_INFO_BUFFERING_END)buffering=false;
+                else return false;
+                publish();return true;
+            });
+            player.setOnCompletionListener(p->{if(p==player)step(1,true);});
     }
     private void load(int slot){
         releasePlayer();
@@ -137,48 +230,28 @@ public final class Playback extends Service {
         if(song==null){failure();return;}
         metadata();publish();
         try{
-            player=new MediaPlayer();
-            player.setAudioAttributes(attributes);
-            player.setOnErrorListener((p,what,extra)->{if(p==player)failure();return true;});
-            player.setOnPreparedListener(p->{
-                if(p!=player)return;
-                main.removeCallbacks(timeout);ready=true;buffering=false;
-                if(song.optBoolean("stream")){
-                    if(p.getDuration()>0)try{song.put("duration",p.getDuration());}catch(JSONException ignored){}
-                    Catalog.get(this).duration(id(),p.getDuration());metadata();
-                }
-                if(resume)play();else publish();
-            });
-            player.setOnInfoListener((p,what,extra)->{
-                if(p!=player||!ready)return false;
-                if(what==MediaPlayer.MEDIA_INFO_BUFFERING_START)buffering=true;
-                else if(what==MediaPlayer.MEDIA_INFO_BUFFERING_END)buffering=false;
-                else return false;
-                publish();return true;
-            });
-            player.setOnCompletionListener(p->{if(p==player)step(1,true);});
+            configurePlayer();
             if(song.has("extension")&&!song.optBoolean("matched")){
                 final String source=song.getString("extension"),key=id();
                 final MediaPlayer expected=player;
                 resume=true;
-                main.postDelayed(timeout,35000);
+                main.postDelayed(timeout,23000);
                 resolving=resolver.submit(()->{
                     try{
                         ExtensionInfo.ensure(this,source);
                         catalog.restore(key);
-                        NetworkRequest request=Host.resolve(key);
-                        if(new PrivacyFilter(true).block(Uri.parse(request.getUrl()).getHost()))throw new IllegalArgumentException();
+                        List<Host.Choice> options=Host.resolve(key);
                         main.post(()->{
                             if(player!=expected||current!=this)return;
-                            try{
-                                expected.setDataSource(this,Uri.parse(request.getUrl()),request.getHeaders());
-                                expected.prepareAsync();
-                            }catch(Exception e){failure();}
+                            if(options.isEmpty()){fail("Ekstensi tidak menyediakan audio yang didukung untuk lagu ini.");return;}
+                            choices=options;
+                            attempt(0,resume);
                         });
                     }catch(Exception|LinkageError e){
+                        String code=e.getClass().getSimpleName();
                         main.post(()->{
                             if(expected==player&&current==this)
-                                fail("Ekstensi belum memberikan audio yang bisa diputar. Periksa koneksi, akses lagu, atau pilih lagu lain.");
+                                fail("Ekstensi gagal menyiapkan sumber audio ("+code+"). Coba lagi.");
                         });
                     }
                 });
@@ -204,12 +277,11 @@ public final class Playback extends Service {
     }
     private void fail(String message){
         lastError=message;
-        Toast.makeText(this,message,Toast.LENGTH_LONG).show();
         close();
     }
     private void failure(){
         if(song!=null&&song.has("extension")){
-            fail("Audio ekstensi tidak tersedia atau formatnya belum didukung.");return;
+            fail("Pemutar Android gagal memulai audio. Coba putar lagi.");return;
         }
         Toast.makeText(this,song!=null&&song.optBoolean("stream")?"Stream gagal. Cek koneksi dan tautan audio langsung.":"Lagu tidak dapat dibuka. Periksa file atau pilih folder lagi.",Toast.LENGTH_LONG).show();
         close();
@@ -228,7 +300,7 @@ public final class Playback extends Service {
         try{
             player.setVolume(1,1);
             if(finished)player.seekTo(0);
-            finished=false;player.start();running=true;publish();
+            finished=false;player.start();running=true;watchProgress();publish();
         }catch(RuntimeException e){failure();}
     }
     private void pause(boolean temporary){
@@ -240,7 +312,7 @@ public final class Playback extends Service {
         publish();
     }
     private void step(int dir,boolean completed){
-        if(completed&&repeat==2){player.seekTo(0);player.start();running=true;publish();return;}
+        if(completed&&repeat==2){player.seekTo(0);player.start();running=true;watchProgress();publish();return;}
         int next=index+dir;
         if(completed&&next>=order.size()&&repeat==0){
             finished=true;pause(false);return;
@@ -255,6 +327,12 @@ public final class Playback extends Service {
     void command(String action,int value){
         if(current!=this||action==null)return;
         switch(action){
+            case "quality":
+                if(value>=0&&value<choices.size()&&value!=selected){
+                    if(ready)restoreMs=position();
+                    tried.clear();attempt(value,running||resume);
+                }
+                break;
             case "play": play();break;
             case "pause": pause(false);break;
             case "toggle": if(running)pause(false);else play();break;

@@ -93,12 +93,17 @@ public final class Probe extends Instrumentation {
             check(ready,"Real host to home shelves");
             snap("shelves");
             js("document.querySelector('[data-shelf] .sleeve').click()");
-            for(int i=0;i<50;i++){
+            for(int i=0;i<95;i++){
                 advance(null,0,300);
                 if(state.optBoolean("playing")&&state.optInt("position")>100)break;
             }
             check("Hening".equals(state.optString("title"))&&state.optBoolean("playing")
-                &&state.optInt("duration")==6000&&state.optInt("position")>0,"EAPK tap to native audio");
+                &&Math.abs(state.optInt("duration")-6000)<180&&state.optInt("position")>0,"EAPK tap to native audio");
+            check(state.getInt("quality")==1 && state.getJSONArray("qualities").getString(1).contains("M4A"),"Rejected bad first stream and played M4A");
+            advance("quality",2,180);
+            for(int retry=0;retry<40&&!state.optBoolean("playing");retry++)advance(null,0,300);
+            advance(null,0,350);
+            check(state.optBoolean("playing")&&state.getInt("quality")==2&&state.getInt("position")>0,"WebM Opus switched and advanced");
             String id=state.getString("localId");
             check("ytmusic".equals(state.optString("extension")),"Native source");
             advance("pause",0,900);

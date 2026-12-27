@@ -308,9 +308,19 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    close();send('sleep',m);notify(m?'Timer '+m+' menit aktif':'Timer dimatikan')
   })
  }
+ function qualityMenu(){
+  if(!own?.qualities?.length)return notify('Menunggu sumber dari ekstensi…')
+  const id=own.localId
+  modal('Kualitas audio')
+  card.append(el('small','','Jika sumber gagal, SELA mencoba pilihan lain secara otomatis.'))
+  own.qualities.forEach((name,i)=>option(name,own.quality===i?'check':'music',()=>{
+   close();if(own?.localId===id)send('quality',i)
+  },own.quality===i?'cta':''))
+ }
  function playingOptions(){
   if(!own)return
   modal('Pemutaran')
+  if(own.qualities?.length)option('Kualitas audio','sliders',qualityMenu)
   option('Lihat antrean','queue',userQueue)
   option('Tambahkan ke playlist','add',()=>addList({id:own.localId}))
   option('Timer tidur'+(own.sleep?' · '+Math.ceil(own.sleep/60000)+' mnt':''),'clock',sleepMenu)
@@ -351,7 +361,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  now.id='nowPlaying';now.hidden=true;now.setAttribute('aria-label','Sedang diputar')
  hub.after(now)
  const panelTop=el('div','npTop'),face=el('div','npFace'),npPanel=el('div','npPanel')
- const npName=el('span','npName'),npTitle=el('h1'),npArtist=el('p'),npHeading=el('div','npHeading')
+ const npName=btn('Kualitas audio','',qualityMenu,'npName'),npTitle=el('h1'),npArtist=el('p'),npHeading=el('div','npHeading')
  const npFav=glyph('Favorit','heart',()=>toggleFav(own.localId))
  const npTitleBox=el('div','npTitleBox')
  npTitleBox.append(npTitle,npArtist)
@@ -400,7 +410,9 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    face.replaceChildren(backdrop,art)
    npTitle.textContent=own.title;npArtist.textContent=own.artist||'Artis tidak diketahui'
   }
-  npName.textContent=own.loading||own.buffering?'Memuat audio…':sourceLabel(own)
+  const format=own.qualities?.[own.quality]
+  npName.disabled=!format
+  npName.textContent=format?((own.loading||own.buffering?'Memuat · ':'')+format+' ⌄'):(own.loading?'Mencari sumber…':sourceLabel(own))
   const running=own.started??own.playing
   if(npPlay.dataset.state!==String(running)){
    npPlay.dataset.state=running
@@ -458,12 +470,12 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    if(!busySeek)scrub.value=own.position
   }
   const line=mini.querySelector('progress');if(line)line.value=data?.duration?data.position/data.duration:0
-  const mk=[key,data?.playing,data?.hasCover,data?.generation,data?.remote?.toggle,data?.remote?.next].join('|')
+  const mk=[key,data?.quality,data?.loading,data?.buffering,data?.playing,data?.hasCover,data?.generation,data?.remote?.toggle,data?.remote?.next].join('|')
   if(mk===miniKey)return
   miniKey=mk;mini.hidden=!data;mini.replaceChildren()
   if(!data)return
   const open=btn('Buka pemutar','',()=>own?expandTrack():showLyrics(),'item',true)
-  open.append(cover(own?{...own,id:own.localId}:data),description(data.title,data.artist||'SELA Lyrics'))
+  open.append(cover(own?{...own,id:own.localId}:data),description(data.title,own?.loading||own?.buffering?('Memuat · '+(own.qualities?.[own.quality]||'mencari sumber…')):data.artist||'SELA Lyrics'))
   mini.append(open)
   if(own){
    const line=el('progress');line.max=1;line.value=own.duration?own.position/own.duration:0;mini.append(line)

@@ -186,32 +186,58 @@ object Host {
 
     // A protected provider can supply catalogue items without participating in playback.
     // Only standard, unencrypted, audio-only HTTPS sources are handed to MediaPlayer.
-    @JvmStatic fun resolve(id: String): NetworkRequest = runBlocking {
+    class Choice(val label: String, val request: NetworkRequest, val rank: Int)
+
+    // Keep all compatible renditions from one server. Never expose request URLs to the UI.
+    private fun candidate(http: Streamable.Source.Http): Choice? {
+        if (http.isVideo || http.decryption != null || http.request.method != NetworkRequest.Method.GET) return null
+        val uri = runCatching { URI(http.request.url) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+        if (uri.scheme != "https" || uri.rawUserInfo != null || uri.port !in listOf(-1,443)) return null
+        if (!host.endsWith(".googlevideo.com") && !host.endsWith(".youtube.com") && host != "raw.githubusercontent.com") return null
+        val headers = http.request.headers.filter { (name,value) ->
+            name.lowercase(Locale.ROOT) in setOf("user-agent","referer","origin","accept","accept-language") &&
+                value.length < 1024 && !value.contains('\n') && !value.contains('\r')
+        }
+        val title = http.title.orEmpty().lowercase(Locale.ROOT)
+        if (title.contains("video/")) return null
+        val kbps = http.quality.coerceIn(0,9999)
+        val format = when {
+            "opus" in title -> "WebM Opus"
+            "webm" in title -> "WebM"
+            "mp4" in title || "m4a" in title -> "M4A"
+            else -> "Audio"
+        }
+        val label = if (kbps > 0) "$format · $kbps kbps" else format
+        val rank = when {
+            format.startsWith("WebM") && kbps in 60..90 -> 0
+            format == "M4A" && kbps in 96..160 -> 1
+            format == "M4A" -> 2
+            else -> 3
+        }
+        return Choice(label,NetworkRequest(uri.toASCIIString(),headers),rank)
+    }
+
+    @JvmStatic fun resolve(id: String): List<Choice> = runBlocking {
         withTimeout(20000) {
             val ref = requireNotNull(entry(id))
             require(ref.source == "ytmusic")
             val client = clients.getValue(ref.source) as TrackClient
             val loaded = client.loadTrack(ref.item as Track,false)
+            var last: Exception? = null
             for (server in loaded.servers.sortedByDescending { it.quality }.take(3)) {
-                val media = client.loadStreamableMedia(server,false) as? Streamable.Media.Server ?: continue
-                val http = media.sources.filterIsInstance<Streamable.Source.Http>()
-                    .filter { !it.isVideo && it.decryption == null && it.request.method == NetworkRequest.Method.GET }
-                    .maxByOrNull { it.quality } ?: continue
-                val uri = URI(http.request.url)
-                val host = uri.host?.lowercase(Locale.ROOT) ?: continue
-                require(uri.scheme == "https" && uri.rawUserInfo == null && uri.port in listOf(-1,443))
-                require(host.endsWith(".googlevideo.com") || host.endsWith(".youtube.com") ||
-                    host == "raw.githubusercontent.com")
-                val headers = http.request.headers.filter { (name,value) ->
-                    name.lowercase(Locale.ROOT) in setOf("user-agent","referer","origin","accept","accept-language") &&
-                        value.length < 1024 && !value.contains('\n') && !value.contains('\r')
-                }
-                return@withTimeout NetworkRequest(uri.toASCIIString(),headers)
+                val media = try {
+                    client.loadStreamableMedia(server,false) as? Streamable.Media.Server
+                } catch (e: CancellationException) { throw e }
+                  catch (e: Exception) { last=e; continue }
+                val choices = media?.sources?.filterIsInstance<Streamable.Source.Http>()
+                    ?.mapNotNull(::candidate)?.distinctBy { it.request.url }?.sortedBy { it.rank }?.take(6).orEmpty()
+                if (choices.isNotEmpty()) return@withTimeout choices
             }
-            error("No supported source")
+            last?.let { throw it }
+            emptyList<Choice>()
         }
     }
-
     @JvmStatic fun lyrics(title: String,artist: String): String = runBlocking {
         withTimeout(12000) {
             val client = clients.getValue("lyrics") as LyricsClient

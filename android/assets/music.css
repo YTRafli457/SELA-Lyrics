@@ -298,3 +298,4 @@
  .npKeys{margin:2px 0 6px}.npTabs{padding-top:0}
  .npTitleBox h1{font-size:21px}
 }
+#nowPlaying .npName{min-width:0;min-height:44px;font-size:13px;line-height:1.25;white-space:normal;opacity:1}
