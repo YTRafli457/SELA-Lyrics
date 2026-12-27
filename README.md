@@ -36,6 +36,14 @@ Jika masih memakai 1.0.0, tutup SELA dan jalankan installer 1.0.1 tanpa menghapu
 - **Volume di kanan bawah.** Perhatikan label di atas penggeser. **SELA** mengatur audio lokal dan streaming. **Windows** mengatur volume keluaran utama untuk semua aplikasi.
 - **Pembaruan.** Kanal stabil menjadi pilihan awal. Versi yang sudah terpasang tidak ditawarkan lagi.
 
+## Mode rekam (build pengembangan Windows)
+
+Buka **⋯ → Mode rekam** dan pilih **1:1** (persegi) atau **9:16** (vertikal). Jendela **SELA Capture** menampilkan lirik dan visual tanpa panel pemutar. Seret jendela untuk memindahkannya. Kontrol musik dan tema tetap ada di jendela utama. Jika lirik dibagi ke beberapa monitor, jendela rekam tetap menampilkan baris utuh.
+
+Di OBS, pilih **Window Capture → SELA Capture**, lalu sesuaikan kanvas dengan rasio yang dipilih. Ukuran jendela mengikuti ruang layar, maksimal 1080 × 1080 atau 1080 × 1920 piksel. Mulai dan hentikan rekaman di OBS. SELA tidak menyimpan video atau audio.
+
+Tekan **Esc** di jendela rekam atau pilih **Bawaan** untuk menutupnya. Setiap kali SELA dibuka, mode rekam tetap nonaktif.
+
 ## Fitur lainnya
 
 | Fitur | Cara mencoba |

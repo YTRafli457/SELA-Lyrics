@@ -423,10 +423,12 @@ const {pathToFileURL}=require('node:url')
     localStorage.setItem('sela.displays.v1',JSON.stringify({layout:'split',include:true,order:0,screens:{1:{order:1},2:{order:2,theme:'bratPink'}}}))
    }
    window.operations=[]
+   window.captureRatios=[]
    window.__TAURI__={core:{invoke:async (cmd,args)=>{
     if(cmd==='screens')return ['1 · 1920×1080','2 · 1920×1080','3 · 2560×1440']
     if(cmd==='screen_index')return 0
     if(cmd==='project')window.operations.push(args)
+    if(cmd==='recording_window')window.captureRatios.push(args.ratio)
     return null
    }}}
   },n)
@@ -439,6 +441,7 @@ const {pathToFileURL}=require('node:url')
  }
  await checkLine(['Kota','menyalakan','lampu'])
  assert.equal(await side.locator('#focusStage').getAttribute('data-theme'),'bratPink')
+ await require('./recording.cjs')(context,control,checkLine)
  for(let n=0;n<3;n++)await pages[n].screenshot({path:'shots/display-'+n+'.png'})
  await control.locator('#moreMenu').click()
  await control.locator('#displays').click()

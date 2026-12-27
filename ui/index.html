@@ -95,6 +95,16 @@ header{flex-wrap:wrap;gap:7px;padding:14px 3vw}header button{font-size:13px;padd
 <div class="sheet" id="timeBox" popover><div class="clockMount"></div></div>
 <div class="sheet" id="moreBox" popover>
  <button id="preferences">Settings</button><button id="displays">Displays</button><button id="about">About SELA</button>
+ <section id="recording" hidden>
+  <strong id="recordingTitle">Mode rekam</strong>
+  <div role="group" aria-labelledby="recordingTitle" aria-describedby="recordingHelp">
+   <button data-ratio="default" aria-pressed="true">Bawaan</button>
+   <button data-ratio="1:1" aria-pressed="false">1:1</button>
+   <button data-ratio="9:16" aria-pressed="false">9:16</button>
+  </div>
+  <small id="recordingHelp">Rekam jendela SELA Capture dengan OBS. Tekan Esc di jendela itu untuk menutupnya.</small>
+  <small id="recordingError" role="alert"></small>
+ </section>
  <button id="sync">Sinkron lirik</button><button id="poster">Unduh poster</button>
  <button id="mini" aria-pressed="false">Mini</button><button id="pin" aria-pressed="false">Selalu di atas</button>
  <button id="full">Layar penuh dengan kontrol</button>

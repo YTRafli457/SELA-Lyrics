@@ -1,6 +1,8 @@
 // Translate interface strings only. Never traverse lyrics, media metadata or user preset names.
 window.SelaLanguage=(()=>{
  const en={
+ 'Mode rekam':'Recording mode','Bawaan':'Default',
+ 'Rekam jendela SELA Capture dengan OBS. Tekan Esc di jendela itu untuk menutupnya.':'Record the SELA Capture window with OBS. Press Esc in that window to close it.',
  'Pemutar':'Player','Pilihan hanya berlaku sampai SELA ditutup.':'Settings last until you close SELA.','Putar musik di Spotify, YouTube Music, atau pemutar Windows lainnya.':'Play music on Spotify, YouTube Music or another Windows player.','Windows masih sibuk. Jika berlanjut, buka ulang SELA.':'Windows is busy. Reopen SELA if this continues.','Sesi Windows belum terbaca. SELA akan mencoba lagi.':'Could not read the Windows session. Retrying.','Volume lokal':'Local volume','Berikutnya':'Next','Sebelumnya':'Previous','Lirik layar penuh (F11)':'Fullscreen lyrics (F11)','LRCLIB · per baris':'LRCLIB · line timing',
 
  'Musik':'Music','Tema':'Style','Tema dan efek':'Themes & effects','Lirik':'Lyrics','Waktu lirik':'Lyric timing','Lebih awal':'Show earlier','Lebih lambat':'Show later','Tepat waktu':'On time',

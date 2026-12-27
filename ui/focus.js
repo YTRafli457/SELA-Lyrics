@@ -90,13 +90,15 @@ window.FocusView=(()=>{
   // Measure the entire phrase, including unrevealed words, so lines never reflow on a new syllable.
   const mode=stage.dataset.effect
   const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight
-  const room=zen?.79:h<490?.45:w<=810?.46:.61
+  const capture=body.classList.contains('recording')
+  const room=capture?.72:zen?.79:h<490?.45:w<=810?.46:.61
   let size=Math.min(h*(mode==='solo'?.37:mode==='echo'?.135:.159),w*(mode==='solo'?.23:mode==='paper'?.064:mode==='echo'?.119:.087))
   if(mode==='bratPaper')size=Math.min(w*.132,h*.145)
   if(mode==='bratMono')size=Math.min(w*.06,h*.072)
   if(mode==='bratStack')size=Math.min(w*.119,h*.127)
   const box=$('verse')
   size*=Experience.scene?.size||1
+  if(capture&&h>w)size*=1.18
   for(let n=0;n<40;n++){
    box.style.fontSize=size+'px'
    if(phrase.scrollWidth<=box.clientWidth+1&&phrase.offsetHeight<=h*room)break

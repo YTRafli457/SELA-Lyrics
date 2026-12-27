@@ -1,6 +1,8 @@
-// Projectors are extra SELA webviews on this PC. The channel never opens a network port.
+// Projectors and the recording window share one local clock. No network port.
 window.Displays=(()=>{
  const t=Experience.t,id=window.__SELA_OUTPUT,out=Experience.out
+ // -1 is the controller, -2 is the independent capture view (recording.rs).
+ const captureId=-2
  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('studio.rafli.sela.lyrics.displays'):null
  const targets=new Set(),keyName='sela.displays.v1'
  let config={layout:'normal',include:true,order:0,bezel:0,screens:{}},snapshotRows=null,dirty=true,lastSettings='',suspended=false
@@ -9,10 +11,13 @@ window.Displays=(()=>{
  let assignment={layout:'normal',slot:0,count:1,bezel:0}
  const save=()=>{try{localStorage.setItem(keyName,JSON.stringify(config))}catch{Experience.notice(t('Cannot save display settings.','Pengaturan layar gagal disimpan.'))}dirty=true;send()}
  function arrange(){
-  const ordered=[...targets].map(n=>({id:n,order:config.screens[n]?.order??n+1}))
+  const ordered=[...targets].filter(n=>n!==captureId).map(n=>({id:n,order:config.screens[n]?.order??n+1}))
   if(config.include)ordered.push({id:-1,order:config.order})
   ordered.sort((a,b)=>a.order-b.order||a.id-b.id)
-  return ordered.map(({id},slot)=>({id,slot,count:ordered.length,layout:config.layout,bezel:config.bezel,...config.screens[id]}))
+  const list=ordered.map(({id},slot)=>({id,slot,count:ordered.length,layout:config.layout,bezel:config.bezel,...config.screens[id]}))
+  // A recording always receives complete lines, even during a multi-screen show.
+  if(targets.has(captureId))list.push({id:captureId,slot:0,count:1,layout:'normal',bezel:0})
+  return list
  }
  function assign(data){
   if(!data)data={layout:'normal',slot:0,count:1,bezel:0}
@@ -45,9 +50,40 @@ window.Displays=(()=>{
  function refreshPanel(){
   if($('options').open&&Experience.tab==='screens')Experience.show('screens')
  }
+ const recording=$('recording'),ratios=recording.querySelectorAll('[data-ratio]')
+ function selectRatio(ratio){
+  for(const button of ratios)button.setAttribute('aria-pressed',String(button.dataset.ratio===ratio))
+ }
+ function recordingClosed(){
+  selectRatio('default')
+  if(targets.delete(captureId)){dirty=true;send()}
+ }
+ if(!out&&invoke&&channel){
+  recording.hidden=false
+  // A native close (e.g. Alt+F4) may destroy the webview before it can send "bye".
+  window.__TAURI__.event?.listen('recording-closed',recordingClosed)
+  for(const button of ratios){
+   button.setAttribute('data-keep','')
+   button.onclick=async()=>{
+    const ratio=button.dataset.ratio
+    $('recordingError').textContent=''
+    for(const b of ratios)b.disabled=true
+    try{
+     await invoke('recording_window',{ratio})
+     selectRatio(ratio)
+     if($('moreBox').matches(':popover-open'))$('moreBox').hidePopover()
+    }catch{
+     $('recordingError').textContent=t('Could not change the recording window. Try again.','Jendela rekam gagal diubah. Coba lagi.')
+    }finally{
+     for(const b of ratios)b.disabled=false
+    }
+   }
+  }
+ }
  if(channel)channel.onmessage=({data})=>{
   if(!out){
    if((data.type==='hello'||data.type==='alive'&&!targets.has(data.id))&&Number.isInteger(data.id)){targets.add(data.id);vizRev=-1;dirty=true;send()}
+   if(data.type==='bye'&&data.id===captureId){recordingClosed();return}
    if(data.type==='bye'){targets.delete(data.id);dirty=true;send();refreshPanel()}
    return
   }
@@ -99,11 +135,22 @@ window.Displays=(()=>{
  }
  if(out){
   document.body.classList.add('blankOutput')
+  if(id===captureId){
+   document.body.classList.add('recording')
+   window.addEventListener('contextmenu',e=>e.preventDefault())
+   window.addEventListener('mousedown',e=>{
+    if(e.button===0)invoke('drag_recording').catch(()=>{})
+   })
+  }
   mode='display';running=false;rows=[]
   channel?.postMessage({type:'hello',id})
   setInterval(()=>channel?.postMessage({type:'alive',id}),3000)
   window.addEventListener('beforeunload',()=>channel?.postMessage({type:'bye',id}))
-  window.addEventListener('keydown',e=>{if(e.key==='Escape')invoke('project',{index:id,enabled:false}).catch(()=>{})},true)
+  window.addEventListener('keydown',e=>{
+   if(e.key!=='Escape'||e.repeat)return
+   if(id===captureId)invoke('recording_window',{ratio:'default'}).catch(()=>{})
+   else invoke('project',{index:id,enabled:false}).catch(()=>{})
+  },true)
  }else if(channel){
   setInterval(()=>{if(targets.size)send()},250)
   document.addEventListener('visibilitychange',()=>{dirty=true;send()})
