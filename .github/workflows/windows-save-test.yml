@@ -23,7 +23,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
           $setup = Get-ChildItem -Path bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
           if ((Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash -ne $env:EXE_SHA) { throw 'Unexpected installer digest' }
           # Extract this CI build on an ephemeral runner without installing it system-wide.
@@ -66,10 +66,10 @@ jobs:
                   $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                 } elseif ($patterns -contains [System.Windows.Automation.ExpandCollapsePattern]::Pattern) {
                   $el.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+                } elseif ($patterns -contains [System.Windows.Automation.TogglePattern]::Pattern) {
+                  $el.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
                 } else {
-                  $el.SetFocus()
-                  if (!$el.Current.HasKeyboardFocus) { throw 'App control did not receive focus' }
-                  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                  throw "Unknown control type for $name"
                 }
                 Start-Sleep -Milliseconds 500
                 return
