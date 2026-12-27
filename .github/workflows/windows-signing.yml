@@ -36,7 +36,7 @@ jobs:
         run: |
           npx --yes @tauri-apps/cli@2 build --no-bundle
           if ($LASTEXITCODE) { throw 'Tauri build failed.' }
-          $app = 'src-tauri/target/release/sela-preview.exe'
+          $app = 'src-tauri/target/release/sela-lyrics.exe'
           ./scripts/Test-SelaSignature.ps1 -Path $app -ExpectUnsigned
           Copy-Item -LiteralPath $app -Destination 'SELA.exe'
       - name: Test repackaging and rejection of unsigned installers
@@ -48,7 +48,7 @@ jobs:
           $setup = @(Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe -File)
           if ($setup.Count -ne 1) { throw 'Expected one installer.' }
           $appHash = (Get-FileHash -LiteralPath SELA.exe).Hash
-          if ((Get-FileHash -LiteralPath src-tauri/target/release/sela-preview.exe).Hash -ne $appHash) {
+          if ((Get-FileHash -LiteralPath src-tauri/target/release/sela-lyrics.exe).Hash -ne $appHash) {
             throw 'Packaging changed the application.'
           }
           foreach ($path in @('SELA.exe', $setup[0].FullName)) {
@@ -117,7 +117,7 @@ jobs:
       - name: Package the verified application unchanged
         shell: pwsh
         run: |
-          $app = 'src-tauri/target/release/sela-preview.exe'
+          $app = 'src-tauri/target/release/sela-lyrics.exe'
           New-Item -ItemType Directory -Force -Path (Split-Path $app) | Out-Null
           Copy-Item -LiteralPath 'approved/SELA.exe' -Destination $app
           $before = ./scripts/Test-SelaSignature.ps1 -Path $app -ExpectedPublisher 'SignPath Foundation'

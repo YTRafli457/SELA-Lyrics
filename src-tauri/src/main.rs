@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod playback;
 mod analysis;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
@@ -246,7 +247,7 @@ async fn project(window:tauri::WebviewWindow, index:usize, enabled:bool) -> Resu
     }
     let view = tauri::WebviewWindowBuilder::new(window.app_handle(), label,
         tauri::WebviewUrl::App("index.html".into()))
-        .title("SELA · Display").visible(false).decorations(false)
+        .title("SELA Lyrics · Display").visible(false).decorations(false)
         .initialization_script(format!("window.__SELA_OUTPUT={index}"))
         .build().map_err(|e|e.to_string())?;
     let result = view.set_position(*target.position()).and_then(|_|view.set_fullscreen(true))
@@ -284,7 +285,7 @@ async fn prepare_update(window:tauri::WebviewWindow,tag:String) -> Result<u64,St
     use tauri_plugin_updater::UpdaterExt;
     if !signed_updates() || window.label()!="main" || !valid_tag(&tag) {return Err("Unavailable".into())}
     let base=format!("{REPO}/releases/download/{tag}/");
-    let manifest = format!("{base}sela-preview.json").parse().map_err(|_| "Invalid URL")?;
+    let manifest = format!("{base}sela-lyrics.json").parse().map_err(|_| "Invalid URL")?;
     let updater=window.app_handle().updater_builder()
         .timeout(std::time::Duration::from_secs(65)).endpoints(vec![manifest])
         .and_then(|b| b.build()).map_err(|e|e.to_string())?;
@@ -332,6 +333,6 @@ fn main(){
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![analysis::visual_audio,open_link,signed_updates,prepare_update,finish_update,current_media,media_sources,media_control,project,pin,mini,immersive,window_state,screens,screen_index,move_screen])
+        .invoke_handler(tauri::generate_handler![playback::windows_volume,playback::welcome_sound,analysis::visual_audio,open_link,signed_updates,prepare_update,finish_update,current_media,media_sources,media_control,project,pin,mini,immersive,window_state,screens,screen_index,move_screen])
         .run(tauri::generate_context!()).expect("SELA gagal dimulai");
 }
