@@ -78,7 +78,7 @@ const Preferences=(()=>{
    if(key==='heart')el.classList.add('supportLink')
   }
   row('author',t('Created by','Dibuat oleh'),'Rafli Studio')
-  row('website',t('Website','Situs web'),'raflistudio.vercel.app','https://raflistudio.vercel.app/sela')
+  row('website',t('Website','Situs web'),'rafli.studio','https://rafli.studio/sela')
   row('music',t('Lyrics','Sumber lirik'),'LRCLIB')
   row('code',t('Source code','Kode sumber'),'GitHub',repo)
   row('heart',t('Support SELA','Dukung SELA'),'Trakteer','https://trakteer.id/rafli_firdaus11')

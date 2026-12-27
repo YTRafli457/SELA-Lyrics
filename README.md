@@ -11,7 +11,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v0.5.3-beta/SELA-Lyrics-0.5.3-Beta-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,15 MiB<br>
-  <a href="https://raflistudio.vercel.app/sela">Situs SELA</a> ·
+  <a href="https://rafli.studio/sela">Situs SELA</a> ·
   <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v0.5.3-beta">Catatan rilis</a> ·
   <a href="SIGNING.md">Cek SHA-256</a> ·
   <a href="https://trakteer.id/rafli_firdaus11">Dukung via Trakteer</a>
