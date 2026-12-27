@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p checks
-app=studio.rafli.sela.android.inapp.player
+app=studio.rafli.sela.android.nativeplayer.player
 main="$app/studio.rafli.sela.android.MainActivity"
 adb install --no-incremental android/out/SELA-Lyrics-Player-*.apk
 adb shell am start -W -n "$main"
@@ -74,11 +74,11 @@ if grep -E 'Uncaught|FATAL EXCEPTION' checks/diagnostics.txt; then exit 1; fi
 adb install --no-incremental android/out/SELA-Lyrics-Android-*.apk
 bash -x android/test/session.sh
 [[ "${GITHUB_ACTIONS:-}" == true && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-adb shell am force-stop studio.rafli.sela.android.inapp
+adb shell am force-stop studio.rafli.sela.android.nativeplayer
 adb install --no-incremental android/out/probe.apk
 adb shell am instrument -w -e revision "$GITHUB_SHA" studio.rafli.sela.test/studio.rafli.sela.android.Probe | tee checks/qa.log
 for f in playing library stream remote; do
-  adb pull /sdcard/Android/data/studio.rafli.sela.android.inapp/files/$f.png checks/ || true
+  adb pull /sdcard/Android/data/studio.rafli.sela.android.nativeplayer/files/$f.png checks/ || true
 done
 adb logcat -d -s chromium:E AndroidRuntime:E > checks/after-test.log
 cat checks/after-test.log
