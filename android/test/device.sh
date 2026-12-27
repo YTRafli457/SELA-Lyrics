@@ -3,7 +3,7 @@ set -euo pipefail
 mkdir -p checks
 app=studio.rafli.sela.android.stage
 main="$app/studio.rafli.sela.android.MainActivity"
-adb install --no-incremental android/out/SELA-*.apk
+adb install --no-incremental android/out/stage-test.apk
 adb shell am start -W -n "$main"
 sleep 7
 adb exec-out screencap -p > checks/boot.png
@@ -75,5 +75,5 @@ adb exec-out screencap -p > checks/paused.png
 adb shell dumpsys activity activities | grep -F "$app/" > /dev/null
 adb logcat -d -s chromium:E AndroidRuntime:E > checks/diagnostics.txt
 if grep -E 'Uncaught|FATAL EXCEPTION' checks/diagnostics.txt; then exit 1; fi
-adb install --no-incremental android/out/full-test.apk
+adb install --no-incremental android/out/SELA-*.apk
 bash -x android/test/session.sh

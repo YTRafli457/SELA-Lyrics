@@ -69,13 +69,16 @@
 <div id="fullHelp" hidden>
 <p>Android memerlukan akses notifikasi agar SELA Lyrics bisa mengikuti sesi media. Izin ini luas. SELA Lyrics hanya memakai informasi pemutar dan tidak membaca isi pesanmu.</p>
 <p>Pilih <b>SELA Lyrics</b> di pengaturan Android, izinkan akses, lalu kembali. Kamu bisa mencabut izin dari menu yang sama.</p>
+<label class="row">Cari lirik otomatis<input id="startOnline" type="checkbox"></label>
+<small>Jika aktif, SELA Lyrics mengirim judul dan artis ke LRCLIB saat lagu terdeteksi. Audio tetap di pemutar.</small>
 <button class="primary" id="grant">Buka pengaturan Android</button>
 </div>
 </section>
 <section id="display">
 <h3>Mode lirik</h3>
 <div class="segment" id="modes"><button data-mode="classic">Tiga baris</button><button data-mode="video">Video satu layar</button></div>
-<div class="row"><label for="face">Font</label><select id="face"><option value="space">Space Grotesk</option><option value="dm">DM Sans</option><option value="serif">Serif</option><option value="system">Sistem</option></select></div>
+<div class="row"><label for="face">Font</label><select id="face"><option value="default">Default</option><option value="space">Space Grotesk</option><option value="dm">DM Sans</option><option value="serif">Serif</option><option value="system">Sistem</option></select></div>
+<small id="fontHint">Default memakai gaya Arial reguler untuk efek Brat dan Space Grotesk untuk efek lain.</small>
 <div class="row"><label for="size">Ukuran lirik</label><output id="sizeOut" for="size"></output></div>
 <input id="size" type="range" min="65" max="160" step="5">
 <div class="row"><label for="speed">Kecepatan animasi</label><output id="speedOut" for="speed"></output></div>
@@ -117,7 +120,7 @@
 <small id="fileHint" role="status"></small>
 <button class="link" id="manual">Buka .lrc dengan timer sendiri</button>
 <button class="link" id="access">Akses pemutar</button>
-<small>SELA Lyrics · Android 0.2 Alpha · Rafli Studio</small>
+<small>SELA Lyrics · Android 0.2.1 Alpha · Rafli Studio</small>
 </section>
 </div>
 </section>

@@ -136,6 +136,25 @@ fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split(
  })
  assert.equal(new Set(effects).size,15)
  assert.equal(await p.locator('#swatches button').count(),33)
+ const fonts=await p.evaluate(()=>{
+  const styles=[]
+  for(const face of ['default','space','dm','serif','system']){
+   const menu=document.getElementById('face')
+   menu.value=face;menu.dispatchEvent(new Event('change'))
+   for(const i of [0,12,13,14]){
+    const rows=Array.from({length:15},(_,n)=>[n,'Cahaya malam'])
+    visual.render(rows,i,'',i+1,false);visual.tick(i+.2,false)
+    const css=getComputedStyle(document.getElementById('line'))
+    styles.push([face,i,css.fontFamily,css.fontWeight])
+   }
+  }
+  return styles
+ })
+ for(const [face,i,font,weight] of fonts){
+  if(face==='default'&&i>=12){assert.match(font,/Arial/);assert.equal(weight,'400')}
+  else assert.match(font,({default:/Space/,space:/Space/,dm:/DM/,serif:/Georgia/,system:/system-ui/})[face])
+ }
+ console.log('Default Brat and explicit overrides passed')
  assert.deepEqual(errors,[])
  console.log('All layout, poster, timer, fullscreen, selection and persistence checks passed',sizes,effects)
  }finally{await browser.close();fs.rmSync(root,{recursive:true,force:true})}

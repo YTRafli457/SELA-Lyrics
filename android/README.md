@@ -1,18 +1,22 @@
-# SELA Lyrics · Android 0.2 Alpha
+# SELA Lyrics · Android 0.2.1 Alpha
 
 Versi uji Android 10 ke atas dengan Android System WebView terkini. Aplikasi menampilkan lirik dan poster. Musik tetap diputar oleh pemutar asal. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
 
-## Memasang edisi uji
+## Menghubungkan pemutar
 
-Gunakan APK **SELA-Lyrics-Android-0.2-Alpha.apk** dari proses build tepercaya. Ikon **SELA Lyrics α** memakai ID aplikasi terpisah `studio.rafli.sela.android.stage` sehingga versi 0.1 bisa tetap terpasang. Setelan kedua aplikasi terpisah. Biarkan Play Protect aktif. Jika muncul pemblokiran, batalkan pemasangan dan catat teks peringatan. Verifikasi tanda tangan APK tidak menjamin penerimaan oleh Play Protect.
+APK SELA-Lyrics-Android-0.2.1-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih Hubungkan pemutar dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
+
+Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. ID paket sama dengan 0.1, tetapi kunci uji sementara berbeda sehingga tidak bisa menimpa instalasi lama. Edisi 0.2 bertanda α menggunakan paket terpisah.
+
+Font Default mengikuti Windows untuk Brat Paper, Mono dan Stack menggunakan Arial 400 atau sans-serif bawaan jika Arial tidak tersedia. Pilihan font manual diutamakan.
 
 ## Mengikuti musik
 
 - **Demo** menampilkan teks contoh tanpa suara. Ketuk Video untuk berganti antara tiga baris dan satu layar. Ikon perluas menyembunyikan kontrol. Ketuk area lirik atau tekan Kembali untuk memunculkannya.
-- **Spotify** bisa mengirim judul serta posisi lewat [Device Broadcast Status](https://developer.spotify.com/business/documentation/android/tutorials/android-media-notifications) jika fitur tersebut tersedia dan diaktifkan. Aplikasi lain di perangkat juga bisa menerima siaran ini. Buka SELA Lyrics, putar lagu baru di Spotify lalu kembali. Coba jeda dan lanjutkan bila posisi tertinggal. SELA Lyrics tidak mengendalikan pemutar.
+- **Khusus varian stage** — Spotify bisa mengirim judul serta posisi lewat [Device Broadcast Status](https://developer.spotify.com/business/documentation/android/tutorials/android-media-notifications) jika fitur tersebut tersedia dan diaktifkan. Aplikasi lain di perangkat juga bisa menerima siaran ini. Buka SELA Lyrics, putar lagu baru di Spotify lalu kembali. Coba jeda dan lanjutkan bila posisi tertinggal. SELA Lyrics tidak mengendalikan pemutar.
 - **Lirik** menyediakan pencarian opsional di LRCLIB. Saat aktif, judul dan artis dikirim ke LRCLIB. Hasil bergantung pada katalog dan kecocokan lagu. Geser waktu lirik hingga dua detik ke kiri atau kanan. Ketuk angkanya untuk mengembalikan ke nol.
 - **Buka .lrc** menerima UTF-8 dengan timestamp, maksimal 256 KiB. Saat ada lagu, file mengikuti posisi lagu sampai berganti. Gunakan **Buka .lrc dengan timer sendiri** atau buka file dari beranda untuk memulai, menjeda, atau menggeser lirik sendiri. Timer tetap berjalan saat berpindah aplikasi selama proses masih hidup. Timer tidak mendeteksi jeda pemutar lain.
-- Edisi uji tidak memakai layanan notifikasi. Sesi otomatis Echo dan YouTube Music tersedia di kode varian lengkap yang terpisah.
+- Varian stage tidak memakai layanan notifikasi. Sesi otomatis Echo dan YouTube Music tersedia di kode varian lengkap yang terpisah.
 
 ## Tampilan dan poster
 
@@ -30,12 +34,12 @@ Gunakan Linux, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Node.js dan 
 node android/test/lyrics.cjs
 javac -d android/out/tests android/src/SessionClock.java android/stage/SpotifyClock.java android/test/ClockTest.java
 java -ea -cp android/out/tests studio.rafli.sela.android.ClockTest
-bash android/build.sh stage
+bash android/build.sh full
 ```
 
 Varian stage menyertakan izin INTERNET, penerima siaran dinamis, serta pemilih berkas sistem. Pengirim siaran Android tidak selalu dapat diverifikasi. Perlakukan judul, posisi dan ID sebagai masukan tanpa jaminan keaslian. Hanya ID tervalidasi diterima untuk tautan lagu dan pencarian sampul. Kode HTML dari oEmbed tidak dimuat.
 
-`bash android/build.sh full` membangun varian pengujian sesi Android dengan akses notifikasi. Varian ini hanya dipakai untuk regresi di emulator. Alur CI mengunggah APK stage saja. Keduanya memakai kunci pengujian sementara per build. Distribusi umum membutuhkan kunci rilis yang dikelola pengembang, pengujian perangkat dan peninjauan ketentuan platform.
+`bash android/build.sh full` membangun varian pengujian sesi Android dengan akses notifikasi. Alur CI mengunggah APK full dan tetap menguji kedua varian. Keduanya memakai kunci pengujian sementara per build. Distribusi umum membutuhkan kunci rilis yang dikelola pengembang, pengujian perangkat dan peninjauan ketentuan platform.
 
 GitHub Actions menjalankan tes logika, pengecekan manifes dan tanda tangan, pratinjau Chromium dengan data sintetis dan pengujian emulator Android 15. Hasil emulator tidak menjamin kompatibilitas ColorOS, Google Play Protect atau layanan musik asli.
 

@@ -87,7 +87,17 @@ progress::-webkit-progress-value{border-radius:4px;background:var(--accent)}
 [data-look=acid] #line{transform:skew(-8deg);text-shadow:.035em .04em 0 var(--base),.055em .06em 0 var(--accent)}
 [data-look=aurora] .hot:before{border-radius:.3em;box-shadow:0 0 .5em var(--accent)}
 [data-look=dreamy] #line{text-shadow:0 0 .6em var(--accent)}
-[data-look=bratMono] #line{font-weight:400;letter-spacing:-.08em;filter:blur(.6px);text-transform:lowercase}
+/* Match desktop Default without forcing Arial on explicit font selections. */
+#screen:not([data-face=default]) ~ #sheet #fontHint{display:none}
+#screen[data-face=default] [data-look^=brat] #line{
+ font-family:Arial,sans-serif;font-weight:400;letter-spacing:-.025em;line-height:1.02;
+ scale:.78 1;text-transform:lowercase;filter:blur(.6px)
+}
+#screen[data-face=default] [data-look=bratPaper] #line{text-align:justify;text-transform:none;filter:blur(1.44px)}
+#screen[data-face=default] [data-look=bratMono] #line{text-align:center;letter-spacing:-.014em}
+#screen[data-face=default] [data-look=bratStack] #line{text-align:justify}
+#permission #grant{margin-top:16px}
+[data-look=bratMono] #line{letter-spacing:-.08em;filter:blur(.6px);text-transform:lowercase}
 [data-look=bratPaper] #line{text-align:left;line-height:1.04;letter-spacing:-.07em}
 [data-look=bratStack] #line{text-transform:uppercase;text-align:center}
 [data-look=bratStack] .hot{color:var(--accent)}

@@ -11,8 +11,9 @@ for(const name of ['ui/timing.js','ui/sync.js','android/assets/app.js'])vm.runIn
 const session={app:'com.spotify.music',title:'Track',artist:'Artist',duration:40000,position:4000,playing:true,speed:1,access:true}
 context.session(session)
 assert(!timer)
-get('online').checked=true
-get('online').onchange()
+get('startOnline').checked=true
+get('startOnline').onchange()
+assert.equal(get('online').checked,true)
 timer()
 assert.equal(call.title,'Track')
 const old=call.id

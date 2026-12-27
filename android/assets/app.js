@@ -23,7 +23,7 @@ function shift(v){
 shift(prefs.shift)
 $('shift').oninput=e=>{shift(e.target.value);paint()}
 $('reset').onclick=()=>{shift(0);paint()}
-$('online').checked=prefs.online==='yes'
+$('startOnline').checked=$('online').checked=prefs.online==='yes'
 hide('fullHelp',stageBuild);hide('spotifyHelp',!stageBuild)
 const external=()=>track&&!demo&&!manual
 function controls(){
@@ -83,7 +83,12 @@ function lookup(){
  content([],'','Mencari lirik…')
  timer=setTimeout(()=>{if(id===revision&&network())Sela.lookup(id,track.title,track.artist)},420)
 }
+$('startOnline').onchange=()=>{
+ $('online').checked=$('startOnline').checked
+ $('online').onchange()
+}
 $('online').onchange=()=>{
+ $('startOnline').checked=network()
  prefs.online=network()?'yes':'no'
  if(origin!=='local')lookup()
  controls()

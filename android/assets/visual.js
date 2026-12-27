@@ -11,7 +11,7 @@ const Visual=(()=>{
   ['Brat',[...Design.brat.slice(0,6),'bratPaper','bratMono','bratStack'],['Hijau','Pink','Inverted','Biru','Cream','Ungu','Paper','Mono','Stack']]
  ]
  const choices=families.flatMap(f=>f[1])
- const defaults=()=>({mode:'classic',backgrounds:['aura'],effects:['marker'],face:'space',size:100,speed:100,reduce:false,backing:true,multi:false})
+ const defaults=()=>({mode:'classic',backgrounds:['aura'],effects:['marker'],face:'default',size:100,speed:100,reduce:false,backing:true,multi:false})
  function load(prefs){
   const v=defaults()
   try{
@@ -22,7 +22,7 @@ const Visual=(()=>{
     return v
    }
    if(old.mode==='video')v.mode='video'
-   if(['space','dm','serif','system'].includes(old.face))v.face=old.face
+   if(['default','space','dm','serif','system'].includes(old.face))v.face=old.face
    if(Number.isFinite(old.size))v.size=Math.max(65,Math.min(160,old.size))
    if(Number.isFinite(old.speed))v.speed=Math.max(50,Math.min(175,old.speed))
    for(const key of ['reduce','backing','multi'])if(typeof old[key]==='boolean')v[key]=old[key]
