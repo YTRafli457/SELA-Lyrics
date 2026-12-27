@@ -67,6 +67,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function close(){pop.hidden=true;card.replaceChildren()}
  function modal(title){
+  clearTimeout(noticeTimer);hide('notice',true)
   close();pop.hidden=false
   const top=el('div','row')
   top.append(el('h2','',title),glyph('Tutup','close',close))
