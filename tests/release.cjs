@@ -6,7 +6,7 @@ module.exports=async browser=>{
  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
  p.setDefaultTimeout(6500)
  await p.route('https://lrclib.net/**',r=>r.fulfill({json:[]}))
- await p.route('https://api.github.com/**',r=>r.fulfill({json:[{tag_name:'v1.0.0',assets:[{name:'setup.exe',state:'uploaded'}]}]}))
+ await p.route('https://api.github.com/**',r=>r.fulfill({json:[{tag_name:'v1.0.0-r2',assets:[{name:'setup.exe',state:'uploaded'}]}]}))
  await p.addInitScript(()=>{
   window.actions=[]
   window.level=.46
@@ -72,12 +72,26 @@ module.exports=async browser=>{
   await p.evaluate(()=>{time=10;running=true;last=performance.now()})
   await p.waitForFunction(()=>document.getElementById('phrase').textContent==='Again')
   await p.evaluate(()=>{
+   Date.prototype.getHours=()=>13
+   detectGenre('ballad')
    const now=performance.now.bind(performance)
    performance.now=()=>now()+30000
   })
-  await p.waitForSelector('#livingMark[data-gesture]')
+  await p.waitForFunction(()=>!document.querySelector('#livingMark').dataset.gesture)
+  await p.waitForTimeout(250)
+  await p.evaluate(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+15500})
+  await p.waitForSelector('#livingMark[data-gesture=cry]')
   await p.waitForTimeout(850)
   await p.screenshot({path:'shots/corner.png'})
+  for(const [tag,hour,face] of [['pop',13,'cheer'],['hardstyle',13,'shout'],['folk',1,'sleep']]){
+   await p.evaluate(([hint,h])=>{detectGenre(hint);Date.prototype.getHours=()=>h},[tag,hour])
+   await p.waitForSelector('#livingMark:not([data-gesture])')
+   await p.evaluate(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+15500})
+   await p.waitForSelector('#livingMark[data-gesture='+face+']')
+   await p.waitForTimeout(720)
+   assert.equal(await p.locator('#livingMark .'+face).evaluate(el=>getComputedStyle(el).opacity),'1')
+   await p.screenshot({path:'shots/corner-'+face+'.png',clip:{x:0,y:0,width:220,height:90}})
+  }
   await p.evaluate(()=>{running=false})
   await p.waitForSelector('#livingMark[data-state=paused]:not([data-gesture])')
   assert.deepEqual(errors,[])

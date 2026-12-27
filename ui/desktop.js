@@ -136,7 +136,7 @@ function receive(x,now){
   const canLookup=!window.selaAd&&(!!x.artist?.trim()||!/^(iklan|advertisement|dengarkan sekarang|listen now|ad break)$/i.test(x.title))
   if(canLookup)queueLyrics()
   else note('Menunggu lagu berikutnya…',true)
- }
+ }else if(x.genre&&x.genre!==genreHint)detectGenre(x.genre)
  duration=x.duration||0;running=!!x.playing;time=Math.max(0,x.position||0);last=performance.now()
  const differentAlbum=previousAlbum&&albumName&&previousAlbum!==albumName
  if(x.cover&&!matcher.stale(x.cover,oldCover,now-changedAt,differentAlbum)){

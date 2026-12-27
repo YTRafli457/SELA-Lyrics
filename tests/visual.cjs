@@ -93,3 +93,20 @@ console.log('OK: 44 backgrounds, legacy migration, invalid input and independent
 require('./template-format.cjs')
 require('./mix.cjs')
 require('./art.cjs')
+
+{
+ const {mood,pick}=require('../ui/expressions.js')
+ for(const [tag,genre,face] of [['ballad','Ballad','cry'],['pop','Pop','cheer'],['metal','Rock','shout'],['galau','Pop','cry'],['','', '']]){
+  assert.equal(mood({tag,genre}),face)
+ }
+ assert.equal(mood({title:'Patah Hati',genre:'Pop'}),'cry')
+ assert.equal(mood({title:'Patah Hati',choice:'cheer'}),'cheer')
+ assert.equal(mood({manual:'Ballad',energy:1}),'cry')
+ assert.equal(mood({energy:.95}),'shout')
+ assert.equal(pick({},0,23),'wave')
+ assert.equal(pick({home:true},0,0),'sleep')
+ assert.equal(pick({home:true},0,5),'')
+ assert.deepEqual([0,1,2,3].map(i=>pick({genre:'Pop'},i,4)),['sleep','cheer','peek','cheer'])
+ assert.deepEqual([0,1,2,3].map(i=>pick({genre:'Pop'},i,5)),['cheer','wave','cheer','peek'])
+ console.log('OK: logo moods, night schedule, overrides and greeting')
+}

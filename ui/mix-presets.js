@@ -94,6 +94,8 @@ window.MixPresets=(()=>{
   const box=group(p,t('My mixes','Koleksi mix'),true),r=row(box),name=el(r,'input')
   name.type='text';name.maxLength=54;name.placeholder=t('Preset name','Nama preset')
   btn(r,t('Save current','Simpan sekarang'),()=>create(name.value,current()))
+  const exportMix=(parent,label,read)=>PresetExport.bind(btn(parent,label),'mix',read)
+  exportMix(r,t('Export current','Ekspor sekarang'),()=>({name:name.value,value:current()}))
   const input=el(box,'input');input.type='file';input.hidden=true;input.accept='.json'
   input.onchange=async()=>{try{
    const file=input.files[0];if(!file||file.size>190000)throw Error()
@@ -109,10 +111,7 @@ window.MixPresets=(()=>{
    field(more,t('Name','Nama'),m,'name','text',v=>{m.name=v.slice(0,54);save()}).onchange=repaint
    btn(more,t('Update','Perbarui'),()=>{m.value=current();write()})
    btn(more,t('Duplicate','Gandakan'),()=>create(m.name+' 2',structuredClone(m.value)))
-   btn(more,t('Export','Ekspor'),()=>{
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(m.value)],{type:'application/json'}))
-    a.download='SELA-Lyrics-mix.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2500)
-   })
+   exportMix(more,t('Export','Ekspor'),()=>m)
    btn(more,model.initial===m.id?t('Unset default','Lepas bawaan'):t('Set default','Jadikan bawaan'),()=>{model.initial=model.initial===m.id?'':m.id;write()})
    btn(more,t('Delete','Hapus'),()=>{model.entries=model.entries.filter(a=>a!==m);write()})
   }
@@ -121,7 +120,12 @@ window.MixPresets=(()=>{
   if(k)btn(bySong,t('Remember for this song','Ingat untuk lagu ini'),()=>{
    model.songs=model.songs.filter(v=>v.key!==k);model.songs.push({key:k,name:$('song').textContent+' · '+$('artist').textContent,value:current()});write()
   })
-  for(const m of model.songs){const r=row(bySong);btn(r,m.name,()=>apply(m.value));btn(r,'−',()=>{model.songs=model.songs.filter(x=>x!==m);write()})}
+  for(const m of model.songs){
+   const r=row(bySong)
+   btn(r,m.name,()=>apply(m.value))
+   exportMix(r,t('Export','Ekspor'),()=>m)
+   btn(r,'−',()=>{model.songs=model.songs.filter(x=>x!==m);write()})
+  }
   const a=group(p,t('Built-in','Bawaan'),true)
   for(const n in builtin)btn(a,n,()=>{apply(built(n));Experience.notice(n)})
  }

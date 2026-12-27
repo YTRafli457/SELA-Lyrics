@@ -1,6 +1,6 @@
 const Experience=(()=>{
  const body=document.body,out=Number.isInteger(window.__SELA_OUTPUT)
- const defaults={lang:'en',startup:'fullscreen',autoUpdate:false,channel:'stable',gap:'blank',chime:true,skip:'',welcome:true,living:true,pulse:true,breakStyle:'pulse',bratBlur:.6,spectrum:true,remind:0,adText:'',pure:false,vocal:true,echoSize:1,echoBlur:0,echoAlpha:.19,echoGap:1.1,echoMotion:true,echoColor:'',fonts:{},intensity:.75,speed:1,sensitivity:1,bass:1,palette:true,font:false,motion:true,effect:true,flash:false}
+ const defaults={lang:'en',startup:'fullscreen',autoUpdate:false,channel:'stable',gap:'blank',chime:true,skip:'',welcome:true,living:true,expression:'auto',pulse:true,breakStyle:'pulse',bratBlur:.6,spectrum:true,remind:0,adText:'',pure:false,vocal:true,echoSize:1,echoBlur:0,echoAlpha:.19,echoGap:1.1,echoMotion:true,echoColor:'',fonts:{},intensity:.75,speed:1,sensitivity:1,bass:1,palette:true,font:false,motion:true,effect:true,flash:false}
  let p=structuredClone(defaults),activeTheme='aura',lastScene,echoAt=Infinity,tab='general',lastGreeting=false,ad=false,toastId,first=true,bootTimer
  try{
   const saved=JSON.parse(localStorage.getItem('sela.experience.1'))
@@ -169,17 +169,23 @@ const Experience=(()=>{
  }
  // One persistent SVG. The greeting, playback mark and pause bars never overlap.
  let returnAfter=0,hadTrack=false,demoStarted=false,sounding=false
- let nextGesture=0,gestureEnd=0,previousGesture=-1
- function express(mark,allowed){
+ let nextGesture=0,gestureEnd=0,gestureTurn=0,gestureTrack=''
+ function express(mark,allowed,home){
   const now=performance.now()
+  const id=home?'idle':mode+'|'+version+'|'+genreHint+'|'+$('genre').value+'|'+p.expression
+  if(id!==gestureTrack){
+   gestureTrack=id;gestureTurn=nextGesture=gestureEnd=0
+  }
   if(mark.dataset.gesture&&(!allowed||now>=gestureEnd))delete mark.dataset.gesture
   if(!allowed){nextGesture=0;return}
-  if(!nextGesture)nextGesture=now+14000+Math.random()*12000
+  if(!nextGesture)nextGesture=now+9000+Math.random()*5000
   if(now<nextGesture)return
-  previousGesture=(previousGesture+1+Math.floor(Math.random()*2))%3
-  mark.dataset.gesture=['wave','peek','wink'][previousGesture]
-  gestureEnd=now+2300
-  nextGesture=now+24000+Math.random()*31000
+  const a=!home&&window.Templates?.levels()
+  const face=SelaExpressions.pick({home,choice:p.expression,manual:$('genre').value,tag:genreHint,
+   genre:detected,title:$('song').textContent,energy:a?.active&&!a.simulation?a.energy:0},gestureTurn++,new Date().getHours())
+  if(face)mark.dataset.gesture=face
+  gestureEnd=now+2400
+  nextGesture=now+21000+Math.random()*15000
  }
  function playbackMark(home,intermission){
   if(mode!=='demo')demoStarted=false
@@ -188,9 +194,9 @@ const Experience=(()=>{
   const state=!home&&!intermission&&!window.selaAd&&loaded&&!running?'paused':'playing'
   const mark=$('livingMark')
   if(mark.dataset.state!==state)mark.dataset.state=state
-  express(mark,p.living&&!home&&!intermission&&!window.selaAd&&state==='playing'&&!document.hidden&&
+  express(mark,p.living&&!body.classList.contains('intro')&&!intermission&&!window.selaAd&&state==='playing'&&!document.hidden&&
    !reduced.matches&&!$('lessMotion').checked&&!Studio.config.safe&&!Studio.config.reduce&&
-   !body.matches('.calm,.inShow,.zen:not(.peek)'))
+   !body.matches('.calm,.inShow,.zen:not(.peek,.greeting)'),home)
  }
  function silence(){
   if(sounding){sounding=false;invoke('welcome_sound',{play:false}).catch(()=>{})}
@@ -383,6 +389,10 @@ const Experience=(()=>{
     maximized:t('Maximized','Maksimal'),fullscreen:t('Fullscreen','Layar penuh')
    }).id='startupMode'
    option(t('Animate the logo','Animasi logo'),'living')
+   field(t('Logo mood','Suasana logo'),'select',p.expression,v=>{p.expression=v;save()},{
+    auto:t('Auto · song','Otomatis · lagu'),cry:t('Teary','Galau'),cheer:t('Happy','Gembira'),shout:t('Cheering','Teriak')
+   }).id='logoMood'
+   hint(t('Auto uses genre, title and available audio levels. The logo sometimes naps from midnight to 5 am.','Mode otomatis memakai genre, judul, dan energi audio jika tersedia. Logo sesekali tidur pukul 00.00–04.59.'))
    option('Pure Immersive · F11','pure')
    hint(t('Pure hides controls after 2 seconds. Move the mouse to show them. Q opens Quick Settings.','Pure menyembunyikan kontrol setelah 2 detik. Gerakkan mouse untuk menampilkannya. Q membuka pengaturan cepat.'))
    heading(t('Ad breaks','Jeda iklan'))
@@ -437,7 +447,7 @@ const Experience=(()=>{
    window.Displays?.panel(root)
   }else if(tab==='updates'){
    heading(t('Software updates','Pembaruan aplikasi'),true)
-   hint('SELA Lyrics · 1.0.0')
+   hint('SELA Lyrics · 1.0.0 (R2)')
    field(t('Release channel','Kanal rilis'),'select',p.channel,v=>{p.channel=v;save()},{beta:'Beta',stable:'Stable'})
    option(t('Check GitHub at startup','Periksa GitHub saat dibuka'),'autoUpdate')
    const check=item(root,'button',t('Check for updates','Periksa pembaruan'))
@@ -459,13 +469,13 @@ const Experience=(()=>{
   try{
    const response=await fetch('https://api.github.com/repos/YTRafli457/SELA-Lyrics/releases?per_page=25',{signal:AbortSignal.timeout(9000)})
    if(!response.ok)throw Error()
-   const candidates=(await response.json()).filter(x=>!x.draft&&(p.channel==='beta'||!x.prerelease&&!x.tag_name.includes('-'))&&/^v?\d+\.\d+\.\d+(-[\w.-]+)?$/.test(x.tag_name)&&x.assets?.some(a=>a.state==='uploaded'&&a.name.endsWith('.exe')))
-   const version=x=>x.replace(/^v/,'').split('-')[0].split('.').map(Number)
-   const compare=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]
+   const candidates=(await response.json()).filter(x=>!x.draft&&(p.channel==='beta'||!x.prerelease&&/^v?\d+\.\d+\.\d+(?:-r[1-9]\d*)?$/.test(x.tag_name))&&/^v?\d+\.\d+\.\d+(-[\w.-]+)?$/.test(x.tag_name)&&x.assets?.some(a=>a.state==='uploaded'&&a.name.endsWith('.exe')))
+   const version=x=>[...x.replace(/^v/,'').split('-')[0].split('.').map(Number),Number(x.match(/-r(\d+)$/)?.[1]||1)]
+   const compare=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]
    const latest=candidates.sort((a,b)=>compare(version(b.tag_name),version(a.tag_name)))[0]
    if(!latest){if(status)status.textContent=t('No published installer on this channel.','Belum ada installer di kanal ini.');return}
    const tag=latest.tag_name
-   const newer=compare(version(tag),[1,0,0])>0
+   const newer=compare(version(tag),[1,0,0,2])>0
    if(status){
     status.replaceChildren()
     const info=item(status,'span',t('Latest public release','Rilis publik terbaru')+' · '+tag)

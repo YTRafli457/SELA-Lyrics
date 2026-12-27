@@ -114,7 +114,7 @@ for(let j=0;j<7;j++){ctx.fillStyle=['#bd7fb4','#975fa6','#753d96','#562f84','#3b
 for(let i=0;i<95000;i++){ctx.fillStyle=Math.random()<.5?'#ffffff15':'#0001';ctx.fillRect(Math.random()*700,Math.random()*700,1.6,1.6)}
 }
 let mode='demo',time=0,duration=32,running=false,last=performance.now(),rows=[],idx=-2,version=0,key='',objectURL,epoch=0
-let motion=false, detected='', timeline=[], cue=0
+let motion=false, detected='', genreHint='', timeline=[], cue=0
 const styles={
  Pop:['#ffb1d8','#ffe397','#bcf2ff','bounce','slide','pop'],
  Rock:['#ff937f','#ffda76','#fff3df','shake','slam','shake'],
@@ -135,6 +135,7 @@ function genreOf(tag){
 }
 function activeGenre(){return $('genre').value||detected||'Pop'}
 function detectGenre(tag){
+ genreHint=String(tag||'').trim()
  detected=genreOf(tag)
  $('genre').options[0].textContent='Auto · '+(detected||'Pop (default)')
  idx=-2

@@ -243,7 +243,7 @@ body.focus.zen:has(dialog[open],:popover-open)>header{visibility:visible;opacity
 
 /* Brief expressions use the same eyes and palm as the welcome. */
 #livingMark[data-gesture] #spectrum{animation:foldMark 2.2s ease both}
-#livingMark[data-gesture] #eyes{animation:cornerEyes 2.2s ease both}
+#livingMark:is([data-gesture=wave],[data-gesture=peek],[data-gesture=wink]) #eyes{animation:cornerEyes 2.2s ease both}
 #livingMark[data-gesture=wave] #palm{animation:wave 1.25s .42s ease both}
 #livingMark[data-gesture=wave]{translate:-4px}
 #markSpot:has([data-gesture=wave])+.wordmark{transform:translateX(7px)}
@@ -272,3 +272,21 @@ body.focus.zen:has(dialog[open],:popover-open)>header{visibility:visible;opacity
  .transport :is(#previous,#next){padding:2px}
  #playerTools{flex:none}
 }
+
+/* The face replaces the spectrum briefly, leaving the original greeting intact. */
+#livingMark .mood{display:none;transform-origin:center;transform-box:view-box}
+#livingMark[data-gesture=cry] .cry,#livingMark[data-gesture=cheer] .cheer,
+#livingMark[data-gesture=shout] .shout,#livingMark[data-gesture=sleep] .sleep{display:block;animation:faceIn 2.2s ease both}
+#livingMark[data-gesture=cry] .cry g path{animation:teardrop .74s .24s ease-in 2 both}
+#livingMark[data-gesture=cry] .cry g path+path{animation-delay:.45s}
+#livingMark[data-gesture=cheer] .cheer{animation-name:happyHop}
+#livingMark[data-gesture=shout] .mouth,#livingMark[data-gesture=shout] .soundLines,
+#livingMark[data-gesture=sleep] .snore{transform-box:fill-box;transform-origin:center;animation:openWide .37s .25s ease-in-out 4 both}
+#livingMark[data-gesture=shout] .soundLines{animation-name:callOut}
+#livingMark[data-gesture=sleep] .snore{animation:doze 1.65s .25s ease both}
+@keyframes faceIn{0%,9%,91%,100%{opacity:0;transform:scaleY(.15)}17%,83%{opacity:1;transform:scaleY(1)}}
+@keyframes teardrop{0%{opacity:0;transform:translateY(-1px)}28%,66%{opacity:1}100%{opacity:0;transform:translateY(5px)}}
+@keyframes happyHop{0%,9%,91%,100%{opacity:0;transform:scaleY(.1)}17%,40%,65%,83%{opacity:1;transform:translateY(1px)}28%,54%,75%{opacity:1;transform:translateY(-2.6px) rotate(-5deg)}}
+@keyframes openWide{0%,100%{transform:scale(.85,.48)}52%{transform:scale(1.08,1)}}
+@keyframes callOut{0%,100%{opacity:0;transform:scale(.82)}52%{opacity:1;transform:scale(1.1)}}
+@keyframes doze{0%{opacity:0;transform:translate(-3px,4px) scale(.55)}34%,68%{opacity:1}100%{opacity:0;transform:translate(1px,-2px) scale(1.12)}}

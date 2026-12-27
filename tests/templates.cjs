@@ -9,6 +9,11 @@ module.exports=async browser=>{
  await p.addInitScript(()=>{
   window.calls=[]
   window.__TAURI__={window:{},core:{invoke:async(cmd,args)=>{
+   if(cmd==='export_preset'){
+    window.exported=args
+    if(window.exportResult==='error')throw 'write'
+    return window.exportResult!==false
+   }
    if(cmd==='current_media')return window.sessionMock||null
    if(cmd==='immersive'){calls.push(args.enabled);return}
    if(cmd==='media_sources'||cmd==='screens')return []
@@ -102,13 +107,11 @@ module.exports=async browser=>{
   await p.evaluate(()=>Templates.open())
   await p.waitForSelector('.vt-thumb')
   await click('.vt-card button[aria-label="More actions"]')
-  const download=p.waitForEvent('download')
   await p.locator('.vt-more').getByText('Export',{exact:true}).click()
-  const exported=await download
-  assert(exported.suggestedFilename().endsWith('.sela'))
+  await p.waitForFunction(()=>window.exported?.kind==='template')
   const doc=await p.evaluate(async()=>TemplateStore.get((await TemplateStore.list())[0].id))
   assert.equal(doc.name,'Halo')
-  assert.deepEqual(JSON.parse(require('node:fs').readFileSync(await exported.path(),'utf8')),doc)
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(window.exported.data)),doc)
   await p.locator('.vt-more').getByText('Set as default',{exact:true}).click()
   await p.waitForSelector('.vt-card small')
   await p.reload()
@@ -163,6 +166,27 @@ module.exports=async browser=>{
   await p.evaluate(()=>MixUI.open('presets'))
   await p.locator('#prefBody').getByPlaceholder('Preset name').fill('Test saved mix')
   await p.locator('#prefBody').getByText('Save current',{exact:true}).click()
+  await p.waitForFunction(()=>MixPresets.entries.length===1)
+  const panel=p.locator('#prefBody')
+  const save=panel.getByRole('button',{name:'Export current',exact:true})
+  await p.evaluate(()=>window.exportResult=false)
+  await save.click()
+  await panel.getByText('Export cancelled.',{exact:true}).waitFor()
+  await p.evaluate(()=>window.exportResult='error')
+  await save.click()
+  await panel.getByText('Could not save. Try another folder.',{exact:true}).waitFor()
+  await p.evaluate(()=>window.exportResult=true)
+  await panel.getByText('Manage · Test saved mix',{exact:true}).click()
+  await panel.getByRole('button',{name:'Export',exact:true}).first().click()
+  await panel.getByText('File saved.',{exact:true}).waitFor()
+  const saved=await p.evaluate(()=>window.exported)
+  assert.equal(saved.name,'Test saved mix')
+  assert.equal(saved.kind,'mix')
+  assert.deepEqual(JSON.parse(saved.data),await p.evaluate(()=>JSON.parse(JSON.stringify(MixPresets.entries[0].value))))
+  await panel.locator('input[type=file]').first().setInputFiles({name:'Roundtrip.json',mimeType:'application/json',buffer:Buffer.from(saved.data)})
+  await p.waitForFunction(()=>MixPresets.entries.some(x=>x.name==='Roundtrip'))
+  await panel.getByText('Manage · Roundtrip',{exact:true}).click()
+  await panel.getByRole('button',{name:'Delete',exact:true}).last().click()
   await p.waitForFunction(()=>MixPresets.entries.length===1)
   await p.evaluate(()=>{$('options').close();MixPresets.apply(MixPresets.built('Pink Aesthetic'))})
   await p.waitForFunction(()=>Templates.name==='Pink Rave')

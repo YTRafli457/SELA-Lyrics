@@ -58,3 +58,6 @@ body{--inspector:min(438px,46vw)}
 /* Only the modal inspector makes the underlying transport inert. */
 body.focus:has(#options.visualDock[open])>footer,
 body.focus:has(#options.visualDock[open])>header .actions{visibility:hidden;opacity:0;pointer-events:none}
+
+.exportStatus:empty{display:none}
+.exportStatus:not(:empty){display:block;flex-basis:100%;padding:5px 0;font:500 13px/1.4 system-ui;color:#dbcbff;overflow-wrap:anywhere}

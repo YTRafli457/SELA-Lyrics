@@ -143,7 +143,7 @@ const Studio=(()=>{
   button(d,'Hapus',()=>{saved.delete(n.value);if(chosen===n.value)chosen='';changed();build()})
   button(d,'Default',()=>{if(saved.has(n.value)){chosen=n.value;changed();message.textContent='Default · '+chosen}else message.textContent='Simpan preset terlebih dahulu.'})
   button(d,'Reset',()=>{chosen='';c=validate({});changed();build()})
-  button(d,'Ekspor JSON',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,settings:c},null,2)],{type:'application/json'}));a.download='SELA.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+  PresetExport.bind(button(d,'Ekspor JSON'),'studio',()=>({name:n.value,value:{version:2,settings:c}}))
   file(d,'Impor JSON','.json',async f=>{if(f.size>200000)throw Error();let j=JSON.parse(await f.text());if(![1,2].includes(j.version)||!j.settings||typeof j.settings!=='object')throw Error();if(j.version===1)j.settings.visual=j.settings.mode;c=validate(j.settings);changed();build();message.textContent='Diimpor. Simpan dengan nama baru.'})
  }
  build()

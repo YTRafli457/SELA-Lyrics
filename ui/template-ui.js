@@ -139,7 +139,10 @@
    const {doc}=await read();doc.name=IO.str(doc.name,62)+' '+t('copy','salinan')
    await S.put({...m,name:doc.name,id:crypto.randomUUID(),date:Date.now(),used:0,star:false},doc);await home()
   })
-  button(tools,t('Export','Ekspor'),async()=>download((await read()).doc))
+  PresetExport.bind(button(tools,t('Export','Ekspor')),'template',async()=>{
+   const {doc}=await read()
+   return {name:doc.name,value:IO.clean(doc)}
+  })
   button(tools,t('Set as default','Jadikan bawaan'),async()=>{await T.load(m.id,true);Director.linked(m.id);if(T.prefs.mode==='off')T.configure({mode:'hybrid'});await home()})
   button(tools,t('Delete','Hapus'),()=>{
    tools.replaceChildren();add(tools,'span',t('Delete permanently?','Hapus permanen?'))
@@ -151,13 +154,6 @@
     await home()
    },'bad')
   },'bad')
- }
- function download(doc){
-  const blob=new Blob([JSON.stringify(IO.clean(doc))],{type:'application/octet-stream'})
-  const link=add(dialog,'a');link.href=URL.createObjectURL(blob)
-  link.download=doc.name.replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,45)+'-SELA-'+Date.now()+'.sela'
-  link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
-  tell(t('Share only assets you have permission to distribute.','Bagikan hanya aset yang boleh kamu distribusikan.'))
  }
  function browse(){
   const picker=add(dialog,'input');picker.type='file';picker.accept='.viz,.sela,.json';picker.hidden=true;picker.multiple=true

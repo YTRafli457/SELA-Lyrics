@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod playback;
+mod preset_export;
 mod analysis;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
@@ -333,6 +334,6 @@ fn main(){
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![playback::windows_volume,playback::welcome_sound,analysis::visual_audio,open_link,signed_updates,prepare_update,finish_update,current_media,media_sources,media_control,project,pin,mini,immersive,window_state,screens,screen_index,move_screen])
+        .invoke_handler(tauri::generate_handler![preset_export::export_preset,playback::windows_volume,playback::welcome_sound,analysis::visual_audio,open_link,signed_updates,prepare_update,finish_update,current_media,media_sources,media_control,project,pin,mini,immersive,window_state,screens,screen_index,move_screen])
         .run(tauri::generate_context!()).expect("SELA gagal dimulai");
 }
