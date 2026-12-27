@@ -1,50 +1,126 @@
 <!doctype html>
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'">
 <title>SELA Lyrics</title><link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header><div class="brand"><img src="mark.svg" alt="">sela</div>
-<button id="settings" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></header>
+<div id="screen">
+<div id="sky" aria-hidden="true"><i></i><i></i></div>
+<header>
+<div class="brand"><img src="mark.svg" alt="">sela</div>
+<nav aria-label="Tampilan">
+<button id="video" aria-label="Video satu layar" aria-pressed="false" hidden>
+<svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>Video</button>
+<button class="round" id="expand" aria-label="Layar penuh" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+<button class="round" id="settings" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
+</nav></header>
 <main>
+<figure id="poster" hidden>
+<div class="fallback"><img src="mark.svg" alt=""></div>
+<img class="photo" alt="Sampul lagu" hidden>
+</figure>
 <section id="welcome">
 <div class="halo"><img src="mark.svg" alt=""></div>
 <h1 id="heading">Putar musikmu.</h1>
 <p id="hint"></p>
-<button class="primary" id="connect">Hubungkan pemutar</button>
-<button class="quiet" id="sample">Coba demo tanpa suara</button>
+<div class="welcomeButtons">
+<button class="primary" id="connect">Hubungkan Spotify</button>
+<button id="pick">Buka .lrc</button>
+</div>
+<button class="quiet" id="sample"><svg viewBox="0 0 24 24"><path d="m7 5 11 7-11 7Z"/></svg>Coba demo tanpa suara</button>
 </section>
-<section id="stage" hidden><div id="prev"></div><h1 id="line"></h1><div id="next"></div></section>
+<section id="stage" hidden aria-label="Lirik">
+<div id="verse"><div id="prev"></div>
+<div id="phrase"><div id="copies" aria-hidden="true"></div><h1 id="line" dir="auto"></h1></div>
+<div id="next"></div></div>
+</section>
+<div id="preview" hidden>Pratinjau · Demo</div>
 </main>
 <footer>
 <section id="player" hidden>
-<div class="track"><span class="pulse" id="pulse">Ⅱ</span><div><b id="song"></b><small id="artist"></small></div><button id="stop" hidden>Tutup demo</button></div>
+<div class="track">
+<div id="thumb" hidden><div class="fallback"><img src="mark.svg" alt=""></div><img class="photo" alt="Sampul lagu" hidden></div>
+<span class="pulse" id="pulse">Ⅱ</span>
+<button id="play" class="round" hidden aria-label="Mulai timer"></button>
+<button id="info"><b id="song"></b><small id="artist"></small></button><button id="stop" hidden>Tutup demo</button>
+</div>
 <progress id="progress" value="0" max="100"></progress>
+<input id="seek" type="range" min="0" step="100" aria-label="Posisi timer lirik" hidden>
 <div class="meta"><span id="clock"></span><span id="source"></span></div>
 </section>
 <div id="signature">Your music. Your lyrics. Your vibe.</div>
 </footer>
-<div id="scrim" hidden><section role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet">
-<div class="row"><h2 id="sheetTitle">Pengaturan</h2><button id="close" aria-label="Tutup">×</button></div>
+</div>
+<section role="dialog" aria-labelledby="sheetTitle" id="sheet" hidden>
+<div class="row top"><h2 id="sheetTitle">Pengaturan</h2><button id="close" class="round" aria-label="Tutup">×</button></div>
+<div id="tabs" class="segment">
+<button data-page="display">Tampilan</button><button data-page="effects">Efek</button>
+<button data-page="themes">Latar</button><button data-page="art">Poster</button><button data-page="lyrics">Lirik</button>
+</div>
+<div id="panels">
 <section id="permission" hidden>
-<p>Android memerlukan akses notifikasi agar SELA bisa mengikuti sesi media. Izin ini luas. SELA hanya memakai informasi pemutar dan tidak membaca isi pesanmu.</p>
+<div id="spotifyHelp" hidden>
+<p>Di pengaturan Spotify, cari <b>Device Broadcast Status</b> (Status siaran perangkat). Jika tersedia, aktifkan agar Spotify membagikan judul dan posisi lagu ke aplikasi lain di HP ini.</p>
+<p>Buka SELA Lyrics, lalu putar lagu baru di Spotify dan kembali. Jika waktunya meleset, jeda lalu lanjutkan lagu. Pencarian LRCLIB bisa diaktifkan di tab Lirik.</p>
+<p>Tidak ada opsi itu? Buka file .lrc dan jalankan timer lirik sendiri.</p>
+<button class="primary" id="helpFile">Buka .lrc dengan timer</button>
+</div>
+<div id="fullHelp" hidden>
+<p>Android memerlukan akses notifikasi agar SELA Lyrics bisa mengikuti sesi media. Izin ini luas. SELA Lyrics hanya memakai informasi pemutar dan tidak membaca isi pesanmu.</p>
 <p>Pilih <b>SELA Lyrics</b> di pengaturan Android, izinkan akses, lalu kembali. Kamu bisa mencabut izin dari menu yang sama.</p>
 <button class="primary" id="grant">Buka pengaturan Android</button>
+</div>
 </section>
-<section id="prefs">
+<section id="display">
+<h3>Mode lirik</h3>
+<div class="segment" id="modes"><button data-mode="classic">Tiga baris</button><button data-mode="video">Video satu layar</button></div>
+<div class="row"><label for="face">Font</label><select id="face"><option value="space">Space Grotesk</option><option value="dm">DM Sans</option><option value="serif">Serif</option><option value="system">Sistem</option></select></div>
+<div class="row"><label for="size">Ukuran lirik</label><output id="sizeOut" for="size"></output></div>
+<input id="size" type="range" min="65" max="160" step="5">
+<div class="row"><label for="speed">Kecepatan animasi</label><output id="speedOut" for="speed"></output></div>
+<input id="speed" type="range" min="50" max="175" step="5">
+<label class="row">Kurangi gerak<input id="reduce" type="checkbox"></label>
+<label class="row">Gema vokal dalam kurung<input id="backing" type="checkbox"></label>
+<button class="link" id="defaults">Atur ulang tampilan</button>
+</section>
+<section id="effects" hidden>
+<div class="row"><h3 id="effectCount">Efek lirik</h3><button class="link" id="clearEffects">Kosongkan</button></div>
+<small>Centang satu atau beberapa efek. Hanya pilihanmu yang bergantian tiap baris.</small>
+<div id="looks" class="grid"></div>
+<small>Waktu per kata mengikuti file jika tersedia. Selebihnya SELA memperkirakan dari durasi baris.</small>
+</section>
+<section id="themes" hidden>
+<div class="row"><h3 id="themeCount">Latar</h3><button class="link" id="multi" aria-pressed="false">Pilih beberapa</button></div>
+<small id="themeHint"></small>
+<div id="swatches"></div>
+</section>
+<section id="art" hidden>
+<h3>Tampilkan poster</h3>
+<div class="segment" id="artModes"><button data-art="off">Mati</button><button data-art="mini">Mini</button><button data-art="large">Besar</button></div>
+<div class="row" id="artRow"><label for="artSize">Ukuran poster</label><output for="artSize" id="artValue"></output></div>
+<input type="range" min="60" max="120" step="5" id="artSize">
+<label class="row">Cari sampul di Spotify<input type="checkbox" id="autoArt"></label>
+<small>Jika aktif dan ID lagu tersedia, SELA Lyrics mengirim ID ke Spotify untuk mengambil sampul. Gambar hanya dipakai selama sesi ini.</small>
+<div class="actions"><button id="photo">Pilih gambar</button><button id="restoreArt">Kembali ke otomatis</button></div>
+<small id="artHint" role="status"></small>
+<label class="row" id="tintRow">Warna latar dari poster<input type="checkbox" id="tint"></label>
+<small>Latar pilihanmu akan kembali saat sampul tidak tersedia atau opsi warna poster dimatikan.</small>
+</section>
+<section id="lyrics" hidden>
 <div class="row"><label for="shift">Waktu lirik</label><button id="reset">0,0 dtk</button></div>
 <input id="shift" type="range" min="-20" max="20" step="1" value="0">
 <div class="meta"><span>Lebih lambat</span><span>Lebih awal</span></div>
-<h3>Tema</h3><div id="themes">
-<button data-theme="aura">Aura</button><button data-theme="rose">Rose</button><button data-theme="night">Gelap</button></div>
-<div class="row"><label for="online">Cari otomatis di LRCLIB</label><input id="online" type="checkbox"></div>
-<small>Jika aktif, judul lagu dan artis dikirim ke LRCLIB untuk mencari lirik. Audio tetap di pemutar.</small>
+<label class="row">Cari otomatis di LRCLIB<input id="online" type="checkbox"></label>
+<small>Jika aktif, judul dan artis dikirim ke LRCLIB untuk mencari lirik. Musik tetap di pemutar.</small>
 <div class="actions"><button id="file">Buka .lrc</button><button id="retry">Cari ulang</button></div>
 <small id="fileHint" role="status"></small>
-<button id="access">Akses pemutar</button>
-<small>SELA Lyrics · Android 0.1 Alpha · Rafli Studio</small>
+<button class="link" id="manual">Buka .lrc dengan timer sendiri</button>
+<button class="link" id="access">Akses pemutar</button>
+<small>SELA Lyrics · Android 0.2 Alpha · Rafli Studio</small>
 </section>
-</section></div>
-<script src="timing.js"></script><script src="sync.js"></script><script src="app.js"></script>
+</div>
+</section>
+<script src="timing.js"></script><script src="sync.js"></script><script src="design.js"></script>
+<script src="palette.js"></script><script src="visual.js"></script><script src="poster.js"></script><script src="app.js"></script>
 </body></html>

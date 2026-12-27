@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p checks
-app=studio.rafli.sela.android
-adb install android/out/*.apk
-adb shell am start -W -n "$app/.MainActivity"
+app=studio.rafli.sela.android.stage
+main="$app/studio.rafli.sela.android.MainActivity"
+adb install --no-incremental android/out/SELA-*.apk
+adb shell am start -W -n "$main"
 sleep 4
 for round in 1 2 3; do
   adb shell uiautomator dump /sdcard/start.xml
@@ -18,12 +19,48 @@ done
 adb exec-out screencap -p > checks/start.png
 # Pixel 5 emulator, 1080 x 2340. WebView is a single node on headless Android.
 grep -q 'android.webkit.WebView' checks/start.xml
-adb shell input tap 540 1665
+adb shell input tap 540 1680
 sleep 2
 adb exec-out screencap -p > checks/demo.png
-adb shell input tap 950 250
+adb shell input tap 610 224
+sleep 1
+adb exec-out screencap -p > checks/video.png
+adb shell input tap 950 218
 sleep 1
 adb exec-out screencap -p > checks/prefs.png
 adb shell input keyevent 4
-adb shell dumpsys activity activities | grep -F "$app/.MainActivity" > /dev/null
+sleep 1
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 3
+adb exec-out screencap -p > checks/landscape.png
+adb shell input tap 2185 137
+sleep 1
+adb exec-out screencap -p > checks/landscape-settings.png
+adb shell settings put system user_rotation 0
+adb shell wm size 1600x2400
+adb shell wm density 280
+sleep 3
+adb exec-out screencap -p > checks/tablet.png
+adb shell settings put system user_rotation 1
+sleep 3
+adb exec-out screencap -p > checks/tablet-wide.png
+adb shell settings put system user_rotation 0
+adb shell wm size reset
+adb shell wm density reset
+sleep 3
+adb shell am force-stop "$app"
+adb shell am start -W -n "$main"
+sleep 3
+adb shell am broadcast -a com.spotify.music.metadatachanged -p "$app" --es track 'Langit' --es artist 'Studio' --ei length 187
+adb shell am broadcast -a com.spotify.music.playbackstatechanged -p "$app" --ez playing true --ei playbackPosition 12000
+sleep 2
+adb exec-out screencap -p > checks/broadcast.png
+adb shell am broadcast -a com.spotify.music.playbackstatechanged -p "$app" --ez playing false --ei playbackPosition 56000
+sleep 2
+adb exec-out screencap -p > checks/paused.png
+adb shell dumpsys activity activities | grep -F "$app/" > /dev/null
+adb logcat -d -s chromium:E AndroidRuntime:E > checks/diagnostics.txt
+if grep -E 'Uncaught|FATAL EXCEPTION' checks/diagnostics.txt; then exit 1; fi
+adb install --no-incremental android/out/full-test.apk
 bash -x android/test/session.sh

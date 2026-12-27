@@ -1,38 +1,33 @@
 package studio.rafli.sela.android;
 
 import android.app.Activity;
-import android.app.NotificationManager;
 import android.content.*;
-import android.media.MediaMetadata;
-import android.media.session.*;
 import android.net.Uri;
 import android.os.*;
-import android.provider.Settings;
 import android.view.*;
 import android.webkit.*;
 import java.io.*;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/";
-    private static final int OPEN_LRC = 16;
+    private static final int OPEN_LRC = 16, OPEN_PHOTO = 17;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private WebView view;
     private boolean live, ready;
-    private ComponentName access;
-    private MediaSessionManager sessions;
-    private int importId;
+    private SessionSource source;
+    private int importId, photoId;
+    private String trackId="";
+    private Future<?> artwork;
     private Future<?> search;
     private String queryTitle, queryArtist;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        sessions = getSystemService(MediaSessionManager.class);
-        access = new ComponentName(this, MediaAccess.class);
+        source = new SessionSource(this);
         view = new WebView(this);
         view.setBackgroundColor(0xff100f19);
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
@@ -74,42 +69,6 @@ public final class MainActivity extends Activity {
         view.loadUrl(HOME+"index.html");
     }
 
-    private String text(MediaMetadata meta,String key) {
-        CharSequence raw=meta.getText(key);
-        if(raw==null)return "";
-        return raw.subSequence(0,Math.min(raw.length(),256)).toString().trim();
-    }
-    private JSONObject readSession() throws Exception {
-        JSONObject data=new JSONObject();
-        if(!getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(access))
-            return data.put("access",false);
-        data.put("access",true);
-        int best=-1;
-        for(MediaController c:sessions.getActiveSessions(access)){
-            PlaybackState p=c.getPlaybackState();
-            MediaMetadata m=c.getMetadata();
-            if(p==null||m==null)continue;
-            boolean playing=p.getState()==PlaybackState.STATE_PLAYING;
-            if(!playing&&p.getState()!=PlaybackState.STATE_PAUSED&&p.getState()!=PlaybackState.STATE_BUFFERING)continue;
-            String title=text(m,MediaMetadata.METADATA_KEY_TITLE);
-            if(title.isEmpty())title=text(m,MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-            int score=SessionClock.priority(c.getPackageName(),playing);
-            if(title.isEmpty()||score<=best)continue;
-            best=score;
-            String artist=text(m,MediaMetadata.METADATA_KEY_ARTIST);
-            if(artist.isEmpty())artist=text(m,MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
-            if(artist.isEmpty())artist=text(m,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
-            long duration=m.getLong(MediaMetadata.METADATA_KEY_DURATION);
-            float speed=playing?p.getPlaybackSpeed():0;
-            data.put("app",c.getPackageName()).put("title",title).put("artist",artist)
-                .put("album",text(m,MediaMetadata.METADATA_KEY_ALBUM)).put("playing",playing)
-                .put("duration",Math.max(0,duration)).put("speed",speed)
-                .put("position",SessionClock.position(p.getPosition(),p.getLastPositionUpdateTime(),
-                    SystemClock.elapsedRealtime(),speed,duration));
-        }
-        return data;
-    }
-
     private void send(String method,JSONObject payload){
         if(view!=null&&ready)view.evaluateJavascript("window."+method+"("+payload.toString()+")",null);
     }
@@ -117,7 +76,8 @@ public final class MainActivity extends Activity {
         public void run(){
             if(!live||!ready)return;
             try{
-                JSONObject data=readSession();
+                JSONObject data=source.readSession();
+                trackId=data.optString("trackId");
                 queryTitle=data.optString("title");queryArtist=data.optString("artist");
                 send("session",data);
             }catch(Exception e){send("session",new JSONObject());}
@@ -128,10 +88,11 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();live=true;view.onResume();refresh();}
     @Override protected void onPause(){live=false;main.removeCallbacks(poll);view.onPause();super.onPause();}
     @Override protected void onDestroy(){
-        io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
+        source.close();io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
         view.removeJavascriptInterface("Sela");view.destroy();view=null;super.onDestroy();
     }
     @Override public void onBackPressed(){
+        if(!ready){moveTaskToBack(true);return;}
         view.evaluateJavascript("window.closeSheet && window.closeSheet()",value->{
             if(!"true".equals(value))moveTaskToBack(true);
         });
@@ -159,20 +120,64 @@ public final class MainActivity extends Activity {
                 .appendQueryParameter("track_name",title).appendQueryParameter("artist_name",artist).build();
             conn=(HttpURLConnection)new URL(u.toString()).openConnection();
             conn.setConnectTimeout(6000);conn.setReadTimeout(8000);conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.1 (https://github.com/YTRafli457/SELA-Lyrics)");
+            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.2 (https://github.com/YTRafli457/SELA-Lyrics)");
             if(conn.getResponseCode()!=200)throw new IOException();
             result(id,"remote",read(conn.getInputStream(),2097152));
         }catch(Exception e){result(id,"network","");}
         finally{if(conn!=null)conn.disconnect();}
     }
+    private void picture(int token,String kind,String jpeg){
+        main.post(()->{
+            try{send("artwork",new JSONObject().put("token",token).put("kind",kind).put("jpeg",jpeg));}
+            catch(Exception ignored){}
+        });
+    }
     private final class Bridge {
-        @JavascriptInterface public void settings(){main.post(()->{
+        @JavascriptInterface public void spotify(){main.post(()->{
+            if(!live||trackId.isEmpty())return;
+            try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Artwork.link(trackId))));}
+            catch(ActivityNotFoundException ignored){}
+        });}
+        @JavascriptInterface public void cover(int token,boolean online,String expected){main.post(()->{
+            if(artwork!=null)artwork.cancel(true);
+            android.graphics.Bitmap bitmap=source.cover();
+            if(!live||!trackId.equals(expected)||(bitmap==null&&(!online||expected.isEmpty()))){
+                picture(token,"missing","");return;
+            }
+            artwork=io.submit(()->{
+                try{picture(token,"auto",bitmap!=null?Artwork.encode(bitmap):Artwork.thumbnail(expected));}
+                catch(Exception ex){picture(token,"missing","");}
+            });
+        });}
+        @JavascriptInterface public void photo(int token){main.post(()->{
             if(!live)return;
-            try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}
-            catch(ActivityNotFoundException e){startActivity(new Intent(Settings.ACTION_SETTINGS));}
+            photoId=token;
+            try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),OPEN_PHOTO);}
+            catch(ActivityNotFoundException e){picture(token,"bad","");}
+        });}
+
+        @JavascriptInterface public boolean broadcastOnly(){return source.broadcastOnly();}
+        @JavascriptInterface public void settings(){main.post(()->{if(live)source.settings();});}
+        @JavascriptInterface public void fullscreen(boolean active){main.post(()->{
+            if(view==null)return;
+            Window window=getWindow();
+            if(active)window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if(Build.VERSION.SDK_INT>=30){
+                WindowInsetsController bars=window.getInsetsController();
+                if(bars==null)return;
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if(active)bars.hide(WindowInsets.Type.systemBars());
+                else bars.show(WindowInsets.Type.systemBars());
+            }else{
+                window.getDecorView().setSystemUiVisibility(active ?
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : View.SYSTEM_UI_FLAG_VISIBLE);
+            }
         });}
         @JavascriptInterface public void lookup(int id,String title,String artist){main.post(()->{
-            if(!live||!title.equals(queryTitle)||!artist.equals(queryArtist)){result(id,"network","");return;}
+            if(!live||title==null||artist==null||!title.equals(queryTitle)||!artist.equals(queryArtist)){result(id,"network","");return;}
             if(search!=null)search.cancel(true);
             search=io.submit(()->fetch(id,title,artist));
         });}
@@ -186,6 +191,17 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int code,Intent data){
         super.onActivityResult(request,code,data);
+        if(request==OPEN_PHOTO){
+            int token=photoId;
+            Uri photo=data==null?null:data.getData();
+            if(code!=RESULT_OK||photo==null){picture(token,"cancel","");return;}
+            if(!"content".equals(photo.getScheme())){picture(token,"bad","");return;}
+            io.execute(()->{
+                try{picture(token,"photo",Artwork.local(getContentResolver().openInputStream(photo)));}
+                catch(Exception e){picture(token,"bad","");}
+            });
+            return;
+        }
         if(request!=OPEN_LRC)return;
         int id=importId;Uri uri=data==null?null:data.getData();
         if(code!=RESULT_OK||uri==null){result(id,"cancel","");return;}

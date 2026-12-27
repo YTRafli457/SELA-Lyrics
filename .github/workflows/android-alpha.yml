@@ -17,7 +17,7 @@ jobs:
           java-version: '17'
       - name: Test clock and player priority
         run: |
-          javac -d /tmp/clock android/src/SessionClock.java android/test/ClockTest.java
+          javac -d /tmp/clock android/src/SessionClock.java android/stage/SpotifyClock.java android/test/ClockTest.java
           java -ea -cp /tmp/clock studio.rafli.sela.android.ClockTest
       - name: Build and verify test APK
         run: |
@@ -25,11 +25,12 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
-          bash android/build.sh
+          bash android/build.sh stage
+          bash android/build.sh full
       - uses: actions/upload-artifact@v4
         with:
           name: SELA-Android-Alpha
-          path: android/out/*.apk
+          path: android/out/SELA-*.apk
           if-no-files-found: error
       - name: Enable hardware acceleration on the temporary runner
         run: sudo chmod 666 /dev/kvm
@@ -45,3 +46,18 @@ jobs:
         with:
           name: Android-preview
           path: checks/
+
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Android screens in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node android/test/layout.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-layout
+          path: layouts/

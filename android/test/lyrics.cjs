@@ -1,9 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const el=()=>({hidden:false,classList:{toggle(){},remove(){},add(){}},children:[],dataset:{}})
+const el=()=>({hidden:false,classList:{toggle(){},remove(){},add(){}},children:[],dataset:{},setAttribute(){}})
 const nodes={}, get=id=>nodes[id]??=el()
 const document={getElementById:get,querySelector:get,querySelectorAll:()=>[],body:el()}
 let now=0,call,timer,request
-const context={document,innerHeight:750,performance:{now:()=>now},localStorage:{},setTimeout:f=>{timer=f},clearTimeout:()=>{timer=null},setInterval(){},Sela:{lookup:(id,title,artist)=>{call={id,title,artist}},open:id=>{request=id}}}
+const context={document,innerHeight:750,performance:{now:()=>now},localStorage:{},setTimeout:f=>{timer=f},clearTimeout:()=>{timer=null},setInterval(){},Poster:{start:()=>({show(){},sync(){},init(){}})},
+ Visual:{start:()=>({init(){},background(){},tick(){},render(rows,i,status){get('line').textContent=status||rows[i]?.[1]||'♪'}})},
+ Sela:{broadcastOnly:()=>true,fullscreen(){},lookup:(id,title,artist)=>{call={id,title,artist}},open:id=>{request=id}}}
 context.window=context
 for(const name of ['ui/timing.js','ui/sync.js','android/assets/app.js'])vm.runInNewContext(fs.readFileSync(name,'utf8'),context)
 const session={app:'com.spotify.music',title:'Track',artist:'Artist',duration:40000,position:4000,playing:true,speed:1,access:true}
@@ -40,3 +42,29 @@ assert.match(get('line').textContent,/posisi/)
 context.session({access:false})
 assert.equal(get('welcome').hidden,false)
 console.log('Opt-in, stale results, lyric timing, local override, pause, seek and missing position passed')
+
+get('pick').onclick()
+context.response({id:request,type:'local',text:'[00:00]Opening\n[00:02]Later'})
+context.session(session)
+assert.equal(get('line').textContent,'Opening')
+get('play').onclick()
+now+=2500
+context.paint()
+assert.equal(get('line').textContent,'Later')
+get('play').onclick()
+get('seek').oninput({target:{value:'1000'}})
+now+=9000
+context.paint()
+assert.equal(get('line').textContent,'Opening')
+get('stop').onclick()
+assert.equal(get('song').textContent,'Track')
+assert.deepEqual(Array.from(context.parse('[999999:00]Reject')),[])
+assert.equal(context.parse('x'.repeat(262145)).length,0)
+for(const name of ['ui/design.js','android/assets/visual.js'])vm.runInNewContext(fs.readFileSync(name,'utf8'),context)
+const check=s=>vm.runInNewContext(s,context)
+assert.equal(check("Visual.choices.length"),33)
+assert.equal(check("Visual.load({theme:'night'}).backgrounds[0]"),'dark')
+assert.equal(check("Visual.load({visual:JSON.stringify({effects:['solo','solo','fake']})}).effects.join()"),'solo')
+assert.equal(check("Visual.load({visual:JSON.stringify({effects:[]})}).effects.length"),0)
+assert.equal(check("Design.looks.length===Visual.effectNames.length"),true)
+console.log('Manual timer, file limits, color collections and preference migration passed')

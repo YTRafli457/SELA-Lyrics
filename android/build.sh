@@ -8,17 +8,33 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work"/{res/drawable-nodpi,assets,classes,dex} out
 cp ../src-tauri/icons/icon.png "$work/res/drawable-nodpi/sela.png"
-cp -R ../ui/fonts ../ui/{timing,sync}.js ../ui/mark.svg assets/* "$work/assets/"
+cp -R ../ui/fonts ../ui/{timing,sync,design}.js ../ui/mark.svg assets/* "$work/assets/"
+# Share the desktop color functions without loading the desktop DOM controllers.
+sed '/^if(typeof window/,$d' ../ui/focus.js > "$work/assets/palette.js"
+grep -q 'return {palette,average,lum}' "$work/assets/palette.js"
 cp ../LICENSE "$work/assets/LICENSE"
-javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" src/*.java
+case "${1:-stage}" in
+  stage) manifest=stage/AndroidManifest.xml; sources=(stage/*.java); output=SELA-Lyrics-Android-0.2-Alpha ;;
+  full) manifest=AndroidManifest.xml; sources=(src/MediaAccess.java full/*.java); output=full-test ;;
+  *) echo 'Use stage or full' >&2; exit 2 ;;
+esac
+javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" src/{MainActivity,SessionClock,Artwork}.java "${sources[@]}"
 "$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex" "$work"/classes/studio/rafli/sela/android/*.class
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
-"$tools/aapt2" link -I "$platform" -A "$work/assets" --manifest AndroidManifest.xml --version-code 1 --version-name 0.1-alpha "$work/res.zip" -o "$work/raw.apk"
-apk="$PWD/out/SELA-Lyrics-Android-0.1-Alpha.apk"
+"$tools/aapt2" link -I "$platform" -A "$work/assets" --manifest "$manifest" --version-code 2 --version-name 0.2-alpha "$work/res.zip" -o "$work/raw.apk"
+apk="$PWD/out/$output.apk"
 (cd "$work/dex" && zip -q "$work/raw.apk" classes.dex)
 "$tools/zipalign" -f 4 "$work/raw.apk" "$work/aligned.apk"
 # This disposable debug key is only for testing, never for a store release.
 keytool -genkeypair -alias test -keystore "$work/test.p12" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 365 -dname "CN=SELA Android Test"
 "$tools/apksigner" sign --ks "$work/test.p12" --ks-pass pass:android --out "$apk" "$work/aligned.apk"
 "$tools/apksigner" verify --verbose "$apk"
+if [[ $output != full-test ]]; then
+  "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$work/manifest"
+  cat "$work/manifest"
+  grep -q 'android.permission.INTERNET' "$work/manifest"
+  [[ $(grep -c 'E: uses-permission' "$work/manifest") = 1 ]]
+  if grep -Ei 'E: service|NOTIFICATION_LISTENER|READ_SMS|RECEIVE_SMS|ACCESSIBILITY' "$work/manifest"; then exit 1; fi
+  if unzip -p "$apk" classes.dex | strings | grep -iE 'NotificationListenerService|MediaAccess;|MediaSessionManager'; then exit 1; fi
+fi
 sha256sum "$apk"
