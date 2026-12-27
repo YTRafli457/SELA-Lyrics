@@ -1,0 +1,94 @@
+const assert=require('node:assert/strict')
+module.exports=async(browser,url)=>{
+ const p=await browser.newPage({viewport:{width:360,height:734}})
+ const problems=[]
+ p.on('pageerror',e=>{console.error(e);problems.push(String(e))})
+ p.setDefaultTimeout(3500)
+ await p.addInitScript(()=>{
+  window.calls=[]
+  window.Sela={broadcastOnly:()=>true,library(){},open(){},photo(){},fullscreen(){},cover(){},
+   choose:kind=>calls.push(kind),control:(cmd,v)=>calls.push(cmd+':'+v),queue:()=>musicQueue({ids:['b','a']}),
+   paired:id=>response({id,type:'paired',text:'[00:00]Warna ungu\n[00:12]Warna lain'}),
+   begin:(id,list)=>{
+    calls.push(JSON.parse(list))
+    window.session({...items.find(x=>x.id===id),app:'local',localId:id,position:4000,playing:true,speed:1})
+   },lookup(){}}
+  window.items=[
+   {id:'a',title:'Seperti dahulu',album:'Tengah malam',artist:'Studio',duration:180000},
+   {id:'b',title:'Warna ungu',artist:'Rafli Studio',duration:202000,paired:true}
+  ]
+ })
+ const snap=async name=>{
+  await p.waitForTimeout(200)
+  await p.screenshot({path:'layouts/hub-'+name+'.png'})
+  const errors=await p.evaluate(()=>{
+   const result=[]
+   for(const node of document.querySelectorAll('#hubTop,#browse,#mini,#destinations,#transport,#popCard,#player,#screen,#hub,#hub button')){
+    const b=node.getBoundingClientRect()
+    if(!b.width)continue
+    if(b.left < -1||b.right>innerWidth+1||node.scrollWidth>node.clientWidth+2&&node.id!=='browse')result.push([node.id||node.className,b.left,b.right,node.scrollWidth,node.clientWidth])
+   }
+   return result
+  })
+  if(errors.length)problems.push([name,errors])
+ }
+ const click=s=>p.locator(s).first().click()
+ const button=name=>p.getByRole('button',{name,exact:true}).first().click()
+ const tab=name=>click('#destinations [data-page='+name+']')
+ const inject=()=>p.evaluate(()=>collection({songs:items}))
+ await p.goto(url)
+ await snap('start')
+ await button('Tambah lagu');await button('Pilih folder musik')
+ assert.equal(await p.evaluate(()=>calls[0]),'folder')
+ await inject()
+ await tab('search');await p.fill('#query','TENGAH')
+ assert.equal(await p.locator('#results .songRow').count(),1)
+ await tab('library');await snap('koleksi')
+ await button('Opsi Warna ungu');await button('Tambahkan ke favorit')
+ await button('Opsi Warna ungu');await button('Tambahkan ke playlist');await button('Playlist baru')
+ await p.fill('.name','Sore');await button('Simpan')
+ await button('Playlist');await button('Sore')
+ assert.equal(await p.locator('#results .songRow').count(),1)
+ await p.reload();await inject()
+ await tab('library');await button('Favorit')
+ assert.equal(await p.locator('#results .songRow').count(),1)
+ await button('Playlist');await button('Sore')
+ assert.equal(await p.locator('#results .songRow').count(),1)
+ await tab('library');await button('Warna ungu')
+ assert.deepEqual(await p.evaluate(()=>calls[0]),['b','a'])
+ assert.equal(await p.evaluate(()=>origin),'local')
+ assert(await p.isVisible('#transport'))
+ await snap('play')
+ await button('Acak');await button('Jeda')
+ assert.deepEqual(await p.evaluate(()=>calls.slice(1)),['shuffle:0','toggle:0'])
+ await button('Opsi pemutaran');await button('Lihat antrean')
+ await snap('queue')
+ await click('#popCard .action')
+ for(const [w,h] of [[720,340],[800,1280],[1100,720],[320,620]]){
+  await p.setViewportSize({width:w,height:h})
+  await snap('player-'+w)
+  await click('#goHome');await tab('home')
+  await snap('home-'+w)
+  await click('#mini .item')
+ }
+ await p.setViewportSize({width:390,height:805})
+ await click('#goHome');await tab('home');await snap('home')
+ await tab('plugin');await button('Impor .eapk')
+ assert.equal(await p.evaluate(()=>calls.at(-1)),'extension')
+ await p.evaluate(()=>musicEvent({detail:{name:'<script>test</script>',supported:false}}))
+ assert.equal(await p.locator('#popCard script').count(),0)
+ await button('Tutup')
+ await p.evaluate(()=>musicEvent({detail:{name:'LRCLIB',version:'b4a08d5',author:'shub39',supported:true}}))
+ await button('Impor dan aktifkan LRCLIB')
+ assert(await p.isChecked('#online'))
+ await snap('extension')
+ await button('Lepas ekstensi')
+ assert(!await p.isChecked('#online'))
+ await tab('home');await button('Pengaturan')
+ assert(await p.isVisible('#sheet'))
+ await click('#close')
+ assert(await p.isVisible('#hub'))
+ console.log('Library, navigation, favorites, playlists, controls, extension consent, search and layouts',JSON.stringify(problems))
+ assert.deepEqual(problems,[])
+ await p.close()
+}

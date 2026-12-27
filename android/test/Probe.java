@@ -83,13 +83,13 @@ public final class Probe extends Instrumentation {
             snap("library");
             check("2".equals(js("document.querySelectorAll('#hub .songRow').length")),"WebView library");
             js("document.querySelectorAll('#hub .songRow .item')[1].click()");
-            advance(null,3000);
+            advance(null,0,3000);
             check(id.equals(state.optString("localId"))&&state.optBoolean("playing")&&state.optInt("position")>100,"Playing from library");
             snap("playing");
             check("true".equals(js("origin==='local' && lines.length===3 && !$('transport').hidden")),"Attached LRC");
             advance("pause",0,450);
             int at=state.getInt("position");
-            advance(null,400);
+            advance(null,0,400);
             check(!state.getBoolean("playing")&&Math.abs(state.getInt("position")-at)<120,"Pause");
             advance("seek",8700,1000);
             check(Math.abs(state.getInt("position")-8700)<500,"Seek");
