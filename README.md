@@ -1,25 +1,34 @@
 <p align="center">
   <img src="src-tauri/icons/icon.png" width="96" height="96" alt="Logo spektrum SELA">
 </p>
-<h1 align="center">SELA Lyrics 1.0.0</h1>
+<h1 align="center">SELA Lyrics 1.0.0 · R2</h1>
 <p align="center">
   <strong>Your music. Your lyrics. Your vibe.</strong><br>
   <em>Musikmu. Lirikmu. Suasanamu.</em>
 </p>
 <p align="center">
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.0/SELA-Lyrics-1.0.0-x64-Setup.exe"><img src="docs/download-windows.svg" width="296" height="62" alt="Unduh SELA untuk Windows x64 (.exe)"></a>
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.0-r2/SELA-Lyrics-1.0.0-r2-x64-Setup.exe"><img src="docs/download-windows.svg" width="296" height="62" alt="Unduh SELA untuk Windows x64 (.exe)"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.0/SELA-Lyrics-1.0.0-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,18 MiB<br>
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.0-r2/SELA-Lyrics-1.0.0-r2-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,20 MiB<br>
   <a href="https://rafli.studio/sela">Situs SELA</a> ·
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.0.0">Catatan rilis</a> ·
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.0.0-r2">Catatan rilis</a> ·
   <a href="SIGNING.md">Cek SHA-256</a> ·
   <a href="https://trakteer.id/rafli_firdaus11">Dukung via Trakteer</a>
 </p>
 
 **SELA Lyrics** menampilkan lirik yang mengikuti musik di Spotify dan pemutar lain yang membagikan sesi media ke Windows. Musik tetap diputar di aplikasi asal. Kamu juga bisa membuka file audio lokal. Dibuat oleh **Rafli Studio** dengan Rust dan Tauri 2. Gratis, [open source](LICENSE), dan tanpa iklan dari SELA Lyrics.
 
-## Yang baru di 1.0.0
+## Perbaikan 1.0.0 R2
+
+Sudah memakai 1.0.0? Tutup SELA dan jalankan installer R2 secara manual. Pilih pemasangan ulang jika diminta dan biarkan data aplikasi tetap tersimpan. Nomor versi tetap 1.0.0. Cek **Pengaturan → Pembaruan** untuk melihat tanda **R2**.
+
+- **Ekspor preset di Windows.** Di **Pengaturan → Preset → Koleksi mix**, pilih **Ekspor sekarang** untuk tampilan aktif atau **Kelola → Ekspor** untuk mix yang sudah disimpan. Tentukan folder dan pertahankan ekstensi `.json`. File bisa dimuat kembali lewat **Impor**.
+- **Studio dan template.** Gunakan **Preset pribadi → Ekspor JSON** di Studio. JSON Studio dan JSON mix memiliki struktur berbeda. Untuk template pribadi, buka **Template Visualizer → ••• → Ekspor** dan simpan file `.sela` secara terpisah.
+- **Ekspresi logo.** Sapaan “hai” dan lambaian tetap ada. Logo dapat menangis, tersenyum atau berteriak tanpa suara. Mode otomatis memakai petunjuk dari genre, judul, dan energi audio bila tersedia. Pilih sendiri di **Pengaturan → Umum → Suasana logo** jika hasilnya kurang cocok.
+- **Waktu tidur.** Logo sesekali tertidur pukul **22.00–04.59** mengikuti jam PC. Musik tetap berjalan. Animasi menghormati opsi Kurangi gerak.
+
+## Fitur 1.0.0
 
 - **Jeda lirik.** Area lirik kosong saat lagu belum masuk atau lirik tidak ditemukan. Buka **Pengaturan → Umum → Saat lirik kosong** untuk memilih ♪. Informasi lagu tetap ada di panel pemutar.
 - **Suara pembuka dan logo.** Logo sesekali melambai, berkedip atau melirik. Suara pembuka dan animasi logo bisa dimatikan terpisah di **Umum**.
@@ -36,7 +45,7 @@
 | **Gradasi dan filter** | Pilih **Gradasi → Hanya latar** agar lirik tetap tenang. Aktifkan analisis audio untuk mengikuti musik. Atur urutan filter dan intensitas tiap lapisan. |
 | **Visualizer** | Coba 13 template bawaan. Pilih mode otomatis untuk lagu tanpa lirik, lalu buat atau impor desain sendiri. |
 
-[Catatan perubahan](CHANGELOG.md) · [Pengujian Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52082495056)
+[Catatan perubahan](CHANGELOG.md) · [Pengujian Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52115691255)
 
 ## Template dan visualisasi musik
 
@@ -70,21 +79,21 @@
 ## Cara memasang
 
 1. Siapkan Windows 11 x64 dengan Microsoft Edge WebView2. Windows 10 22H2 x64 masih perlu diuji di perangkat fisik.
-2. Tutup SELA dan unduh EXE di atas. Jika memakai versi uji, ekspor preset atau template yang ingin kamu simpan. Versi 1.0.0 dipasang terpisah dan tidak menyalin pengaturan lama secara otomatis.
+2. Tutup SELA dan unduh EXE di atas. Jika memakai versi uji, ekspor preset atau template yang ingin kamu simpan. Versi uji lama terpasang terpisah dari 1.0.0.
 3. Installer **belum ditandatangani secara digital**. Ikuti [panduan pemeriksaan SHA-256](SIGNING.md) sebelum membuka file. Jika nilainya berbeda atau kamu ragu, hentikan pemasangan. Biarkan proteksi Windows aktif.
 4. Ikuti petunjuk pemasangan, lalu buka **SELA Lyrics** dari menu Start.
 5. Putar lagu. SELA langsung mengikuti sesi Windows yang aktif. Untuk mengganti bahasa, buka **⋯ → Settings → General → Language → Indonesia**.
 
 <details>
-<summary><strong>Nama file dan SHA-256 untuk 1.0.0</strong></summary>
+<summary><strong>Nama file dan SHA-256 untuk 1.0.0 R2</strong></summary>
 
-`SELA-Lyrics-1.0.0-x64-Setup.exe` · 3.339.517 byte
+`SELA-Lyrics-1.0.0-r2-x64-Setup.exe` · 3.358.573 byte
 
 ```text
-abd9de1d95ac10e055d1df772bbf26f36a9a4984916c404c3b6d552bab5bc366
+41b1848b197f2f489a318dc431fc6a2715223e5b704e01c24d2f55db75b0f74b
 ```
 
-Nilai ini khusus untuk installer [build Windows 1.0.0](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52082495056). File yang dikompilasi ulang bisa memiliki nilai yang berbeda.
+Nilai ini khusus untuk installer [build Windows 1.0.0 R2](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52115691255). File yang dikompilasi ulang bisa memiliki nilai yang berbeda.
 
 </details>
 

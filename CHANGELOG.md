@@ -1,3 +1,12 @@
+# SELA Lyrics 1.0.0 R2 · Windows x64
+
+- **Ekspor preset di Windows.** Di **Pengaturan → Preset → Koleksi mix**, pilih **Ekspor sekarang** untuk tampilan aktif atau **Kelola → Ekspor** untuk mix yang sudah disimpan. Tentukan folder dan pertahankan ekstensi `.json`. File bisa dimuat kembali lewat **Impor**.
+- **Studio dan template.** Gunakan **Preset pribadi → Ekspor JSON** di Studio. JSON Studio dan JSON mix memiliki struktur berbeda. Untuk template pribadi, buka **Template Visualizer → ••• → Ekspor** dan simpan file `.sela` secara terpisah.
+- **Ekspresi logo.** Sapaan “hai” dan lambaian tetap ada. Logo dapat menangis, tersenyum atau berteriak tanpa suara. Mode otomatis memakai petunjuk dari genre, judul, dan energi audio bila tersedia. Pilih sendiri di **Pengaturan → Umum → Suasana logo** jika hasilnya kurang cocok.
+- **Waktu tidur.** Logo sesekali tertidur pukul **22.00–04.59** mengikuti jam PC. Musik tetap berjalan. Animasi menghormati opsi Kurangi gerak.
+
+Sudah memakai 1.0.0? Tutup SELA dan jalankan installer R2 secara manual. Pilih pemasangan ulang jika diminta dan biarkan data aplikasi tetap tersimpan. Nomor versi tetap 1.0.0. Cek **Pengaturan → Pembaruan** untuk melihat tanda **R2**.
+
 # SELA Lyrics 1.0.0 · Windows x64
 
 - Nama aplikasi dan pintasan Windows kini **SELA Lyrics**. Pengaturan versi uji tetap terpisah.
