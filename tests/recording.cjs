@@ -88,10 +88,39 @@ module.exports=async (context,control,checkLine)=>{
   assert.equal(await capture.textContent('#song'),'Selepas Senja')
   assert.equal(await capture.textContent('#artist'),'Sela Studio')
   assert(await capture.evaluate(()=>ctx.getImageData(75,75,1,1).data[3]===255))
+  // Freeze only these brief gestures so screenshots don't depend on CI speed.
+  await capture.locator('#play').evaluate(el=>el.addEventListener('animationstart',e=>{
+   for(const a of e.target.getAnimations())if(a.animationName?.startsWith('player'))a.pause()
+  }))
   await control.evaluate(()=>{jump(10.2);$('play').click()})
-  await capture.waitForSelector('body.capturePlaying')
-  await control.evaluate(()=>$('play').click())
-  await capture.waitForSelector('body:not(.capturePlaying)')
+  const symbol=async name=>{
+   for(const page of [capture,control]){
+    await page.waitForSelector('#play[data-symbol='+name+']')
+    const button=page.locator('#play')
+    assert.equal(await button.getAttribute('aria-label'),name==='play'?'Play':'Pause')
+    assert.equal((await button.textContent()).trim(),'')
+    assert.equal(await button.locator('.playEyes rect[rx]').count(),2)
+    assert.equal(await page.getAttribute('#previewPlay','data-symbol'),name)
+   }
+  }
+  const pose=async (name,at)=>{
+   const seen=await capture.locator('#play').evaluate((button,ms)=>{
+    const animations=button.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('player'))
+    for(const a of animations){a.pause();a.currentTime=ms}
+    return animations.map(a=>a.animationName)
+   },at)
+   await capture.screenshot({path:'shots/recording-'+name+'.png'})
+   return seen
+  }
+  await symbol('pause')
+  assert((await pose('wink',680)).includes('playerWink'))
+  await capture.locator('#play').evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.finish()))
+  await capture.screenshot({path:'shots/recording-pause.png'})
+  await control.evaluate(()=>{$('play').click();jump(10.2)})
+  await symbol('play')
+  assert((await pose('wave',130)).includes('playerWave'))
+  await capture.locator('#play').evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.finish()))
+  console.log('Vector play/pause, playback action labels, wink and spectrum passed')
   await line('Kota menyalakan lampu')
   await snapshot('mini',1200)
   await mark('signature')
@@ -109,6 +138,12 @@ module.exports=async (context,control,checkLine)=>{
   await capture.emulateMedia({reducedMotion:'reduce'})
   await capture.waitForFunction(()=>!document.querySelector('header').getAnimations({subtree:true}).some(a=>a.animationName?.startsWith('cap')))
   assert(await capture.locator('.captureByline').isVisible())
+  await control.evaluate(()=>$('play').click())
+  await symbol('pause')
+  assert.equal(await capture.locator('#play').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('player')).length),0)
+  await control.evaluate(()=>{$('play').click();jump(10.2)})
+  await symbol('play')
+  assert.equal(await capture.locator('#play').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('player')).length),0)
   await capture.emulateMedia({reducedMotion:'no-preference'})
   await mark('off')
   assert(await capture.locator('header').isVisible())

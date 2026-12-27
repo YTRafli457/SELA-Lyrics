@@ -293,7 +293,25 @@ function jump(t){if(mode==='win')return;time=Math.max(0,Math.min(duration,t));if
 $('seek').oninput=e=>jump(+e.target.value)
 $('play').onclick=()=>{if(mode==='win'){sendControl(running?'pause':'play');return}if(mode==='local'){if(audioEl.paused)audioEl.play().catch(()=>note('Audio gagal diputar.'));else audioEl.pause()}else if(mode==='demo'){if(time>=duration)time=0;running=!running;last=performance.now()}}
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
-function frame(ts){if(mode==='local'){if(Number.isFinite(audioEl.duration))duration=audioEl.duration;time=audioEl.currentTime;running=!audioEl.paused}else if(running){time+=Math.max(0,ts-last)/1000;if(duration&&time>=duration){running=false;time=duration}}last=ts;if(document.body.classList.contains('inShow')){requestAnimationFrame(frame);return}if(window.FocusView?.enabled)window.FocusView.tick(ts);else {if(typeof Experience!=='undefined')Experience.ready();update();$('seek').style.setProperty('--progress',(duration?100*time/duration:0)+'%')};if(mode!=='win'||!$('seek').matches(':active')){$('seek').max=duration;$('seek').value=time;}$('now').textContent=clock(time);$('end').textContent=clock(duration);$('play').textContent=running?'Ⅱ':'▶';const caption={demo:'Demo visual • tanpa audio',local:stream?'Streaming · Commons':'Audio lokal',win:sessionMessage||(mode==='win'&&liveSession?.app)||'Kontrol dari Windows',spotify:'Spotify · hanya baca'}[mode];const translated=window.SelaLanguage?.translate(caption)??caption;if($('status').textContent!==translated)$('status').textContent=translated;requestAnimationFrame(frame)}
+// Keep the vector nodes mounted. Repainting them on every clock tick would
+// restart gestures, especially when a Windows media session refreshes.
+let iconRunning=false,iconLanguage,iconQuiet
+function playbackIcon(){
+ const lang=document.documentElement?.lang
+ const quiet=typeof Studio!=='undefined'&&(Studio.config.safe||Studio.config.reduce||!!window.FocusView?.settings.reduce)
+ if(iconRunning===running&&iconLanguage===lang&&iconQuiet===quiet)return
+ const english=lang==='en'
+ const action=english?(running?'Pause':'Play'):(running?'Jeda':'Putar')
+ for(const button of [$('play'),$('previewPlay')]){
+  const label=button===$('play')?action:action+(english?' preview':' pratinjau')
+  button.setAttribute('aria-label',label)
+  button.title=label
+  button.classList.toggle('stillIcon',quiet)
+  if(iconRunning!==running)button.setAttribute('data-symbol',running?'pause':'play')
+ }
+ iconRunning=running;iconLanguage=lang;iconQuiet=quiet
+}
+function frame(ts){if(mode==='local'){if(Number.isFinite(audioEl.duration))duration=audioEl.duration;time=audioEl.currentTime;running=!audioEl.paused}else if(running){time+=Math.max(0,ts-last)/1000;if(duration&&time>=duration){running=false;time=duration}}last=ts;playbackIcon();if(document.body.classList.contains('inShow')){requestAnimationFrame(frame);return}if(window.FocusView?.enabled)window.FocusView.tick(ts);else {if(typeof Experience!=='undefined')Experience.ready();update();$('seek').style.setProperty('--progress',(duration?100*time/duration:0)+'%')};if(mode!=='win'||!$('seek').matches(':active')){$('seek').max=duration;$('seek').value=time;}$('now').textContent=clock(time);$('end').textContent=clock(duration);const caption={demo:'Demo visual • tanpa audio',local:stream?'Streaming · Commons':'Audio lokal',win:sessionMessage||(mode==='win'&&liveSession?.app)||'Kontrol dari Windows',spotify:'Spotify · hanya baca'}[mode];const translated=window.SelaLanguage?.translate(caption)??caption;if($('status').textContent!==translated)$('status').textContent=translated;requestAnimationFrame(frame)}
 onresize=()=>idx=-2
 function showDemo(){track('Selepas Senja','Sela Studio',32);render(['Di ujung jalan','Langit pelan memudar','Kota menyalakan lampu','Kita masih di sini','Menyimpan warna sore','Di balik kaca kereta','Sampai malam tiba','Dan kita pulang'].map((s,i)=>[4*i,s]),'Pratinjau • teks contoh');time=10.2}
 showDemo();requestAnimationFrame(frame)

@@ -206,7 +206,6 @@ const Immersive=(()=>{
    seek.disabled=$('seek').disabled;$('runPause').disabled=$('previewPlay').disabled=$('play').disabled
    seek.max=duration;seek.value=time
    $('previewNow').textContent=clock(time);$('previewEnd').textContent=clock(duration)
-   $('previewPlay').textContent=running?'Ⅱ':'▶'
   }
   if(trackID!==generation||previous!==rows||revision!==Studio.rev){
    if(previous!==rows){
@@ -267,6 +266,7 @@ const Immersive=(()=>{
   uiTimer=setTimeout(()=>{$('deck').hidden=true;if(panel.hidden)scene.classList.add('hideMouse')},2600)
  }
  function edit(flag=panel.hidden){panel.hidden=!flag;scene.classList.toggle('editing',flag);resize();controls()}
+ $('previewPlay').append($('play').querySelector('.playIcon').cloneNode(true))
  $('previewPlay').onclick=()=>{$('play').click()}
  $('previewSeek').oninput=e=>jump(+e.target.value)
  $('previewSeek').onchange=e=>{if(mode==='win')sendControl('seek',+e.target.value)}

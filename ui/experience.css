@@ -290,3 +290,52 @@ body.focus.zen:has(dialog[open],:popover-open)>header{visibility:visible;opacity
 @keyframes openWide{0%,100%{transform:scale(.85,.48)}52%{transform:scale(1.08,1)}}
 @keyframes callOut{0%,100%{opacity:0;transform:scale(.82)}52%{opacity:1;transform:scale(1.1)}}
 @keyframes doze{0%{opacity:0;transform:translate(-3px,4px) scale(.55)}34%,68%{opacity:1}100%{opacity:0;transform:translate(1px,-2px) scale(1.12)}}
+
+/* The player, Studio preview and capture use the same optically centered
+   glyphs. Preserve the round touch target throughout each short gesture. */
+#play,#previewPlay{grid-template:100%/100%;padding:0}
+#play .playIcon,#previewPlay .playIcon{display:block;width:60%;height:60%;pointer-events:none}
+.playIcon :is(.startGlyph,.playEyes,.playWave){transform-box:view-box;transform-origin:center}
+.playIcon :is(.pauseGlyph,.playSmile,.playWave),[data-symbol=pause] .startGlyph{opacity:0}
+[data-symbol=pause] .pauseGlyph{opacity:1}
+.playEyes rect{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.staticLogo,.calm,.captureStill) [data-symbol=pause]:not(.stillIcon) .playEyes{
+  animation:playerHello 1.36s ease-in-out
+ }
+ body:not(.staticLogo,.calm,.captureStill) [data-symbol=pause]:not(.stillIcon) .playEyes rect:last-child{
+  animation:playerWink 1.36s ease-in-out
+ }
+ body:not(.staticLogo,.calm,.captureStill) [data-symbol=pause]:not(.stillIcon) .playSmile{
+  stroke-dasharray:1 1;animation:playerSmile 1.36s ease-in-out
+ }
+ body:not(.staticLogo,.calm,.captureStill) [data-symbol=play]:not(.stillIcon) .playWave{
+  animation:playerWave .52s ease-in-out
+ }
+ body:not(.staticLogo,.calm,.captureStill) [data-symbol=play]:not(.stillIcon) .startGlyph{
+  animation:playerReady .52s cubic-bezier(.22,.7,.28,1)
+ }
+}
+@keyframes playerHello{
+ 0%{transform:scale(.72,.5)}
+ 10%,86%{transform:scale(1,1.06)}
+ 17%,100%{transform:none}
+ 33%,69%{transform:translateY(-2.55px) scale(.88,.44)}
+}
+@keyframes playerWink{
+ 0%,42%,59%,100%{transform:none}
+ 48%,52%{transform:scale(1.14,.24)}
+}
+@keyframes playerSmile{
+ 0%,27%,76%,100%{opacity:0;stroke-dashoffset:1}
+ 42%,66%{opacity:1;stroke-dashoffset:0}
+}
+@keyframes playerWave{
+ 0%,58%,100%{opacity:0;transform:scale(.55,.12)}
+ 16%,34%{opacity:1;transform:scale(.9,.85)}
+}
+@keyframes playerReady{
+ 0%,40%{opacity:0;transform:translateX(-2px) scale(.65,.2)}
+ 76%{opacity:1;transform:translateX(.6px) scale(1.06)}
+ 100%{opacity:1;transform:none}
+}

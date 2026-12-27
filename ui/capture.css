@@ -74,8 +74,6 @@ body.recording #play{
  grid-area:1/4;display:grid;width:7.6vmin;height:7.6vmin;
  font-size:0;background:var(--cap-ink);color:var(--cap-bg)
 }
-body.recording #play:before{content:"";background:currentColor;width:2.8vmin;height:3.2vmin;clip-path:polygon(9% 0,100% 50%,9% 100%)}
-body.recording.capturePlaying #play:before{clip-path:polygon(5% 0,39% 0,39% 100%,60% 100%,60% 0,95% 0,95% 100%,5% 100%)}
 body.recording .transport :is(#now,#end){display:block;grid-row:2;font:500 2.35vmin/1.15 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;opacity:.85}
 body.recording #now{grid-column:1}
 body.recording #end{grid-column:5;justify-self:end}

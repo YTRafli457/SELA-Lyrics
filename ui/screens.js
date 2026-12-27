@@ -132,7 +132,6 @@ window.Displays=(()=>{
    window.Director?.follow(data.frame,data.clock)
    time=Math.max(0,data.time+(data.running?(Date.now()-data.at)/1000:0)+(assignment.delay||0))
    duration=data.duration;running=data.running;last=performance.now()
-   if(id===captureId)document.body.classList.toggle('capturePlaying',running)
    $('offset').value=String(data.offset);window.selaAd=!!data.ad
    document.body.classList.toggle('onBreak',!!data.ad&&Experience.prefs.pulse)
    $('breakView').hidden=!(data.ad&&Experience.prefs.pulse)

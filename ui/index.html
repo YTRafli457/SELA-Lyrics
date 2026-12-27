@@ -146,7 +146,17 @@ header{flex-wrap:wrap;gap:7px;padding:14px 3vw}header button{font-size:13px;padd
  <div id="dock"></div>
  <div class="transport">
  <button id="previous" hidden aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
- <button id="play" aria-label="Putar atau jeda">▶</button><button id="next" hidden aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button><small id="now"></small>
+ <button id="play" aria-label="Putar">
+  <svg class="playIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+   <path class="startGlyph" d="M6 5.64C6 3.77 7.95 2.73 9.55 3.66L20.11 10.01C21.66 10.95 21.66 13.05 20.11 13.99L9.55 20.34C7.95 21.27 6 20.23 6 18.36Z"/>
+   <g class="pauseGlyph">
+    <g class="playEyes"><rect x="5.1" y="3.25" width="4.7" height="17.5" rx="2.35"/><rect x="14.2" y="3.25" width="4.7" height="17.5" rx="2.35"/></g>
+    <path class="playSmile" d="M7.6 16.2Q12 21.6 16.4 16.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none" pathLength="1"/>
+   </g>
+   <path class="playWave" d="M2 12h4l3-9 5 18 3-9h5" fill="none" stroke-width="2.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+ </button>
+ <button id="next" hidden aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button><small id="now"></small>
  <input id="seek" type="range" min="0" step=".05" aria-label="Posisi"><small id="end"></small>
  </div>
  <div id="playerTools">
@@ -174,7 +184,7 @@ header{flex-wrap:wrap;gap:7px;padding:14px 3vw}header button{font-size:13px;padd
 <div id="studioStage">
 <video id="film" muted loop playsinline></video>
 <canvas id="backdrop"></canvas><canvas id="motionCanvas" aria-label="SELA Immersive Engine"></canvas>
-<div id="previewBar"><button id="previewPlay" aria-label="Putar atau jeda pratinjau">▶</button><span id="previewNow"></span><input id="previewSeek" type="range" min="0" step=".05" aria-label="Posisi pratinjau"><span id="previewEnd"></span>
+<div id="previewBar"><button id="previewPlay" aria-label="Putar pratinjau"></button><span id="previewNow"></span><input id="previewSeek" type="range" min="0" step=".05" aria-label="Posisi pratinjau"><span id="previewEnd"></span>
 <button id="expand" title="Layar penuh (F11)" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5"/></svg></button></div></div>
 <div id="deck" hidden><button id="runPause">Putar / jeda</button><button id="nextMode">Mode · M</button><button id="shuffleFX">Acak · R</button><button id="tuneNow">Visual · S</button><button id="closeShow">Keluar · Esc</button></div>
 <aside id="visualPanel" hidden aria-label="Studio visual">
