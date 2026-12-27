@@ -1,0 +1,106 @@
+name: Windows Save As check
+on:
+  push:
+    branches: ['test/windows-save-dialog']
+    paths: ['.github/workflows/windows-save-test.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: windows-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52115691255
+          name: SELA-Windows-x64
+          path: bundle
+      - name: Export a mix from the packaged SELA window
+        env:
+          EXE_SHA: '41b1848b197f2f489a318dc431fc6a2715223e5b704e01c24d2f55db75b0f74b'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          $setup = Get-ChildItem -Path bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          if ((Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash -ne $env:EXE_SHA) { throw 'Unexpected installer digest' }
+          # Extract this CI build on an ephemeral runner without installing it system-wide.
+          & 7z x $setup.FullName '-oextracted' -y
+          if ($LASTEXITCODE -ne 0) { throw 'Extraction failed' }
+          $bin = Get-ChildItem extracted -Recurse -Filter '*.exe' | Where-Object { $_.Name -match '^sela[ -]lyrics.exe$' } | Select-Object -First 1
+          if (!$bin) { Get-ChildItem extracted -Recurse -Filter '*.exe' | Select-Object Name; throw 'No packaged application' }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'sela-webview'
+          $outputPath = Join-Path $env:RUNNER_TEMP 'SELA-export-check.json'
+          if (Test-Path -LiteralPath $outputPath) { throw 'Expected a new file' }
+          $process = Start-Process -FilePath $bin.FullName -PassThru
+          $ae = [System.Windows.Automation.AutomationElement]
+          $desc = [System.Windows.Automation.TreeScope]::Descendants
+          function Get-ControlMatch($parent, $prop, $value) {
+            $condition = [System.Windows.Automation.PropertyCondition]::new($prop,$value)
+            $parent.FindFirst($desc,$condition)
+          }
+          function Wait-Control($parent,$property,$value) {
+            $until = (Get-Date).AddSeconds(15)
+            do {
+              $el = Get-ControlMatch $parent $property $value
+              if ($el) { return $el }
+              Start-Sleep -Milliseconds 350
+            } while ((Get-Date) -lt $until)
+            throw "Control unavailable: $value"
+          }
+          function Invoke-AppButton([string]$name) {
+            $type = [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+            $named = [System.Windows.Automation.PropertyCondition]::new($ae::NameProperty,$name)
+            $condition = [System.Windows.Automation.AndCondition]::new($type,$named)
+            $until = (Get-Date).AddSeconds(12)
+            do {
+              $el = $root.FindFirst($desc,$condition)
+              if ($el -and $el.Current.IsEnabled) {
+                Write-Output "Invoking $name"
+                $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Start-Sleep -Milliseconds 500
+                return
+              }
+              Start-Sleep -Milliseconds 300
+            } while ((Get-Date) -lt $until)
+            throw "Button unavailable: $name"
+          }
+          try {
+            $until = (Get-Date).AddSeconds(15)
+            do {
+              Start-Sleep -Milliseconds 500
+              $process.Refresh()
+            } while (!$process.MainWindowHandle -and (Get-Date) -lt $until)
+            if (!$process.MainWindowHandle) { throw 'No app window' }
+            Start-Sleep -Seconds 7
+            $root = $ae::FromHandle($process.MainWindowHandle)
+            Write-Output "Application: $($root.Current.Name)"
+            Invoke-AppButton 'More options'
+            Invoke-AppButton 'Settings'
+            Invoke-AppButton 'Presets'
+            Invoke-AppButton 'Export current'
+            $dlg = Wait-Control $root $ae::ClassNameProperty '#32770'
+            Write-Output "Native dialog: $($dlg.Current.Name)"
+            $entry = Wait-Control $dlg $ae::AutomationIdProperty '1001'
+            $entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($outputPath)
+            $save = Wait-Control $dlg $ae::AutomationIdProperty '1'
+            $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $until = (Get-Date).AddSeconds(12)
+            while (!(Test-Path -LiteralPath $outputPath) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
+            $mix = Get-Content -Raw -Encoding UTF8 -LiteralPath $outputPath | ConvertFrom-Json
+            if ($mix.schema -ne 'sela.mix' -or $mix.version -ne 1 -or !$mix.cfg) { throw 'Invalid mix file' }
+            Write-Output 'PASS: Packaged Windows app exported a valid mix through the real Save As dialog.'
+          } catch {
+            if ($root) {
+              $root.FindAll($desc,[System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 70 | ForEach-Object {
+                $c = $_.Current
+                Write-Output "$($c.ControlType.ProgrammaticName) $($c.AutomationId) $($c.Name)"
+              }
+            }
+            throw
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
