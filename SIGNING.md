@@ -2,20 +2,20 @@
 
 SELA • Rafli Studio • Windows x64
 
-**Status saat ini** — SELA Lyrics 0.5.3 Beta dari [build 51971000395](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/51971000395) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
+**Status saat ini** — SELA Lyrics 1.0.0 dari [build 52082495056](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52082495056) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
 
-## Memeriksa installer Preview
+## Memeriksa installer 1.0.0
 
-Ukuran file acuan 3.299.133 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
+Ukuran file acuan 3.339.517 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
 
 ```text
-b4d0682641513a7f8772389a404fc3888863e8e50f515ced93463751a102b041
+abd9de1d95ac10e055d1df772bbf26f36a9a4984916c404c3b6d552bab5bc366
 ```
 
 Jika berkas sudah ada di PC, buka PowerShell di folder unduhan dan periksa tanpa menjalankan EXE.
 
 ```powershell
-$file = '.\SELA-Lyrics-0.5.3-Beta-x64-Setup.exe'
+$file = '.\SELA-Lyrics-1.0.0-x64-Setup.exe'
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
@@ -40,7 +40,7 @@ Untuk build ini, hasil yang diharapkan pada pemeriksaan tanda tangan adalah **No
 ## Privasi
 
 - SELA membaca metadata sesi media Windows dan menganalisis audio lokal di perangkat. Tidak ada unggahan audio lokal untuk pemeriksaan file atau penandatanganan.
-- Preview otomatis mencari lirik untuk sesi Windows dan audio lokal yang memiliki judul dan artis. Pencarian otomatis dan manual mengirim metadata lagu ke [LRCLIB](https://lrclib.net/). Pilih audio bersama .lrc untuk memakai file lokal sejak awal.
+- SELA Lyrics otomatis mencari lirik untuk sesi Windows dan audio lokal yang memiliki judul dan artis. Pencarian otomatis dan manual mengirim metadata lagu ke [LRCLIB](https://lrclib.net/). Pilih audio bersama .lrc untuk memakai file lokal sejak awal.
 - Pencarian katalog dan pemutaran konten pilihan pengguna menghubungi [Wikimedia Commons](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy).
 - Pemeriksaan pembaruan yang diminta pengguna atau diaktifkan saat startup menghubungi [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Tautan situs dan donasi dibuka atas pilihan pengguna.
 - Penghapusan aplikasi tersedia melalui daftar aplikasi terpasang Windows. Simpan cadangan preset yang diinginkan sebelum menghapusnya.

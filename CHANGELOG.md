@@ -1,3 +1,11 @@
+# SELA Lyrics 1.0.0 · Windows x64
+
+- Nama aplikasi dan pintasan Windows kini **SELA Lyrics**. Pengaturan versi uji tetap terpisah.
+- Pilih tampilan kosong atau ♪ saat lirik tidak tersedia, termasuk di layar penuh dan saat jeda instrumental.
+- Suara pembuka pendek bisa dimatikan lewat Pengaturan → Umum. Logo di pojok sesekali berkedip, melirik atau melambai dan tetap menunjukkan ikon jeda saat musik berhenti.
+- Penggeser di kanan bawah mengatur suara SELA untuk audio lokal dan streaming. Saat mengikuti pemutar eksternal, penggeser berlabel Windows mengatur keluaran utama untuk semua aplikasi.
+- Pemeriksaan pembaruan dimulai di kanal stabil dan mengabaikan versi yang sudah terpasang.
+
 # SELA Lyrics 0.5.3 Beta
 
 - Kursor dan kontrol bisa muncul lagi saat Spotify terdeteksi dalam Pure Immersive. Pesan status lirik tetap terlihat jika tidak ada visualizer yang aktif.

@@ -1,25 +1,32 @@
 <p align="center">
   <img src="src-tauri/icons/icon.png" width="96" height="96" alt="Logo spektrum SELA">
 </p>
-<h1 align="center">SELA Lyrics 0.5.3 Beta</h1>
+<h1 align="center">SELA Lyrics 1.0.0</h1>
 <p align="center">
   <strong>Your music. Your lyrics. Your vibe.</strong><br>
   <em>Musikmu. Lirikmu. Suasanamu.</em>
 </p>
 <p align="center">
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v0.5.3-beta/SELA-Lyrics-0.5.3-Beta-x64-Setup.exe"><img src="docs/download-windows.svg" width="296" height="62" alt="Unduh SELA untuk Windows x64 (.exe)"></a>
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.0/SELA-Lyrics-1.0.0-x64-Setup.exe"><img src="docs/download-windows.svg" width="296" height="62" alt="Unduh SELA untuk Windows x64 (.exe)"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v0.5.3-beta/SELA-Lyrics-0.5.3-Beta-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,15 MiB<br>
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.0/SELA-Lyrics-1.0.0-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,18 MiB<br>
   <a href="https://rafli.studio/sela">Situs SELA</a> ·
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v0.5.3-beta">Catatan rilis</a> ·
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.0.0">Catatan rilis</a> ·
   <a href="SIGNING.md">Cek SHA-256</a> ·
   <a href="https://trakteer.id/rafli_firdaus11">Dukung via Trakteer</a>
 </p>
 
 **SELA Lyrics** menampilkan lirik yang mengikuti musik di Spotify dan pemutar lain yang membagikan sesi media ke Windows. Musik tetap diputar di aplikasi asal. Kamu juga bisa membuka file audio lokal. Dibuat oleh **Rafli Studio** dengan Rust dan Tauri 2. Gratis, [open source](LICENSE), dan tanpa iklan dari SELA Lyrics.
 
-## Yang baru di 0.5.3 Beta
+## Yang baru di 1.0.0
+
+- **Jeda lirik.** Area lirik kosong saat lagu belum masuk atau lirik tidak ditemukan. Buka **Pengaturan → Umum → Saat lirik kosong** untuk memilih ♪. Informasi lagu tetap ada di panel pemutar.
+- **Suara pembuka dan logo.** Logo sesekali melambai, berkedip atau melirik. Suara pembuka dan animasi logo bisa dimatikan terpisah di **Umum**.
+- **Volume di kanan bawah.** Perhatikan label di atas penggeser. **SELA** mengatur audio lokal dan streaming. **Windows** mengatur volume keluaran utama untuk semua aplikasi.
+- **Pembaruan.** Kanal stabil menjadi pilihan awal. Versi yang sudah terpasang tidak ditawarkan lagi.
+
+## Fitur lainnya
 
 | Fitur | Cara mencoba |
 | --- | --- |
@@ -29,7 +36,7 @@
 | **Gradasi dan filter** | Pilih **Gradasi → Hanya latar** agar lirik tetap tenang. Aktifkan analisis audio untuk mengikuti musik. Atur urutan filter dan intensitas tiap lapisan. |
 | **Visualizer** | Coba 13 template bawaan. Pilih mode otomatis untuk lagu tanpa lirik, lalu buat atau impor desain sendiri. |
 
-[Catatan perubahan](CHANGELOG.md) · [Pengujian Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/51971000395)
+[Catatan perubahan](CHANGELOG.md) · [Pengujian Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52082495056)
 
 ## Template dan visualisasi musik
 
@@ -53,7 +60,7 @@
 | **Huruf dan ukuran** | Atur font dan ukuran lirik dari 50% sampai 200%. Klik angka untuk kembali ke 100%. |
 | **Vocal Echo** | Tampilkan bagian dalam tanda kurung sebagai empat baris gema di belakang lirik utama. |
 | **Beberapa layar** | Centang monitor yang ingin dipakai. Tampilkan baris yang sama, bagi kata antarlayar, atau rentangkan satu tampilan ke samping maupun ke atas dan bawah. |
-| **Logo interaktif** | Dua mata terbuka dan tangan melambai. Setelah itu, logo spektrum muncul. Saat lagu dijeda, logo berubah menjadi ikon jeda dan kembali saat lagu dilanjutkan. |
+| **Logo interaktif** | Dua mata terbuka dan tangan melambai. Saat memutar lagu, logo sesekali menyapa dari pojok. Saat lagu dijeda, logo berubah menjadi ikon jeda dan kembali saat lagu dilanjutkan. |
 | **Lirik otomatis** | SELA mencari lirik di LRCLIB dan mengutamakan file .lrc yang kamu pilih. |
 | **Pengaturan baru** | Pilih bahasa Indonesia atau Inggris dari menu samping. Buka Tentang SELA untuk melihat versi, kredit, GitHub dan Trakteer. |
 | **Jeda iklan** | Saat mendeteksi iklan dari pemutar, SELA bisa menampilkan Pulse atau animasi pilihanmu. Musik dan iklan tetap dikendalikan pemutar asal. |
@@ -63,21 +70,21 @@
 ## Cara memasang
 
 1. Siapkan Windows 11 x64 dengan Microsoft Edge WebView2. Windows 10 22H2 x64 masih perlu diuji di perangkat fisik.
-2. Tutup aplikasi sebelum memperbarui. Unduh EXE di atas. Versi ini memakai identitas SELA Preview yang sama dengan 0.5.1. Jika sudah mencoba build awal 0.5.3, unduh manual karena nomor versi internal tetap sama.
-3. Installer beta **belum ditandatangani secara digital**. Ikuti [panduan pemeriksaan SHA-256](SIGNING.md) sebelum membuka file. Jika nilainya berbeda atau kamu ragu, hentikan pemasangan. Biarkan proteksi Windows aktif.
-4. Ikuti petunjuk pemasangan, lalu buka **SELA Preview** dari menu Start. Aplikasi ini terpasang terpisah dari [SELA 0.5.0](https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v0.5.0-beta). Pengaturan 0.5.0 tidak otomatis disalin.
+2. Tutup SELA dan unduh EXE di atas. Jika memakai versi uji, ekspor preset atau template yang ingin kamu simpan. Versi 1.0.0 dipasang terpisah dan tidak menyalin pengaturan lama secara otomatis.
+3. Installer **belum ditandatangani secara digital**. Ikuti [panduan pemeriksaan SHA-256](SIGNING.md) sebelum membuka file. Jika nilainya berbeda atau kamu ragu, hentikan pemasangan. Biarkan proteksi Windows aktif.
+4. Ikuti petunjuk pemasangan, lalu buka **SELA Lyrics** dari menu Start.
 5. Putar lagu. SELA langsung mengikuti sesi Windows yang aktif. Untuk mengganti bahasa, buka **⋯ → Settings → General → Language → Indonesia**.
 
 <details>
-<summary><strong>Nama file dan SHA-256 untuk 0.5.3 Beta</strong></summary>
+<summary><strong>Nama file dan SHA-256 untuk 1.0.0</strong></summary>
 
-`SELA-Lyrics-0.5.3-Beta-x64-Setup.exe` · 3.299.133 byte
+`SELA-Lyrics-1.0.0-x64-Setup.exe` · 3.339.517 byte
 
 ```text
-b4d0682641513a7f8772389a404fc3888863e8e50f515ced93463751a102b041
+abd9de1d95ac10e055d1df772bbf26f36a9a4984916c404c3b6d552bab5bc366
 ```
 
-Nilai ini khusus untuk installer [build Windows 0.5.3 Beta](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/51971000395). File yang dikompilasi ulang bisa memiliki nilai yang berbeda.
+Nilai ini khusus untuk installer [build Windows 1.0.0](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52082495056). File yang dikompilasi ulang bisa memiliki nilai yang berbeda.
 
 </details>
 
@@ -85,7 +92,7 @@ Nilai ini khusus untuk installer [build Windows 0.5.3 Beta](https://github.com/Y
 
 ### Musik dan lirik
 
-- Buka **Musik** untuk memilih pemutar jika ada beberapa sesi aktif. Tombol putar, jeda, lagu sebelumnya, lagu berikutnya, geser posisi, ulang dan acak mengikuti dukungan pemutar. Pengaturan volume di SELA berlaku untuk file lokal.
+- Buka **Musik** untuk memilih pemutar jika ada beberapa sesi aktif. Tombol putar, jeda, lagu sebelumnya, lagu berikutnya, geser posisi, ulang dan acak mengikuti dukungan pemutar. Kontrol volume berlabel Windows memengaruhi semua aplikasi di perangkat keluaran utama.
 - Jika sampul tersedia, pilih **Tema → Latar → Sampul** untuk mengikuti warna album. Jika pemutar tidak mengirim sampul, pilih gambar sendiri dari menu tiga titik.
 - Jika lirik kurang pas, buka **Sinkron lirik**. Geser ke kiri jika lirik muncul terlalu cepat dan ke kanan jika terlambat. Rentangnya **−2 sampai +2 detik** dengan langkah 0,1 detik. Posisi musik tetap sama.
 - Pilih **Buka file .lrc** untuk mengganti hasil pencarian. SELA mengingat pilihan itu untuk lagu yang sama selama aplikasi berjalan. Waktu per kata merupakan perkiraan jika file hanya memiliki penanda per baris.
@@ -108,14 +115,14 @@ Nilai ini khusus untuk installer [build Windows 0.5.3 Beta](https://github.com/Y
 
 Layar tambahan memakai desktop Windows yang sama. Penerima Wi-Fi terpisah belum tersedia. Pengujian tiga layar memakai tiga jendela simulasi di Edge. Uji kembali tampilan, skala dan sinkronisasi di perangkatmu sebelum acara.
 
-## Privasi dan batasan versi beta
+## Privasi dan batasan
 
 Uji Edge memakai simulasi sesi Spotify dan beberapa jendela. Instalasi fisik, Spotify asli dan beberapa monitor HDMI masih perlu diuji. Kompatibilitas .viz bergantung pada isi template. Lihat laporan impor sebelum menyimpan.
 
 - Pencarian lirik otomatis dan manual mengirim judul, artis, serta album dan durasi jika tersedia ke LRCLIB. Memilih file lokal membatalkan pencarian yang masih berjalan. Metadata yang sudah terkirim tidak dapat ditarik kembali.
 - Pencarian katalog menghubungi Wikimedia Commons. Pemeriksaan pembaruan menghubungi GitHub. Audio lokal serta gambar sesi tidak diunggah ke Vercel. Lihat [privasi dan verifikasi](SIGNING.md).
 - Mode DJ memakai analisis audio untuk file lokal. Di versi 0.5.1, sesi Windows dan layar tambahan menggunakan gerak ambient. Sejak 0.5.2, analisis Windows opsional memakai buffer sementara di memori tanpa mikrofon atau penyimpanan rekaman. Layar tambahan mengikuti data dari aplikasi utama. Ketersediaan sampul, ketepatan waktu, deteksi iklan dan kontrol lagu bergantung pada pemutar.
-- Buka **Pengaturan → Pembaruan** untuk memeriksa versi. Beta ini belum mendukung pemasangan pembaruan otomatis. Beberapa teks di mode lama masih memakai bahasa asal.
+- Buka **Pengaturan → Pembaruan** untuk memeriksa versi. Versi ini belum mendukung pemasangan pembaruan otomatis. Beberapa teks di mode lama masih memakai bahasa asal.
 - Lisensi aplikasi mencakup kode SELA. Pastikan kamu memiliki izin yang diperlukan untuk menampilkan musik dan lirik di tempat umum.
 
 ## Untuk pengembang
@@ -138,7 +145,7 @@ Untuk build di GitHub, aktifkan Actions pada fork lalu buka **Actions → SELA W
 
 Untuk uji antarmuka, pasang Playwright dan Edge lalu jalankan `node tests/browser.cjs`. Uji ini memakai data sintetis. Instalasi Windows, WebView2, sesi Spotify asli, monitor fisik dengan DPI berbeda dan penggunaan RAM selama satu album tetap memerlukan uji perangkat.
 
-Untuk pembaruan bertanda tangan, pasang kunci publik Tauri melalui `SELA_UPDATER_PUBLIC_KEY` saat kompilasi, simpan kunci privat di luar repositori dan tandatangani paket pengganti. Sertakan manifest `sela-preview.json` untuk Windows x64 pada rilis yang sama. Uji penolakan tanda tangan yang salah, migrasi preferensi dan pembatalan. Lihat [kebijakan penandatanganan](SIGNING.md).
+Untuk pembaruan bertanda tangan, pasang kunci publik Tauri melalui `SELA_UPDATER_PUBLIC_KEY` saat kompilasi, simpan kunci privat di luar repositori dan tandatangani paket pengganti. Sertakan manifest `sela-lyrics.json` untuk Windows x64 pada rilis yang sama. Uji penolakan tanda tangan yang salah, migrasi preferensi dan pembatalan. Lihat [kebijakan penandatanganan](SIGNING.md).
 
 </details>
 
