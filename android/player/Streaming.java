@@ -1,19 +1,15 @@
 package studio.rafli.sela.android;
 
-import android.app.Activity;
 import android.app.SearchManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.MediaStore;
-import org.json.JSONObject;
 import java.util.List;
 
-// No code or endpoints from an extension. Only fixed packages, public Android
-// playback requests, and freshly constructed HTTPS links to canonical pages.
+// Validate user-entered audio and build media session intents without launching web pages.
 final class Streaming {
     static final String SP="com.spotify.music",YT="com.google.android.apps.youtube.music";
-    // Only a user-entered HTTPS file reference. No URL from a package, playlist,
-    // notification or lyric can enter the decoder. Keep signed links out of storage.
+    // Only user-entered HTTPS files. Extension references resolve separately in Host.
     static Uri audio(String value) {
         if(value==null||value.length()>1800)throw new IllegalArgumentException();
         java.net.URI raw=java.net.URI.create(value.trim());
@@ -60,31 +56,6 @@ final class Streaming {
         }
         throw new IllegalArgumentException();
     }
-    // Only canonical IDs are passed to official players or saved to a playlist.
-    static Uri selection(String key,String text){
-        try{return link(key,text);}catch(RuntimeException invalid){return null;}
-    }
-    static boolean pageAllowed(String key,Uri u){
-        if(u==null||!"https".equals(u.getScheme())||u.getEncodedAuthority()==null)return false;
-        String host=u.getEncodedAuthority();
-        if("spotify".equals(key))return "open.spotify.com".equals(host);
-        return "ytmusic".equals(key)&&("m.youtube.com".equals(host)||"www.youtube.com".equals(host)
-            ||"music.youtube.com".equals(host)||"youtube.com".equals(host)||"youtu.be".equals(host));
-    }
-    static Uri searchPage(String key,String query){
-        if(query==null||query.trim().isEmpty()||query.length()>180||query.contains("://")
-           ||query.matches("(?s).*\\p{Cntrl}.*"))throw new IllegalArgumentException();
-        if(SP.equals(target(key)))return request(key,"search",query).getData();
-        return Uri.parse("https://m.youtube.com/results").buildUpon()
-            .appendQueryParameter("search_query",query.trim()).build();
-    }
-    static String widget(String key,Uri link){
-        Uri u=link(key,link.toString());
-        if(SP.equals(target(key)))return "https://open.spotify.com/embed"+u.getPath();
-        String video=u.getQueryParameter("v");
-        String src=video!=null?video:"videoseries?list="+u.getQueryParameter("list");
-        return "https://www.youtube.com/embed/"+src+(video==null?"&":"?")+"playsinline=1&autoplay=1&enablejsapi=1";
-    }
     static Intent request(String key,String mode,String term){
         String pkg=target(key);
         String q=term==null?"":term.trim();
@@ -97,25 +68,5 @@ final class Streaming {
         Uri url=SP.equals(pkg)?Uri.parse("https://open.spotify.com/search").buildUpon().appendPath(q).build()
             :Uri.parse("https://music.youtube.com/search").buildUpon().appendQueryParameter("q",q).build();
         return new Intent(Intent.ACTION_VIEW,url).setPackage(pkg);
-    }
-    private static boolean launch(Activity activity,Intent request){
-        try{activity.startActivity(request);return true;}catch(RuntimeException e){return false;}
-    }
-    static JSONObject open(Activity activity,SessionSource source,String key,String mode,String term) throws Exception {
-        Intent action=request(key,mode,term);
-        if("play".equals(mode)&&source.playMatch(action))return result(key,"session");
-        String route=mode;
-        if(!launch(activity,action)){
-            if("play".equals(mode)){
-                route="search";action=request(key,"search",term);
-                if(launch(activity,action))return result(key,route);
-            }
-            route="web";
-            if(!launch(activity,new Intent(Intent.ACTION_VIEW,action.getData())))throw new IllegalStateException();
-        }
-        return result(key,route);
-    }
-    static JSONObject result(String key,String route) throws Exception{
-        return new JSONObject().put("provider",key).put("route",route).put("pkg",target(key));
     }
 }

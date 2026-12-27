@@ -196,20 +196,6 @@ public final class Probe extends Instrumentation {
             }
             check(revision!=null&&revision.matches("[0-9a-f]{40}"),"Fixture revision");
             String url="https://raw.githubusercontent.com/YTRafli457/SELA-Lyrics/"+revision+"/android/test/silence.wav";
-            js("Sela.streamFile('"+url+"','Tes senyap','Rafli Studio')");
-            for(int attempt=0;attempt<40;attempt++){
-                advance(null,0,400);
-                if(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("position")>100)break;
-            }
-            check(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("duration")==6000,"HTTPS silence playback");
-            check(!cat.all().toString().contains("https://"),"Private stream location");
-            snap("stream");
-            int before=state.getInt("position");
-            runOnMainSync(()->screen.moveTaskToBack(true));
-            advance(null,0,1500);
-            check(state.optBoolean("playing")&&state.optInt("position")>before+300,"Background playback");
-            advance("stop",0,600);
-            check(state.length()==0,"Playback stopped");
             JSONObject result=ExtensionInfo.inspect(ctx,getContext().getAssets().open("lrc.eapk"));
             notes.append(result).append("\n");
             check(result.getBoolean("supported"),"Exact LRCLIB file");
@@ -229,6 +215,10 @@ public final class Probe extends Instrumentation {
                         notes.append("Live catalogue sections ").append(sections.length()).append("\n");
                     }catch(Exception|LinkageError e){
                         notes.append("Provider unavailable in CI: ").append(e.getClass().getSimpleName()).append("\n");
+                        for(StackTraceElement frame:e.getStackTrace()){
+                            notes.append(frame.getClassName()).append('.').append(frame.getMethodName()).append("\n");
+                            if(frame.getClassName().contains("Host"))break;
+                        }
                     }
                     nativeFlow(url);
                 }
@@ -240,6 +230,20 @@ public final class Probe extends Instrumentation {
             try{ExtensionInfo.inspect(ctx,new ByteArrayInputStream(new byte[]{1,2,3}));}
             catch(IOException e){bad=true;}
             check(bad,"Invalid file rejected");
+            js("Sela.streamFile('"+url+"','Tes senyap','Rafli Studio')");
+            for(int attempt=0;attempt<40;attempt++){
+                advance(null,0,400);
+                if(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("position")>100)break;
+            }
+            check(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("duration")==6000,"HTTPS silence playback");
+            check(!cat.all().toString().contains("https://"),"Private stream location");
+            snap("stream");
+            int before=state.getInt("position");
+            runOnMainSync(()->screen.moveTaskToBack(true));
+            advance(null,0,1500);
+            check(state.optBoolean("playing")&&state.optInt("position")>before+300,"Background playback");
+            advance("stop",0,600);
+            check(state.length()==0,"Playback stopped");
             check(cat.remove(id),"Remove entry");
             try(InputStream stream=ctx.getContentResolver().openInputStream(first)){
                 check(stream!=null&&stream.read()=='R',"Original preserved");

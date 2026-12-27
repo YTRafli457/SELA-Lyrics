@@ -171,7 +171,7 @@ public final class Playback extends Service {
                         main.post(()->{
                             if(player!=expected||current!=this)return;
                             try{
-                                expected.setDataSource(request.getUrl(),request.getHeaders());
+                                expected.setDataSource(this,Uri.parse(request.getUrl()),request.getHeaders());
                                 expected.prepareAsync();
                             }catch(Exception e){failure();}
                         });

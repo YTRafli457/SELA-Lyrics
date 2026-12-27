@@ -106,7 +106,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   render();$('browse').scrollTop=savedScroll
  }
  function goto(next,list=null){
-  auto=false;close();group=list;page=next;nested=null;clearTimeout(lookupTimer)
+  auto=false;close();hide('notice',true);group=list;page=next;nested=null;clearTimeout(lookupTimer)
   if(next!=='search')query.value=''
   render();$('browse').scrollTop=0
   if(next==='search')query.focus()
@@ -155,6 +155,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   option('Simpan pilihan','check',()=>{list.ids=[...ids];saveLists();notify('Playlist disimpan')},'cta')
  }
  function start(item,tracks){
+  hide('notice',true)
   if(!item)return
   if(item.extension&&!enabled[item.extension]){promptMissing(item.extension);return}
   if(item.extension==='spotify'){
