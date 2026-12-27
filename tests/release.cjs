@@ -83,7 +83,7 @@ module.exports=async browser=>{
   await p.waitForSelector('#livingMark[data-gesture=cry]')
   await p.waitForTimeout(850)
   await p.screenshot({path:'shots/corner.png'})
-  for(const [tag,hour,face] of [['pop',13,'cheer'],['hardstyle',13,'shout'],['folk',1,'sleep']]){
+  for(const [tag,hour,face] of [['pop',13,'cheer'],['hardstyle',13,'shout'],['folk',22,'sleep']]){
    await p.evaluate(([hint,h])=>{detectGenre(hint);Date.prototype.getHours=()=>h},[tag,hour])
    await p.waitForSelector('#livingMark:not([data-gesture])')
    await p.evaluate(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+15500})

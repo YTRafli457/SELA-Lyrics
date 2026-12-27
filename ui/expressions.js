@@ -14,7 +14,7 @@ const SelaExpressions=(()=>{
   return ''
  }
  function pick(input,turn,hour){
-  const night=hour>=0&&hour<5
+  const night=hour>=22||hour<5
   if(input.home)return night?'sleep':''
   if(night&&turn%4===0)return 'sleep'
   const face=mood(input)

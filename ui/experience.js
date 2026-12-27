@@ -392,7 +392,7 @@ const Experience=(()=>{
    field(t('Logo mood','Suasana logo'),'select',p.expression,v=>{p.expression=v;save()},{
     auto:t('Auto · song','Otomatis · lagu'),cry:t('Teary','Galau'),cheer:t('Happy','Gembira'),shout:t('Cheering','Teriak')
    }).id='logoMood'
-   hint(t('Auto uses genre, title and available audio levels. The logo sometimes naps from midnight to 5 am.','Mode otomatis memakai genre, judul, dan energi audio jika tersedia. Logo sesekali tidur pukul 00.00–04.59.'))
+   hint(t('Auto uses genre, title and available audio levels. The logo sometimes naps from 10 pm to 5 am.','Mode otomatis memakai genre, judul, dan energi audio jika tersedia. Logo sesekali tidur pukul 22.00–04.59.'))
    option('Pure Immersive · F11','pure')
    hint(t('Pure hides controls after 2 seconds. Move the mouse to show them. Q opens Quick Settings.','Pure menyembunyikan kontrol setelah 2 detik. Gerakkan mouse untuk menampilkannya. Q membuka pengaturan cepat.'))
    heading(t('Ad breaks','Jeda iklan'))
