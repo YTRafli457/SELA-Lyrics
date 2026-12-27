@@ -12,7 +12,7 @@ public class FakePlayer extends Activity {
     private void publish(boolean playing,long at){
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_SEEK_TO|
-                PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_SKIP_TO_NEXT)
+                PlaybackState.ACTION_PLAY_FROM_SEARCH|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_SKIP_TO_NEXT)
             .setState(playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,at,playing?1f:0f).build());
     }
     @Override public void onCreate(Bundle state){
@@ -32,6 +32,9 @@ public class FakePlayer extends Activity {
             .putString(MediaMetadata.METADATA_KEY_ARTIST,"Uji Android")
             .putLong(MediaMetadata.METADATA_KEY_DURATION,120000).build());
         session.setCallback(new MediaSession.Callback(){
+            @Override public void onPlayFromSearch(String query,Bundle extras){
+                if("SELA fixture".equals(query))publish(false,33000);
+            }
             @Override public void onPlay(){publish(true,10000);}
             @Override public void onPause(){publish(false,16000);}
             @Override public void onSeekTo(long t){publish(false,t);}

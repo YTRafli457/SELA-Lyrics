@@ -182,3 +182,6 @@
  #screen #remoteKeys .remoteMain{width:40px;height:40px}
  #player:has(#remoteKeys:not([hidden])) .meta,#player:has(#remoteKeys:not([hidden])) progress{grid-column:1 / -1}
 }
+.i.link{padding:0}
+#hub:has(#mini:not([hidden])) ~ #notice{bottom:151px}
+#popup:not([hidden]) ~ #notice{bottom:auto;top:14px}

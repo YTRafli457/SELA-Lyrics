@@ -211,7 +211,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void streaming(String key,String mode,String term){main.post(()->{
             if(!live)return;
             try{
-                JSONObject result=Streaming.open(MainActivity.this,key,mode,term);
+                JSONObject result=Streaming.open(MainActivity.this,source,key,mode,term);
                 if(Playback.current!=null)Playback.current.command("stop",0);
                 source.prefer(result.getString("pkg"));
                 send("streamRoute",result);

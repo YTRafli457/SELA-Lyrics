@@ -83,6 +83,17 @@ public final class Probe extends Instrumentation {
             Thread.sleep(6500);
             check("true".equals(js("track?.app==='studio.rafli.fixture' && !$('remoteKeys').hidden")),"External session actions");
             snap("remote");
+            CompletableFuture<Boolean> match=new CompletableFuture<>();
+            runOnMainSync(()->{
+                SessionSource source=new SessionSource(screen);
+                Intent request=Streaming.request("spotify","play","SELA fixture");
+                boolean rejected=!source.playMatch(request);
+                match.complete(rejected&&source.playMatch(request.setPackage("studio.rafli.fixture")));
+                source.close();
+            });
+            check(match.get(4,TimeUnit.SECONDS),"Route search only to selected app");
+            Thread.sleep(1650);
+            check("true".equals(js("track.position===33000 && !track.playing")),"Session play from search");
             for(String cmd:new String[]{"pause","seek","next","prev","play"}){
                 js("Sela.remote(track.generation,'"+cmd+"',23000)");
                 long expected=cmd.equals("pause")?16000:cmd.equals("seek")?23000:cmd.equals("next")?44000:4000;

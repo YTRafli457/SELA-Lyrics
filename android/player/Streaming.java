@@ -75,8 +75,9 @@ final class Streaming {
     private static boolean launch(Activity activity,Intent request){
         try{activity.startActivity(request);return true;}catch(RuntimeException e){return false;}
     }
-    static JSONObject open(Activity activity,String key,String mode,String term) throws Exception {
+    static JSONObject open(Activity activity,SessionSource source,String key,String mode,String term) throws Exception {
         Intent action=request(key,mode,term);
+        if("play".equals(mode)&&source.playMatch(action))return result(key,"session");
         String route=mode;
         if(!launch(activity,action)){
             if("play".equals(mode)){

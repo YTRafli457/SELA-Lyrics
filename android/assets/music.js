@@ -402,6 +402,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   }
   const [url,title,artist]=fields
   const feedback=el('small','','MP3, M4A, FLAC, OGG, Opus, AAC atau WAV. Gunakan tautan tanpa login, token, atau parameter.')
+  const info=feedback.textContent
+  for(const field of fields)field.oninput=()=>{feedback.textContent=info}
   card.append(feedback)
   option('Simpan dan putar','play',()=>{
    if(!/^https:\/\/.+\.(mp3|m4a|ogg|opus|flac|wav|aac)$/i.test(url.value.trim())||/[?#]/.test(url.value)){
@@ -420,7 +422,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  window.streamRoute=({pkg,route})=>{
   close();demo=manual=false;importing=null;awaited=''
   followPackage=pkg;auto=false
-  if(route==='web')notify('Permintaan dibuka lewat web. Sesi media bergantung pada browser.')
+  if(route==='session')notify('Judul dikirim ke pemutar aktif. Jika lagu tidak berubah, buka pencarian layanan.')
+  else if(route==='web')notify('Permintaan dibuka lewat web. Sesi media bergantung pada browser.')
   else if(route==='search')notify('Pilih lagu di aplikasi musik lalu kembali ke SELA.')
   else notify('Permintaan dikirim. Kembali ke SELA untuk melihat lirik.')
   setTimeout(()=>{if(followPackage===pkg)followPackage=''},90000)
@@ -432,6 +435,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   const term=query.value.trim()
   if(!term){query.focus();return}
   if(!enabled[provider]||!providers[provider])return
+  if(mode!=='link'&&term.length>180){notify('Gunakan judul hingga 180 karakter.');return}
   query.blur()
   Sela.streaming(provider,mode,term)
  }

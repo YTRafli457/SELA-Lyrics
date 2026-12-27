@@ -29,6 +29,25 @@ final class SessionSource {
     private String preferred="";
     private String currentItem="";
     void prefer(String pkg){preferred=pkg;}
+    // Prefer a capable session in the chosen app. Otherwise let Android
+    // deliver the search intent or open that service's search page.
+    boolean playMatch(Intent intent){
+        if(!android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH.equals(intent.getAction()))return false;
+        String query=intent.getStringExtra(android.app.SearchManager.QUERY);
+        if(query==null||query.trim().isEmpty())return false;
+        try{
+            if(!activity.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(access))return false;
+            for(MediaController c:sessions.getActiveSessions(access)){
+                if(!c.getPackageName().equals(intent.getPackage()))continue;
+                PlaybackState s=c.getPlaybackState();
+                if(s!=null&&(s.getActions()&PlaybackState.ACTION_PLAY_FROM_SEARCH)!=0){
+                    c.getTransportControls().playFromSearch(query,null);
+                    return true;
+                }
+            }
+        }catch(RuntimeException ignored){}
+        return false;
+    }
     // Reject stale controls when an external player/track changed after the last WebView update.
     boolean command(int generation,String cmd,int value){
         if(generation!=revision||selected==null||cmd==null)return false;
@@ -91,7 +110,7 @@ final class SessionSource {
             if(!playing&&p.getState()!=PlaybackState.STATE_PAUSED&&p.getState()!=PlaybackState.STATE_BUFFERING)continue;
             String title=text(m,MediaMetadata.METADATA_KEY_TITLE);
             if(title.isEmpty())title=text(m,MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-            int score=2*SessionClock.priority(c.getPackageName(),playing)+(c.getPackageName().equals(preferred)?3:0);
+            int score=SessionClock.priority(c.getPackageName(),playing)+(playing?2:0)+(c.getPackageName().equals(preferred)?2:0);
             if(title.isEmpty()||score<=best)continue;
             best=score;
             selected=c;currentItem=item(m);
