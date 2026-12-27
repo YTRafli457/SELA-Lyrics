@@ -14,12 +14,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52115691255
+          run-id: 52116999814
           name: SELA-Windows-x64
           path: bundle
       - name: Export a mix from the packaged SELA window
         env:
-          EXE_SHA: '41b1848b197f2f489a318dc431fc6a2715223e5b704e01c24d2f55db75b0f74b'
+          EXE_SHA: '755dc8eea113ebd3946b44dde1856254b5c66668c3ec45eb863512109a7a8be5'
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -94,10 +94,26 @@ jobs:
             Invoke-AppButton 'Export current'
             $dlg = Wait-Control $root $ae::ClassNameProperty '#32770'
             Write-Output "Native dialog: $($dlg.Current.Name)"
-            $entry = Wait-Control $dlg $ae::AutomationIdProperty '1001'
-            $entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($outputPath)
+            $hostBox = Wait-Control $dlg $ae::AutomationIdProperty 'FileNameControlHost'
+            $entry = Wait-Control $hostBox $ae::AutomationIdProperty '1001'
             $save = Wait-Control $dlg $ae::AutomationIdProperty '1'
-            $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $editHandle = [IntPtr]$entry.Current.NativeWindowHandle
+            $saveHandle = [IntPtr]$save.Current.NativeWindowHandle
+            Write-Output "Save controls: $editHandle / $saveHandle, suggested name $($entry.Current.Name)"
+            if ($entry.Current.ProcessId -ne $process.Id -or $save.Current.ProcessId -ne $process.Id) { throw 'Unexpected dialog owner' }
+            if (!$editHandle.ToInt64() -or !$saveHandle.ToInt64() -or $save.Current.Name -ne 'Save') { throw 'Expected native controls' }
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class SaveDialogTest {
+           [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+           public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, string text);
+           [DllImport("user32.dll")]
+           public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+          }
+          '@
+            if ([SaveDialogTest]::SendMessage($editHandle,12,[IntPtr]::Zero,$outputPath) -eq [IntPtr]::Zero) { throw 'Failed to fill file name' }
+            if (![SaveDialogTest]::PostMessage($saveHandle,245,[IntPtr]::Zero,[IntPtr]::Zero)) { throw 'Failed to click Save' }
             $until = (Get-Date).AddSeconds(12)
             while (!(Test-Path -LiteralPath $outputPath) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
             $mix = Get-Content -Raw -Encoding UTF8 -LiteralPath $outputPath | ConvertFrom-Json
