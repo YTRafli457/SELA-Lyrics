@@ -214,10 +214,18 @@ let lyricKind='status',manualLyrics=false,sessionMessage=''
 function track(t,a,d){manualLyrics=false;detectGenre("");$('song').textContent=$('titleInput').value=t;$('artist').textContent=$('nameInput').value=a;duration=d||0;art(t.length);refreshPoster();time=0;version++}
 function render(data,label,kind='lyrics'){lyricKind=kind;rows=data;idx=-2;$('badge').textContent=label;$('lines').replaceChildren(...data.map(([ts,s])=>{let p=document.createElement('p');p.textContent=s;p.onclick=()=>jump(ts-Number($('offset').value));return p}));update()}
 function lyricTime(){return SelaTiming.adjust(time,Number($('offset').value))}
-function update(){let i=SelaTiming.locate(rows,lyricTime());if(motion&&lyricKind!=='status'){if(i!==idx){idx=i;compose(i)}tickMotion();return}
+function update(){
+ const t=lyricTime(),i=SelaTiming.locate(rows,t)
+ const gap=lyricKind==='lyrics'?SelaTiming.missing(rows[i],t):!rows[0]?.[1]
+ $('screen').classList.toggle('lyricGap',gap)
+ if(gap){idx=-2;return}
+ if(motion&&lyricKind!=='status'){if(i!==idx){idx=i;compose(i)}tickMotion();return}
 if(i===idx)return;idx=i;if(motion){timeline=[];$('stage').textContent=rows[0]?.[1]||'';return}let list=$('lines');Array.from(list.children).forEach((p,k)=>p.classList.toggle('on',k===i));let p=list.children[Math.max(0,i)];if(p)list.style.transform='translateY(-'+(p.offsetTop+p.offsetHeight/2)+'px)'}
 function parse(s){return SelaTiming.lrc(s)}
-function note(s){render([[0,window.SelaLanguage?.translate(s)??s]],'Sela','status')}
+function note(s,quiet=false){
+ const message=window.SelaLanguage?.translate(s)??s
+ render([[0,quiet?'':message]],quiet?message:'SELA Lyrics','status')
+}
 function show(src){$('sources').hidden=!src;$('settings').hidden=src;$('modal').showModal()}
 $('source').onclick=()=>show(true);$('sync').onclick=()=>show(false);$('search').onclick=()=>{syncInfo();$('modal').close();manualLyrics=false;lookup()}
 
@@ -273,7 +281,7 @@ $('file').onchange=e=>{
  const parts=f.name.replace(/\.[^.]+$/,'').split(' - '),a=parts.length>1?parts.shift():''
  key=JSON.stringify(['file',f.name,f.size,f.lastModified])
  track(parts.join(' - '),a,0)
- localArt(f);note('Membaca audio…')
+ localArt(f);note('Membaca audio…',true)
  if(lyrics.length)importLyrics(lyrics[0])
  audioEl.onloadedmetadata=()=>{duration=audioEl.duration;if(!manualLyrics)queueLyrics()}
  audioEl.onerror=()=>note('Format audio tidak didukung.')
@@ -345,13 +353,12 @@ function listen(song){
  if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
  track(song.title,song.artist,0);detectGenre('classical')
  $('credit').href=sourceURL(song);$('credit').hidden=false
- note('Memuat rekaman…')
+ note('Memuat rekaman…',true)
  const v=version
  audioEl.onloadedmetadata=()=>{
  duration=Number.isFinite(audioEl.duration)?audioEl.duration:0
  if(v!==version)return
- const phrases=[song.title,song.artist,'Sela','♪']
- render(Array.from({length:Math.max(1,Math.min(600,Math.ceil(duration/7)))},(_,i)=>[i*7,phrases[i%4]]),'Info rekaman · tanpa lirik','info')
+ note('Info rekaman · tanpa lirik',true)
  }
  audioEl.onerror=()=>note('Rekaman gagal dimuat. Coba rekaman lain atau buka sumbernya.')
  audioEl.src=song.url

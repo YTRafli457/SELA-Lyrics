@@ -14,7 +14,7 @@ window.SelaUpdates=(()=>{
  function active(){return running||document.body.matches('.zen,.inShow')||window.Displays?.projecting}
  async function offer(parent,latest,item){
   const tag=latest.tag_name
-  if(!invoke||!latest.assets.some(f=>f.name==='sela-preview.json'&&f.state==='uploaded'))return
+  if(!invoke||!latest.assets.some(f=>f.name==='sela-lyrics.json'&&f.state==='uploaded'))return
   try{if(await invoke('signed_updates')!==true||!parent.isConnected)return}catch{return}
   const action=item(parent,'button',t('Download signed update','Unduh pembaruan bertanda tangan'))
   const info=item(parent,'span','')

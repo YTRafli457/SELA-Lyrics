@@ -103,7 +103,7 @@ const TemplateRender=(()=>{
       g.fillRect(-bw/2,-bh/2,bw,bh)
      }else if(l.kind==='text'||l.kind==='lyrics'){
       const seconds=Math.max(0,Math.floor(t))
-      const label=l.kind==='lyrics'?(opt.lyrics||''):l.text.replaceAll('{TimeCurrent}',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')).replaceAll('{Title}',()=>opt.title||'SELA')
+      const label=l.kind==='lyrics'?(opt.lyrics||''):l.text.replaceAll('{TimeCurrent}',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')).replaceAll('{Title}',()=>opt.title??'SELA')
       g.font='700 '+Math.max(6,l.size*unit/970*Math.abs(sy)*2)+'px "Space Grotesk",sans-serif'
       g.textAlign='center';g.textBaseline='middle'
       g.fillText(label,0,(l.ay-.5)*bh,bw)

@@ -1,7 +1,7 @@
 const Experience=(()=>{
  const body=document.body,out=Number.isInteger(window.__SELA_OUTPUT)
- const defaults={lang:'en',startup:'fullscreen',autoUpdate:false,channel:'beta',skip:'',welcome:true,living:true,pulse:true,breakStyle:'pulse',bratBlur:.6,spectrum:true,remind:0,adText:'',pure:false,vocal:true,echoSize:1,echoBlur:0,echoAlpha:.19,echoGap:1.1,echoMotion:true,echoColor:'',fonts:{},intensity:.75,speed:1,sensitivity:1,bass:1,palette:true,font:false,motion:true,effect:true,flash:false}
- let p=structuredClone(defaults),activeTheme='aura',lastScene,echoAt=Infinity,tab='general',lastGreeting=false,ad=false,lastMode='',toastId,first=true,bootTimer
+ const defaults={lang:'en',startup:'fullscreen',autoUpdate:false,channel:'stable',gap:'blank',chime:true,skip:'',welcome:true,living:true,pulse:true,breakStyle:'pulse',bratBlur:.6,spectrum:true,remind:0,adText:'',pure:false,vocal:true,echoSize:1,echoBlur:0,echoAlpha:.19,echoGap:1.1,echoMotion:true,echoColor:'',fonts:{},intensity:.75,speed:1,sensitivity:1,bass:1,palette:true,font:false,motion:true,effect:true,flash:false}
+ let p=structuredClone(defaults),activeTheme='aura',lastScene,echoAt=Infinity,tab='general',lastGreeting=false,ad=false,toastId,first=true,bootTimer
  try{
   const saved=JSON.parse(localStorage.getItem('sela.experience.1'))
   if(saved?.bootFull===false)p.startup='windowed'
@@ -130,6 +130,7 @@ const Experience=(()=>{
   const id=p.lang==='id'
   document.documentElement.lang=id?'id':'en'
   body.classList.toggle('staticLogo',!p.living)
+  body.classList.toggle('showNote',p.gap==='note')
   body.classList.toggle('pure',p.pure)
   $('pure').checked=p.pure;$('vocal').checked=p.vocal
   $('greetTitle').textContent=t('Welcome to SELA Lyrics.','Selamat datang di SELA Lyrics.')
@@ -167,7 +168,19 @@ const Experience=(()=>{
   style.setProperty('--ms',Math.min(5,innerHeight/157,innerWidth/113))
  }
  // One persistent SVG. The greeting, playback mark and pause bars never overlap.
- let returnAfter=0,hadTrack=false,demoStarted=false
+ let returnAfter=0,hadTrack=false,demoStarted=false,sounding=false
+ let nextGesture=0,gestureEnd=0,previousGesture=-1
+ function express(mark,allowed){
+  const now=performance.now()
+  if(mark.dataset.gesture&&(!allowed||now>=gestureEnd))delete mark.dataset.gesture
+  if(!allowed){nextGesture=0;return}
+  if(!nextGesture)nextGesture=now+14000+Math.random()*12000
+  if(now<nextGesture)return
+  previousGesture=(previousGesture+1+Math.floor(Math.random()*2))%3
+  mark.dataset.gesture=['wave','peek','wink'][previousGesture]
+  gestureEnd=now+2300
+  nextGesture=now+24000+Math.random()*31000
+ }
  function playbackMark(home,intermission){
   if(mode!=='demo')demoStarted=false
   else if(running)demoStarted=true
@@ -175,8 +188,15 @@ const Experience=(()=>{
   const state=!home&&!intermission&&!window.selaAd&&loaded&&!running?'paused':'playing'
   const mark=$('livingMark')
   if(mark.dataset.state!==state)mark.dataset.state=state
+  express(mark,p.living&&!home&&!intermission&&!window.selaAd&&state==='playing'&&!document.hidden&&
+   !reduced.matches&&!$('lessMotion').checked&&!Studio.config.safe&&!Studio.config.reduce&&
+   !body.matches('.calm,.inShow,.zen:not(.peek)'))
+ }
+ function silence(){
+  if(sounding){sounding=false;invoke('welcome_sound',{play:false}).catch(()=>{})}
  }
  function finish(){
+  silence()
   body.classList.remove('intro')
   clearTimeout(bootTimer)
  }
@@ -191,10 +211,15 @@ const Experience=(()=>{
    if(intro){
     body.classList.add('intro','firstPaint')
     requestAnimationFrame(()=>requestAnimationFrame(()=>body.classList.remove('firstPaint')))
+    if(p.chime&&invoke){
+     sounding=true
+     invoke('welcome_sound',{play:true}).catch(()=>{sounding=false})
+    }
     bootTimer=setTimeout(finish,4650)
    }
   }
   // Keep the tagline readable even when a Windows session arrives on the first frame.
+  if(!p.chime)silence()
   if(!intro&&body.classList.contains('intro'))finish()
   // Ignore short gaps between Windows sessions. The full intro runs only once.
   if(!windows||!waiting){
@@ -216,7 +241,7 @@ const Experience=(()=>{
    if(ad&&!out)position()
   }
   if(!out)playbackMark(wait,inBreak)
-  if(lastMode!==mode){lastMode=mode;$('localVolume').hidden=mode!=='local'}
+  if(!out)VolumeControl.sync(mode,p.lang)
  }
  $('skipIntro').onclick=finish
  window.addEventListener('keydown',e=>{
@@ -305,7 +330,6 @@ const Experience=(()=>{
   }
   $('faceList').onchange=e=>setFont({face:e.target.value})
   for(const k of ['pure','vocal'])$(k).onchange=e=>{p[k]=e.target.checked;refresh()}
-  $('volume').oninput=e=>{audioEl.volume=+e.target.value}
   for(const [id,k] of [['styleSettings','general'],['preferences','general'],['displays','screens'],['about','about']])$(id).onclick=()=>{show(k);$('options').showModal()}
   $('quickVisual').onclick=()=>{show('fx');$('options').showModal()}
   $('closeOptions').onclick=()=>$('options').close()
@@ -349,7 +373,11 @@ const Experience=(()=>{
   if(tab==='general'){
    field(t('Language','Bahasa'),'select',p.lang,v=>{p.lang=v;refresh();show(tab)},{en:'English',id:'Indonesia'})
    heading(t('Welcome & display','Sambutan dan tampilan'),true)
+   field(t('When lyrics are missing','Saat lirik kosong'),'select',p.gap,v=>{p.gap=v;refresh()},{
+    blank:t('Leave blank','Kosong'),note:t('♪ Music note','♪ Not musik')
+   }).id='gapStyle'
    option(t('Opening animation','Animasi pembuka'),'welcome')
+   option(t('Startup sound','Suara pembuka'),'chime').id='startupSound'
    field(t('Startup window mode','Mode jendela saat dibuka'),'select',p.startup,v=>{p.startup=v;save()},{
     remember:t('Remember last window state','Ingat kondisi terakhir'),windowed:t('Windowed','Jendela'),
     maximized:t('Maximized','Maksimal'),fullscreen:t('Fullscreen','Layar penuh')
@@ -409,7 +437,7 @@ const Experience=(()=>{
    window.Displays?.panel(root)
   }else if(tab==='updates'){
    heading(t('Software updates','Pembaruan aplikasi'),true)
-   hint('SELA Lyrics · 0.5.3 Beta 1')
+   hint('SELA Lyrics · 1.0.0')
    field(t('Release channel','Kanal rilis'),'select',p.channel,v=>{p.channel=v;save()},{beta:'Beta',stable:'Stable'})
    option(t('Check GitHub at startup','Periksa GitHub saat dibuka'),'autoUpdate')
    const check=item(root,'button',t('Check for updates','Periksa pembaruan'))
@@ -437,7 +465,7 @@ const Experience=(()=>{
    const latest=candidates.sort((a,b)=>compare(version(b.tag_name),version(a.tag_name)))[0]
    if(!latest){if(status)status.textContent=t('No published installer on this channel.','Belum ada installer di kanal ini.');return}
    const tag=latest.tag_name
-   const newer=compare(version(tag),[0,5,3])>0||compare(version(tag),[0,5,3])===0&&!tag.includes('-')&&!latest.prerelease
+   const newer=compare(version(tag),[1,0,0])>0
    if(status){
     status.replaceChildren()
     const info=item(status,'span',t('Latest public release','Rilis publik terbaru')+' · '+tag)

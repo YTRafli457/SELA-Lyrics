@@ -1,7 +1,7 @@
 // Projectors are extra SELA webviews on this PC. The channel never opens a network port.
 window.Displays=(()=>{
  const t=Experience.t,id=window.__SELA_OUTPUT,out=Experience.out
- const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('studio.rafli.sela.preview.displays'):null
+ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('studio.rafli.sela.lyrics.displays'):null
  const targets=new Set(),keyName='sela.displays.v1'
  let config={layout:'normal',include:true,order:0,bezel:0,screens:{}},snapshotRows=null,dirty=true,lastSettings='',suspended=false
  try{const data=JSON.parse(localStorage.getItem(keyName));if(data?.screens)config={...config,...data}}catch{}

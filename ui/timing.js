@@ -34,6 +34,11 @@ const SelaTiming=(()=>{
   let cursor=row[0]
   return chunks.map((w,i)=>{const at=cursor;cursor+=Math.max(.05,span)*weights[i]/total;return [at,w]})
  }
+ function missing(row,t){
+  const text=row?.[1]?.trim()
+  return !text||/^(?:[♪♫♬🎵🎶\s]+|instrumental|\[instrumental\])$/iu.test(text)||
+   (!row[2]?.length&&t-row[0]>Math.max(10,text.split(/\s+/).length*1.35))
+ }
  function locate(list,t){
   let lo=0,hi=list.length
   while(lo<hi){let m=(lo+hi)>>1;if(list[m][0]<=t)lo=m+1;else hi=m}
@@ -54,6 +59,6 @@ const SelaTiming=(()=>{
  }
  function normalizeShift(v){return Number.isFinite(v)?Math.max(-20,Math.min(20,Math.round(v*10)))/10:0}
  function adjust(t,v){return (t*1000+Math.round(normalizeShift(v)*1000))/1000}
- return {lrc,words,locate,pick,rand,letters,normalizeShift,adjust}
+ return {lrc,words,missing,locate,pick,rand,letters,normalizeShift,adjust}
 })()
 if(typeof module!=='undefined')module.exports=SelaTiming

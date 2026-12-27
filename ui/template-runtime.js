@@ -145,7 +145,9 @@ window.Templates=(()=>{
   const complexity=active?.doc.layers.length||0
   const interval=1000/(o.calm?15:Math.min(o.fps,o.quality==='Low'?24:complexity>20?30:60))
   if(now-lastPaint<interval-1&&!preview)return
-  const opts={...o,logo:logo.naturalWidth?logo:null,lyrics:lyricKind==='lyrics'?rows[SelaTiming.locate(rows,lyricTime())]?.[1]:'',cover:artwork(),title:$('song').textContent,length:duration}
+  const at=lyricTime(),line=rows[SelaTiming.locate(rows,at)]
+  const gap=lyricKind!=='lyrics'||SelaTiming.missing(line,at)
+  const opts={...o,logo:logo.naturalWidth?logo:null,lyrics:gap?'':line[1],cover:artwork(),title:gap?'':$('song').textContent,length:duration}
   const a=levels()
   if(show&&now-lastPaint>=interval-1&&(!preview||Displays.projecting)&&(running||now-lastPaint>300||time!==lastPosition)){
    lastPosition=time

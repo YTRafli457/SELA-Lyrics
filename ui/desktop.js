@@ -74,13 +74,13 @@ async function lookup(automatic=false){
  // Never send an unfinished edit from the manual correction dialog.
  const t=(automatic?$('song').textContent:$('titleInput').value).trim()
  const a=(automatic?$('artist').textContent:$('nameInput').value).trim().replace(/ - Topic$/i,'')
- if(!a||!t)return note('Isi judul dan artis di Sinkron.')
+ if(!a||!t)return note('Isi judul dan artis di Sinkron.',true)
  lookupController=new AbortController()
  if(!automatic)importedLyrics.delete(key)
  const signal=lookupController.signal
  const queries=[['search',{track_name:matcher.tidy(t),artist_name:a}],['search',{q:matcher.tidy(t)+' '+a}]]
  if(albumName&&d)queries.unshift(['get',{track_name:t,artist_name:a,album_name:albumName,duration:Math.round(d)}])
- note('Mencari lirik…')
+ note('Mencari lirik…',true)
  let received=false
  for(const [endpoint,params] of queries){
   try{
@@ -96,7 +96,7 @@ async function lookup(automatic=false){
    if(lyric.some(row=>row[1]))return render(lyric,'LRCLIB · per baris')
   }catch{if(v!==version||signal.aborted)return}
  }
- if(v===version&&!signal.aborted)note(received?'Belum ada lirik yang cocok. Pilih .lrc di Sinkron.':'LRCLIB tidak tersedia. Coba lagi atau buka .lrc.')
+ if(v===version&&!signal.aborted)note(received?'Belum ada lirik yang cocok. Pilih .lrc di Sinkron.':'LRCLIB tidak tersedia. Coba lagi atau buka .lrc.',true)
 }
 const waitingHint='Putar musik di Spotify, YouTube Music, atau pemutar Windows lainnya.'
 let pendingReads=0,previousAlbum=''
@@ -105,7 +105,7 @@ function queueLyrics(){
  if(manualLyrics||window.selaAd||useImportedLyrics())return
  lookupController?.abort()
  const v=version
- note('Menunggu lirik…')
+ note('Menunggu lirik…',true)
  autoTimer=setTimeout(()=>{
   if(v===version&&!manualLyrics&&!window.selaAd)lookup(true)
  },650)
@@ -135,7 +135,7 @@ function receive(x,now){
   // A title alone cannot reliably identify an ad. Stay neutral when metadata is sparse.
   const canLookup=!window.selaAd&&(!!x.artist?.trim()||!/^(iklan|advertisement|dengarkan sekarang|listen now|ad break)$/i.test(x.title))
   if(canLookup)queueLyrics()
-  else note('Menunggu lagu berikutnya…')
+  else note('Menunggu lagu berikutnya…',true)
  }
  duration=x.duration||0;running=!!x.playing;time=Math.max(0,x.position||0);last=performance.now()
  const differentAlbum=previousAlbum&&albumName&&previousAlbum!==albumName

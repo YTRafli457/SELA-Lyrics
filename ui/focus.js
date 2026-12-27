@@ -128,13 +128,10 @@ window.FocusView=(()=>{
    if(styles[m]&&Experience.prefs.intensity>0)entrance=$('verse').animate({transform:styles[m],opacity:[.45,1],filter:['blur('+(m==='cinema'?12:3)*Experience.prefs.intensity+'px)','blur(0px)']},{duration:Math.min(Math.max(80,(until-row[0])*470),({cinema:950,electric:180,brutal:140,acid:230}[m]||530)/Experience.prefs.speed),easing:'cubic-bezier(.2,.75,.2,1)'})
   }
   active=-2;hot=null;copies.replaceChildren();phrase.replaceChildren()
-  const status=lyricKind!=='lyrics'
-  $('notice').textContent=status?(rows[0]?.[1]||''):''
-  if(!row){
-   if(!status&&rows.length&&i<0)$('notice').textContent='···'
-   if(zen&&!$('notice').textContent)$('notice').textContent=$('song').textContent
-   return
-  }
+  const status=lyricKind==='status'?rows[0]?.[1]||'':''
+  $('notice').textContent=status
+  stage.classList.toggle('lyricGap',!row&&!status)
+  if(!row)return
   if(which.startsWith('brat')){
    if(calm)phrase.textContent=row[1]
    fit();return
@@ -203,7 +200,7 @@ window.FocusView=(()=>{
   }else if(mode!=='demo'&&demo)demo.remove()
   trackShift=o.wordShift
   if(safe!==calm){calm=safe;body.classList.toggle('calm',calm);rainDirty=true;stamp=''}
-  const missing=!row||!row[1].trim()||lyricKind!=='lyrics'||/^(♪|♫|instrumental|\[instrumental\])$/i.test(row[1].trim())||(!row[2]?.length&&t-row[0]>Math.max(10,row[1].split(/\s+/).length*1.35))
+  const missing=lyricKind!=='lyrics'||SelaTiming.missing(row,t)
   const signature=i+':'+missing+':'+activeMix?.effects
   if(stamp!==signature||track!==generation||rows!==cache){
    stamp=signature;track=generation;cache=rows
