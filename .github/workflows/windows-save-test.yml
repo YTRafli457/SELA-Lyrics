@@ -33,7 +33,7 @@ jobs:
           if (!$bin) { Get-ChildItem extracted -Recurse -Filter '*.exe' | Select-Object Name; throw 'No packaged application' }
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
           $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'sela-webview'
-          $outputPath = Join-Path $env:RUNNER_TEMP 'SELA-export-check.json'
+          $outputPath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'SELA-mix.json'
           if (Test-Path -LiteralPath $outputPath) { throw 'Expected a new file' }
           $process = Start-Process -FilePath $bin.FullName -PassThru
           $ae = [System.Windows.Automation.AutomationElement]
@@ -106,16 +106,18 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public static class SaveDialogTest {
-           [DllImport("user32.dll", CharSet=CharSet.Unicode)]
-           public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, string text);
            [DllImport("user32.dll")]
            public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
           }
           '@
-            if ([SaveDialogTest]::SendMessage($editHandle,12,[IntPtr]::Zero,$outputPath) -eq [IntPtr]::Zero) { throw 'Failed to fill file name' }
+            if ($entry.Current.Name -notmatch '^SELA-mix(\.json)?$') { throw 'Unexpected suggested file name' }
             if (![SaveDialogTest]::PostMessage($saveHandle,245,[IntPtr]::Zero,[IntPtr]::Zero)) { throw 'Failed to click Save' }
             $until = (Get-Date).AddSeconds(12)
             while (!(Test-Path -LiteralPath $outputPath) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
+            if (!(Test-Path -LiteralPath $outputPath)) {
+              Get-ChildItem -Path ([Environment]::GetFolderPath('MyDocuments')) -File -Filter 'SELA*' | Select-Object Name, Length
+              throw 'Default SELA-mix.json not saved in Documents'
+            }
             $mix = Get-Content -Raw -Encoding UTF8 -LiteralPath $outputPath | ConvertFrom-Json
             if ($mix.schema -ne 'sela.mix' -or $mix.version -ne 1 -or !$mix.cfg) { throw 'Invalid mix file' }
             Write-Output 'PASS: Packaged Windows app exported a valid mix through the real Save As dialog.'
