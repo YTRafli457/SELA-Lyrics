@@ -1,0 +1,174 @@
+package studio.rafli.sela.android;
+
+import android.content.*;
+import android.database.Cursor;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+
+import java.io.*;
+import java.util.*;
+import org.json.*;
+
+// SAF grants are scoped to the files or folder chosen by the user. The WebView sees
+// opaque keys, not the content URIs. This class never edits or deletes a source file.
+final class Catalog {
+    static final int LIMIT=1200, BATCH=300;
+    private static final String DB="library";
+    private final Context app;
+    private final SharedPreferences prefs;
+    private final Map<String,JSONObject> items=new LinkedHashMap<>();
+    private final Set<String> seen=new HashSet<>();
+    private static Catalog instance;
+    static synchronized Catalog get(Context context){
+        if(instance==null)instance=new Catalog(context.getApplicationContext());
+        return instance;
+    }
+    private Catalog(Context c){
+        app=c;
+        prefs=c.getSharedPreferences(DB,0);
+        try{
+            JSONArray saved=new JSONArray(prefs.getString("songs","[]"));
+            for(int i=0;i<saved.length()&&i<LIMIT;i++){
+                JSONObject song=saved.getJSONObject(i);
+                items.put(song.getString("id"),song);seen.add(song.getString("uri"));
+            }
+        }catch(JSONException ignored){}
+    }
+    synchronized JSONObject find(String id){return items.get(id);}
+    synchronized JSONArray all() throws JSONException {
+        JSONArray list=new JSONArray();
+        for(JSONObject song:items.values()){
+            JSONObject publicData=new JSONObject();
+            for(String name:new String[]{"id","title","artist","album","duration","hasCover","paired"})
+                publicData.put(name,song.opt(name));
+            list.put(publicData);
+        }
+        return list;
+    }
+    synchronized void save(){
+        prefs.edit().putString("songs",new JSONArray(items.values()).toString()).apply();
+    }
+    private void releaseIfUnused(String grant){
+        for(JSONObject row:items.values())if(grant.equals(row.optString("grant")))return;
+        try{app.getContentResolver().releasePersistableUriPermission(Uri.parse(grant),Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+        catch(RuntimeException ignored){}
+    }
+    synchronized boolean remove(String id){
+        JSONObject song=items.remove(id);
+        if(song==null)return false;
+        seen.remove(song.optString("uri"));
+        releaseIfUnused(song.optString("grant"));
+        cover(app,id).delete();
+        save();return true;
+    }
+    static File cover(Context c,String id){
+        if(id==null||!id.matches("[0-9a-f-]{36}"))throw new IllegalArgumentException();
+        return new File(c.getFilesDir(),id+".jpg");
+    }
+    private static String clean(String s){
+        return s==null?"":s.substring(0,Math.min(200,s.length())).replaceAll("[\\p{Cntrl}]"," ").trim();
+    }
+    private String filename(Uri uri){
+        try(Cursor c=app.getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+            if(c!=null&&c.moveToFirst())return clean(c.getString(0));
+        }catch(RuntimeException ignored){}
+        return "";
+    }
+    private static String stem(String name){return name.replaceFirst("[.][^.]+$","");}
+    static final class Entry {
+        final Uri uri,grant;
+        final String name;
+        final Uri lyrics;
+        Entry(Uri u,Uri g,String n,Uri l){uri=u;grant=g;name=n;lyrics=l;}
+    }
+    private void folder(Uri root,String parent,List<Entry> files,Set<String> visited,int depth) throws Exception {
+        if(depth>8||files.size()>=BATCH||visited.size()>=120||!visited.add(parent))return;
+        ArrayList<String> sub=new ArrayList<>();
+        Map<String,Uri> lyrics=new HashMap<>();
+        List<Entry> songs=new ArrayList<>();
+        String[] cols={Document.COLUMN_DOCUMENT_ID,Document.COLUMN_DISPLAY_NAME,Document.COLUMN_MIME_TYPE};
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(root,parent);
+        try(Cursor c=app.getContentResolver().query(children,cols,null,null,null)){
+            for(int n=0;c!=null&&n<5000&&c.moveToNext();n++){
+                String docId=c.getString(0),name=clean(c.getString(1)),mime=c.getString(2);
+                if(Document.MIME_TYPE_DIR.equals(mime)){sub.add(docId);continue;}
+                Uri uri=DocumentsContract.buildDocumentUriUsingTree(root,docId);
+                if(name.toLowerCase(Locale.ROOT).endsWith(".lrc"))lyrics.put(stem(name).toLowerCase(Locale.ROOT),uri);
+                else if((mime!=null&&mime.startsWith("audio/"))||name.matches("(?i).+[.](mp3|flac|wav|m4a|ogg|opus|aac)"))
+                    songs.add(new Entry(uri,root,name,null));
+            }
+        }
+        for(Entry e:songs){
+            if(files.size()>=BATCH)return;
+            files.add(new Entry(e.uri,root,e.name,lyrics.get(stem(e.name).toLowerCase(Locale.ROOT))));
+        }
+        for(String child:sub){
+            if(files.size()>=BATCH||Thread.currentThread().isInterrupted())return;
+            folder(root,child,files,visited,depth+1);
+        }
+    }
+    interface Progress {void at(int loaded,int total);}
+    String importSelection(List<Uri> selected,boolean tree,Progress progress){
+        List<Entry> files=new ArrayList<>();
+        int skipped=0,added=0;
+        Set<String> grants=new HashSet<>();
+        for(Uri uri:selected){
+            if(files.size()>=BATCH)break;
+            try{
+                if(!"content".equals(uri.getScheme()))throw new IOException();
+                app.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                grants.add(uri.toString());
+                if(tree)folder(uri,DocumentsContract.getTreeDocumentId(uri),files,new HashSet<>(),0);
+                else files.add(new Entry(uri,uri,filename(uri),null));
+            }catch(Exception e){skipped++;}
+        }
+        int done=0;
+        for(Entry e:files){
+            if(Thread.currentThread().isInterrupted())break;
+            if(add(e))added++;else skipped++;
+            if(++done%5==0)progress.at(done,files.size());
+        }
+        synchronized(this){save();for(String uri:grants)releaseIfUnused(uri);}
+        return added+" lagu ditambahkan"+(skipped>0?" · "+skipped+" duplikat atau tidak terbaca":"")+
+            (files.size()>=BATCH?" · Maksimal 300 per impor":"");
+    }
+    boolean add(Entry e){
+        String uri=e.uri.toString();
+        synchronized(this){if(seen.contains(uri)||items.size()>=LIMIT)return false;}
+        MediaMetadataRetriever meta=new MediaMetadataRetriever();
+        String id=UUID.randomUUID().toString();
+        try{
+            if(!"content".equals(e.uri.getScheme()))return false;
+            meta.setDataSource(app,e.uri);
+            if(!"yes".equals(meta.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)))return false;
+            String title=clean(meta.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE));
+            String artist=clean(meta.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
+            String album=clean(meta.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM));
+            if(title.isEmpty())title=stem(e.name);
+            if(artist.isEmpty()&&title.contains(" - ")){
+                String[] parts=title.split(" - ",2);artist=parts[0];title=parts[1];
+            }
+            long duration=Long.parseLong(meta.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+            if(duration<1||duration>Integer.MAX_VALUE||title.isEmpty())return false;
+            File file=cover(app,id);
+            try{
+                byte[] picture=meta.getEmbeddedPicture();
+                if(picture!=null&&picture.length<=8388608){
+                    byte[] data=Base64.decode(Artwork.image(picture),Base64.NO_WRAP);
+                    try(FileOutputStream out=new FileOutputStream(file)){out.write(data);}
+                }
+            }catch(Exception ignored){file.delete();}
+            JSONObject song=new JSONObject().put("id",id).put("uri",uri).put("grant",e.grant.toString())
+                .put("title",title).put("artist",artist).put("album",album).put("duration",duration)
+                .put("hasCover",file.isFile()).put("paired",e.lyrics!=null)
+                .put("lrc",e.lyrics==null?"":e.lyrics.toString());
+            synchronized(this){items.put(id,song);seen.add(uri);if(items.size()%20==0)save();}
+            return true;
+        }catch(Exception ignored){return false;}
+        finally{try{meta.release();}catch(Exception ignored){}}
+    }
+}

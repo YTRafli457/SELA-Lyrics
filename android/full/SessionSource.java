@@ -40,6 +40,7 @@ final class SessionSource {
         data.put("access",true);
         int best=-1;
         for(MediaController c:sessions.getActiveSessions(access)){
+            if(activity.getPackageName().equals(c.getPackageName()))continue;
             PlaybackState p=c.getPlaybackState();
             MediaMetadata m=c.getMetadata();
             if(p==null||m==null)continue;

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p checks
-app=studio.rafli.sela.android.stage
+app=studio.rafli.sela.android.player
 main="$app/studio.rafli.sela.android.MainActivity"
-adb install --no-incremental android/out/stage-test.apk
+adb install --no-incremental android/out/SELA-Lyrics-Player-*.apk
 adb shell am start -W -n "$main"
 sleep 7
 adb exec-out screencap -p > checks/boot.png
@@ -75,5 +75,17 @@ adb exec-out screencap -p > checks/paused.png
 adb shell dumpsys activity activities | grep -F "$app/" > /dev/null
 adb logcat -d -s chromium:E AndroidRuntime:E > checks/diagnostics.txt
 if grep -E 'Uncaught|FATAL EXCEPTION' checks/diagnostics.txt; then exit 1; fi
-adb install --no-incremental android/out/SELA-*.apk
+adb install --no-incremental android/out/SELA-Lyrics-Android-*.apk
 bash -x android/test/session.sh
+[[ "${GITHUB_ACTIONS:-}" == true && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+adb shell am force-stop studio.rafli.fixture
+adb shell am force-stop studio.rafli.sela.android
+adb install --no-incremental android/out/probe.apk
+adb shell am instrument -w studio.rafli.sela.test/studio.rafli.sela.android.Probe | tee checks/qa.log
+for f in playing library; do
+  adb pull /sdcard/Android/data/studio.rafli.sela.android/files/$f.png checks/ || true
+done
+adb logcat -d -s chromium:E AndroidRuntime:E > checks/after-test.log
+cat checks/after-test.log
+if grep -E 'Uncaught|FATAL EXCEPTION' checks/after-test.log; then exit 1; fi
+grep -q PLAYER_OK checks/qa.log

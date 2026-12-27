@@ -9,11 +9,13 @@ import android.webkit.*;
 import java.io.*;
 import java.net.*;
 import java.util.concurrent.*;
+import java.util.ArrayList;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/";
-    private static final int OPEN_LRC = 16, OPEN_PHOTO = 17;
+    private static final int OPEN_LRC = 16, OPEN_PHOTO = 17, SONGS=18, FOLDER=19, EXTENSION=20;
+    private final ExecutorService additions=Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private WebView view;
@@ -52,6 +54,11 @@ public final class MainActivity extends Activity {
                 String url=req.getUrl().toString();
                 if (url.startsWith(HOME)) {
                     String file=url.substring(HOME.length());
+                    if(file.matches("covers/[0-9a-f-]{36}[.]jpg")){
+                        try{return new WebResourceResponse("image/jpeg",null,
+                            new FileInputStream(Catalog.cover(MainActivity.this,file.substring(7,43))));}
+                        catch(IOException ignored){}
+                    }
                     if(file.matches("[A-Za-z0-9_/-]+[.](html|js|css|woff|svg)")){
                         String mime=file.endsWith(".js")?"application/javascript":file.endsWith(".css")?"text/css":
                             file.endsWith(".woff")?"font/woff":file.endsWith(".svg")?"image/svg+xml":"text/html";
@@ -62,7 +69,7 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain","utf-8",null);
             }
             @Override public void onPageFinished(WebView v,String url){
-                if(url.equals(HOME+"index.html")){ready=true;refresh();}
+                if(url.equals(HOME+"index.html")){ready=true;collection("");refresh();}
             }
         });
         view.addJavascriptInterface(new Bridge(),"Sela");
@@ -76,7 +83,7 @@ public final class MainActivity extends Activity {
         public void run(){
             if(!live||!ready)return;
             try{
-                JSONObject data=source.readSession();
+                JSONObject data=Playback.current==null?source.readSession():Playback.current.snapshot();
                 trackId=data.optString("trackId");
                 queryTitle=data.optString("title");queryArtist=data.optString("artist");
                 send("session",data);
@@ -88,7 +95,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();live=true;view.onResume();refresh();}
     @Override protected void onPause(){live=false;main.removeCallbacks(poll);view.onPause();super.onPause();}
     @Override protected void onDestroy(){
-        source.close();io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
+        source.close();additions.shutdownNow();io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
         view.removeJavascriptInterface("Sela");view.destroy();view=null;super.onDestroy();
     }
     @Override public void onBackPressed(){
@@ -120,7 +127,7 @@ public final class MainActivity extends Activity {
                 .appendQueryParameter("track_name",title).appendQueryParameter("artist_name",artist).build();
             conn=(HttpURLConnection)new URL(u.toString()).openConnection();
             conn.setConnectTimeout(6000);conn.setReadTimeout(8000);conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.2.1 (https://github.com/YTRafli457/SELA-Lyrics)");
+            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.3 (https://github.com/YTRafli457/SELA-Lyrics)");
             if(conn.getResponseCode()!=200)throw new IOException();
             result(id,"remote",read(conn.getInputStream(),2097152));
         }catch(Exception e){result(id,"network","");}
@@ -132,7 +139,95 @@ public final class MainActivity extends Activity {
             catch(Exception ignored){}
         });
     }
+    private void notifyUI(String name,String message,JSONObject detail){
+        main.post(()->{
+            try{send(name,new JSONObject().put("message",message).put("detail",detail));}
+            catch(Exception ignored){}
+        });
+    }
+    private void collection(String message){
+        io.execute(()->{
+            try{
+                JSONObject data=new JSONObject().put("songs",Catalog.get(this).all()).put("message",message);
+                main.post(()->send("collection",data));
+            }catch(Exception e){notifyUI("musicEvent","Koleksi tidak dapat dibaca.",null);}
+        });
+    }
+    private void chooseFile(String kind){
+        if(!live)return;
+        boolean folder="folder".equals(kind),extension="extension".equals(kind);
+        Intent intent=new Intent(folder?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if(!extension)intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        if(!folder)intent.addCategory(Intent.CATEGORY_OPENABLE).setType(extension?"*/*":"audio/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,!extension);
+        try{startActivityForResult(intent,folder?FOLDER:extension?EXTENSION:SONGS);}
+        catch(ActivityNotFoundException e){notifyUI("musicEvent","Pemilih berkas tidak tersedia.",null);}
+    }
+    private void importFiles(int request,int code,Intent data){
+        if(code!=RESULT_OK||data==null)return;
+        Uri first=data.getData();
+        if(request==EXTENSION){
+            if(first==null||!"content".equals(first.getScheme())){notifyUI("musicEvent","Berkas tidak valid.",null);return;}
+            additions.execute(()->{
+                try{
+                    JSONObject detail=ExtensionInfo.inspect(this,getContentResolver().openInputStream(first));
+                    notifyUI("musicEvent","",detail);
+                }catch(Exception e){notifyUI("musicEvent","Ekstensi tidak dikenali. Pilih .eapk yang valid, maksimal 20 MB.",null);}
+            });
+            return;
+        }
+        ArrayList<Uri> selected=new ArrayList<>();
+        ClipData clips=data.getClipData();
+        if(first!=null)selected.add(first);
+        if(clips!=null&&request==SONGS){
+            for(int i=0;i<clips.getItemCount()&&selected.size()<Catalog.BATCH;i++){
+                Uri uri=clips.getItemAt(i).getUri();
+                if(uri!=null&&!selected.contains(uri))selected.add(uri);
+            }
+        }
+        notifyUI("musicEvent","Membaca lagu…",null);
+        additions.execute(()->{
+            try{
+                String result=Catalog.get(this).importSelection(selected,request==FOLDER,
+                    (n,total)->notifyUI("musicEvent","Membaca lagu "+n+" / "+total,null));
+                if(!io.isShutdown())collection(result);
+            }catch(Exception e){notifyUI("musicEvent","Impor gagal. Pilih file dari penyimpanan HP.",null);}
+        });
+    }
     private final class Bridge {
+        @JavascriptInterface public void library(){main.post(()->{if(live)collection("");});}
+        @JavascriptInterface public void choose(String kind){main.post(()->chooseFile(kind));}
+        @JavascriptInterface public void begin(String id,String ids){main.post(()->{
+            if(live)Playback.begin(MainActivity.this,id,ids);
+        });}
+        @JavascriptInterface public void control(String action,int value){main.post(()->{
+            if(!live)return;
+            if(Playback.current!=null)Playback.current.command(action,value);
+            refresh();
+        });}
+        @JavascriptInterface public void queue(){main.post(()->{
+            try{if(live&&Playback.current!=null)send("musicQueue",new JSONObject().put("ids",Playback.current.queue()));}
+            catch(Exception ignored){}
+        });}
+        @JavascriptInterface public void removeSong(String id){main.post(()->{
+            if(!live)return;
+            if(Playback.current!=null)Playback.current.drop(id);
+            additions.execute(()->{
+                if(Catalog.get(MainActivity.this).remove(id)&&!io.isShutdown())collection("Dihapus dari koleksi. File asli tetap ada.");
+            });
+            refresh();
+        });}
+        @JavascriptInterface public void paired(int token,String id){main.post(()->{
+            if(Playback.current==null||!Playback.current.id().equals(id)){result(token,"paired","");return;}
+            io.execute(()->{
+                try{
+                    Uri lrc=Uri.parse(Catalog.get(MainActivity.this).find(id).getString("lrc"));
+                    if(!"content".equals(lrc.getScheme()))throw new IOException();
+                    result(token,"paired",read(getContentResolver().openInputStream(lrc),262144));
+                }catch(Exception ex){result(token,"paired","");}
+            });
+        });}
         @JavascriptInterface public void spotify(){main.post(()->{
             if(!live||trackId.isEmpty())return;
             try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Artwork.link(trackId))));}
@@ -191,6 +286,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int code,Intent data){
         super.onActivityResult(request,code,data);
+        if(request==SONGS||request==FOLDER||request==EXTENSION){importFiles(request,code,data);return;}
         if(request==OPEN_PHOTO){
             int token=photoId;
             Uri photo=data==null?null:data.getData();

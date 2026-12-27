@@ -7,7 +7,7 @@ const stageBuild=Sela.broadcastOnly()
 const hasAccess=()=>!!last?.access
 const network=()=>$('online').checked
 const isAd=()=>track?.artist?.trim().toLowerCase()==='spotify'
-const names={'com.spotify.music':'Spotify','com.google.android.apps.youtube.music':'YouTube Music'}
+const names={local:'SELA Lyrics','com.spotify.music':'Spotify','com.google.android.apps.youtube.music':'YouTube Music'}
 let last=null,track=null,key='',lines=[],origin='',message='',demo=false,stamp=0,revision=0
 let offset=0,shown='',timer,importing=null,manual=false,immersive=false,opened=false,tab='display'
 const example={app:'demo',title:'Demo tanpa suara',artist:'Rafli Studio',duration:24000,position:0,playing:true,speed:1}
@@ -30,7 +30,7 @@ function controls(){
  $('retry').disabled=!external()||!network()||!track.artist||isAd()
  text('retry',origin==='local'?'Pakai LRCLIB':'Cari ulang')
  text('access',stageBuild?'Cara menghubungkan Spotify':hasAccess()?'Kelola akses pemutar':'Hubungkan pemutar')
- hide('manual',!external())
+ hide('manual',!external()||!!track?.localId)
 }
 function fullscreen(active){
  if(active===immersive)return
@@ -46,6 +46,7 @@ for(const id of ['poster','thumb']){
  $(id).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(id).click()}}
 }
 function openSheet(page){
+ window.Music?.leave()
  fullscreen(false);opened=true
  const help=page==='permission'
  tab=page
@@ -62,8 +63,8 @@ function openSheet(page){
 for(const b of $('tabs').children)b.onclick=()=>openSheet(b.dataset.page)
 window.closeSheet=()=>{
  if(immersive){fullscreen(false);return true}
- if(!opened)return false
- opened=false;hide('sheet',true);document.body.classList.remove('editing');repaint()
+ if(!opened)return window.Music?.back()||false
+ opened=false;hide('sheet',true);document.body.classList.remove('editing');repaint();window.Music?.afterSettings()
  return true
 }
 $('settings').onclick=()=>openSheet('display')
@@ -73,11 +74,15 @@ $('grant').onclick=()=>{window.closeSheet();Sela.settings()}
 function content(list,source,msg=''){
  lines=list;origin=source;message=msg;controls();repaint()
 }
-function lookup(){
+function lookup(remoteOnly=false){
  const id=++revision
  clearTimeout(timer)
  if(!external())return
- if(isAd())return content([],'','Jeda dari pemutar')
+ if(!remoteOnly&&track.localId&&track.paired){
+  content([],'','Membaca file .lrc…')
+  Sela.paired(id,track.localId);return
+ }
+ if(!track.localId&&isAd())return content([],'','Jeda dari pemutar')
  if(!network())return content([],'','Buka file .lrc atau aktifkan LRCLIB di Pengaturan → Lirik.')
  if(!track.artist)return content([],'','Nama artis tidak tersedia. Buka file .lrc.')
  content([],'','Mencari lirik…')
@@ -93,7 +98,7 @@ $('online').onchange=()=>{
  if(origin!=='local')lookup()
  controls()
 }
-$('retry').onclick=()=>{lookup();window.closeSheet()}
+$('retry').onclick=()=>{lookup(true);window.closeSheet()}
 function pickFile(own){
  if(importing)return
  importing={id:++revision,key,own}
@@ -109,6 +114,11 @@ function parse(raw){
 }
 window.response=({id,type,text:payload})=>{
  if(id!==revision)return
+ if(type==='paired'){
+  const paired=parse(payload)
+  if(paired.length)return content(paired,'local')
+  return lookup(true)
+ }
  if(type==='remote'||type==='network'){
   if(!network()||!external()||origin==='local')return
   try{
@@ -141,7 +151,7 @@ window.response=({id,type,text:payload})=>{
  if(!manual&&!demo&&last)apply(last)
 }
 function apply(data){
- const next=data?.title?matcher.identity(data)+'|'+(data.trackId||''):''
+ const next=data?.title?matcher.identity(data)+'|'+(data.localId||data.trackId||''):''
  const changed=next!==key
  if(changed){
   key=next;revision++;clearTimeout(timer);importing=null
@@ -152,6 +162,7 @@ function apply(data){
  track=next?data:null
  stamp=performance.now()
  poster.sync(track,changed)
+ window.Music?.sync(track,changed)
  for(const id of ['player','video','expand'])hide(id,!track)
  hide('signature',!!track);hide('stop',!demo&&!manual)
  hide('play',!manual);hide('seek',!manual)
@@ -228,8 +239,9 @@ function paint(){
     track.position=duration;track.playing=false;updateTimer()
    }
   }
-  hide('progress',manual||!known||!duration)
+  hide('progress',!!track?.localId||manual||!known||!duration)
   if(!manual&&duration>0&&known)$('progress').value=pos*100/duration
+  if(track.localId)window.Music?.progress(pos)
   text('clock',known?clock(pos)+(duration?' / '+clock(duration):''):'—')
   text('source',origin==='local'?'File .lrc':origin||'SELA Lyrics')
  }
@@ -244,4 +256,4 @@ function paint(){
  visual.tick(t,data.playing)
 }
 apply(null);visual.init();poster.init()
-setInterval(()=>{if(!document.hidden&&(track?.playing||previewing()))paint()},80)
+setInterval(()=>{if(!document.hidden&&!window.Music?.browsing()&&(track?.playing||previewing()))paint()},80)

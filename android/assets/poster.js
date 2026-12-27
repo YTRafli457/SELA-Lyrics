@@ -33,7 +33,8 @@ const Poster=(()=>{
   function request(){
    if(mode!=='off'&&current&&(current.hasCover||current.trackId&&online.checked)){
     pending=true
-    Sela.cover(++token,online.checked,current.trackId||'')
+    if(current.localId)window.artwork({token:++token,kind:'auto',local:current.localId})
+    else Sela.cover(++token,online.checked,current.trackId||'')
    }
    status()
   }
@@ -85,13 +86,13 @@ const Poster=(()=>{
   }
   get('photo').onclick=()=>{pending=false;Sela.photo(++token)}
   get('restoreArt').onclick=()=>{clear();request()}
-  window.artwork=({token:id,kind:source,jpeg})=>{
+  window.artwork=({token:id,kind:source,jpeg,local})=>{
    if(id!==token)return
    pending=false
    if(source==='cancel')return status()
    if(source==='bad')return hint('Gambar gagal dibuka. Gunakan JPG, PNG atau WebP di bawah 12 MB dan 50 MP.')
-   if(!jpeg)return status()
-   const src='data:image/jpeg;base64,'+jpeg
+   if(!jpeg&&!local)return status()
+   const src=local?'covers/'+local+'.jpg':'data:image/jpeg;base64,'+jpeg
    const image=new Image()
    image.onload=()=>{
     if(id!==token)return

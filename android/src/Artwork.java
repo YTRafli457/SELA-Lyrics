@@ -42,7 +42,7 @@ final class Artwork {
         return image(get(src,2097152,"image/"));
     }
     static String local(InputStream stream) throws IOException{return image(bytes(stream,12582912));}
-    private static String image(byte[] encoded) throws IOException {
+    static String image(byte[] encoded) throws IOException {
         BitmapFactory.Options opts=new BitmapFactory.Options();
         opts.inJustDecodeBounds=true;
         BitmapFactory.decodeByteArray(encoded,0,encoded.length,opts);

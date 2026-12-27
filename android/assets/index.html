@@ -2,13 +2,13 @@
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'">
-<title>SELA Lyrics</title><link rel="stylesheet" href="app.css">
+<title>SELA Lyrics</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="music.css">
 </head>
 <body>
 <div id="screen">
 <div id="sky" aria-hidden="true"><i></i><i></i></div>
 <header>
-<div class="brand"><img src="mark.svg" alt="">sela</div>
+<button class="brand" id="goHome" aria-label="Ke beranda"><img src="mark.svg" alt="">sela</button>
 <nav aria-label="Tampilan">
 <button id="video" aria-label="Video satu layar" aria-pressed="false" hidden>
 <svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>Video</button>
@@ -45,13 +45,27 @@
 <button id="play" class="round" hidden aria-label="Mulai timer"></button>
 <button id="info"><b id="song"></b><small id="artist"></small></button><button id="stop" hidden>Tutup demo</button>
 </div>
+<input id="scrub" type="range" min="0" max="1000" step="100" aria-label="Posisi lagu" hidden>
 <progress id="progress" value="0" max="100"></progress>
 <input id="seek" type="range" min="0" step="100" aria-label="Posisi timer lirik" hidden>
 <div class="meta"><span id="clock"></span><span id="source"></span></div>
+<div id="transport" hidden></div>
 </section>
 <div id="signature">Your music. Your lyrics. Your vibe.</div>
 </footer>
 </div>
+<section id="hub" hidden aria-label="Musik">
+<div id="hubTop"><div class="brand"><img src="mark.svg" alt="">sela</div><div id="tools"></div></div>
+<div id="browse">
+<div id="pageHead"></div>
+<label id="searchBox" hidden><span id="lens"></span><input id="query" type="search" placeholder="Judul, artis, atau album" aria-label="Cari lagu"></label>
+<div id="results"></div>
+</div>
+<div id="mini" hidden></div>
+<nav id="destinations" aria-label="Musik"></nav>
+</section>
+<section id="popup" hidden role="dialog" aria-modal="true" aria-label="Opsi musik"><div id="popCard"></div></section>
+<div id="notice" hidden role="status"></div>
 <section role="dialog" aria-labelledby="sheetTitle" id="sheet" hidden>
 <div class="row top"><h2 id="sheetTitle">Pengaturan</h2><button id="close" class="round" aria-label="Tutup">×</button></div>
 <div id="tabs" class="segment">
@@ -120,10 +134,10 @@
 <small id="fileHint" role="status"></small>
 <button class="link" id="manual">Buka .lrc dengan timer sendiri</button>
 <button class="link" id="access">Akses pemutar</button>
-<small>SELA Lyrics · Android 0.2.1 Alpha · Rafli Studio</small>
+<small>SELA Lyrics · Android 0.3 Alpha · Rafli Studio</small>
 </section>
 </div>
 </section>
 <script src="timing.js"></script><script src="sync.js"></script><script src="design.js"></script>
-<script src="palette.js"></script><script src="visual.js"></script><script src="poster.js"></script><script src="app.js"></script>
+<script src="palette.js"></script><script src="visual.js"></script><script src="poster.js"></script><script src="app.js"></script><script src="music.js"></script>
 </body></html>
