@@ -38,17 +38,26 @@ adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 sleep 3
 adb exec-out screencap -p > checks/landscape.png
-adb shell input tap 2185 137
+adb shell input tap 2070 140
 sleep 1
 adb exec-out screencap -p > checks/landscape-settings.png
 adb shell settings put system user_rotation 0
 adb shell wm size 1600x2400
 adb shell wm density 280
-sleep 3
+sleep 4
+# Forcing a new display density can recreate the process. Open the demo on that display.
+adb shell am force-stop "$app"
+adb shell am start -W -n "$main"
+sleep 5
+adb shell input tap 800 1575
+sleep 2
 adb exec-out screencap -p > checks/tablet.png
 adb shell settings put system user_rotation 1
 sleep 3
 adb exec-out screencap -p > checks/tablet-wide.png
+adb shell input tap 2255 116
+sleep 2
+adb exec-out screencap -p > checks/tablet-settings.png
 adb shell settings put system user_rotation 0
 adb shell wm size reset
 adb shell wm density reset

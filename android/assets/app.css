@@ -49,7 +49,7 @@ progress{appearance:none;width:100%;height:4px;display:block;margin:16px 0 9px}
 progress::-webkit-progress-bar{border-radius:4px;background:color-mix(in srgb,currentColor 18%,transparent)}
 progress::-webkit-progress-value{border-radius:4px;background:var(--accent)}
 #seek{accent-color:var(--accent);height:30px;margin:3px 0}
-#poster,#thumb{position:relative;flex:none;overflow:hidden;aspect-ratio:1;box-shadow:0 12px 32px #06031b26;border-radius:6px}
+#poster,#thumb{cursor:pointer;position:relative;flex:none;overflow:hidden;aspect-ratio:1;box-shadow:0 12px 32px #06031b26;border-radius:6px}
 #poster{margin:2vh auto 0;height:calc(32% * var(--poster-scale));max-width:90%;max-height:44vw}
 #thumb{width:46px;border-radius:4px}
 .photo,.fallback{width:100%;height:100%;object-fit:contain;display:block}
@@ -60,7 +60,7 @@ progress::-webkit-progress-value{border-radius:4px;background:var(--accent)}
 #stage{flex:1;min-width:0;min-height:0;display:flex;overflow:auto;width:100%;position:relative;scrollbar-width:none}
 #verse{margin:auto 0;width:100%;position:relative;font:700 36px/1.14 var(--font);letter-spacing:-.045em;overflow-wrap:anywhere}
 #prev,#next{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;opacity:.48;font:700 .58em/1.2 var(--font);letter-spacing:-.035em;min-height:1.2em}
-#phrase{position:relative;margin:.4em 0}
+#phrase{position:relative;margin:.4em 0;padding-inline:2.6%}
 #line{position:relative;font:inherit;line-height:1.19;letter-spacing:inherit;isolation:isolate;text-wrap:balance}
 [data-mode=video] #verse,.status #verse{text-align:center}
 [data-mode=video] #phrase,.status #phrase{margin:0}
@@ -121,7 +121,7 @@ progress::-webkit-progress-value{border-radius:4px;background:var(--accent)}
 @keyframes lift{from{transform:rotate(-3deg) translateY(.12em)}}
 @keyframes soft{from{filter:blur(4px);opacity:.6}}
 @keyframes punch{from{transform:scale(.87)}65%{transform:scale(1.025)}}
-@keyframes float{from{transform:translateY(-.15em) scale(1.04);opacity:.45}}
+@keyframes float{from{transform:translateY(-.15em);opacity:.45}}
 @keyframes flow{from{transform:translate(-6%,-6%) scale(1.15)}to{transform:translate(7%,8%) scale(1.08)}}
 @keyframes drift{from{translate:-9% -8%}to{translate:8% 8%}}
 @keyframes tilt{to{transform:rotate(28deg) scale(.87)}}

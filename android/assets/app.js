@@ -40,7 +40,11 @@ function fullscreen(active){
  paint()
 }
 $('expand').onclick=()=>fullscreen(true)
-$('poster').onclick=$('stage').onclick=()=>{if(immersive)fullscreen(false);else if(opened)window.closeSheet()}
+$('stage').onclick=()=>{if(immersive)fullscreen(false);else if(opened)window.closeSheet()}
+for(const id of ['poster','thumb']){
+ $(id).onclick=()=>{if(immersive)fullscreen(false);else if(opened&&tab==='art')window.closeSheet();else openSheet('art')}
+ $(id).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(id).click()}}
+}
 function openSheet(page){
  fullscreen(false);opened=true
  const help=page==='permission'

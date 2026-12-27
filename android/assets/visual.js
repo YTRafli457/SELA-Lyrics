@@ -204,7 +204,7 @@ const Visual=(()=>{
    }
    if(!solid)fit()
    line.classList.remove('enter')
-   if(!calm()&&active!=='none'&&active!=='still'){
+   if(playing&&!calm()&&active!=='none'&&active!=='still'){
     void line.offsetWidth;line.classList.add('enter')
    }
   }
@@ -218,7 +218,7 @@ const Visual=(()=>{
     line.textContent=words[j][1].trim()
     fit()
     line.classList.remove('enter')
-    if(!calm()){void line.offsetWidth;line.classList.add('enter')}
+    if(playing&&!calm()){void line.offsetWidth;line.classList.add('enter')}
    }else{
     if(hot>=0)line.children[hot].classList.remove('hot')
     line.children[j].classList.add('hot')

@@ -58,8 +58,8 @@ fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split(
  assert(await p.evaluate(()=>window.full))
  await click('#stage')
  assert.equal(await p.evaluate(()=>window.full),false)
- await click('#settings')
- await click('[data-page=art]')
+ await click('#poster')
+ assert(await p.isVisible('#art'))
  await click('#photo')
  await p.evaluate(()=>{
   const c=document.createElement('canvas')

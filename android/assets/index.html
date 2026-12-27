@@ -16,7 +16,7 @@
 <button class="round" id="settings" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
 </nav></header>
 <main>
-<figure id="poster" hidden>
+<figure id="poster" role="button" tabindex="0" aria-label="Atur poster" hidden>
 <div class="fallback"><img src="mark.svg" alt=""></div>
 <img class="photo" alt="Sampul lagu" hidden>
 </figure>
@@ -40,7 +40,7 @@
 <footer>
 <section id="player" hidden>
 <div class="track">
-<div id="thumb" hidden><div class="fallback"><img src="mark.svg" alt=""></div><img class="photo" alt="Sampul lagu" hidden></div>
+<div id="thumb" role="button" tabindex="0" aria-label="Atur poster" hidden><div class="fallback"><img src="mark.svg" alt=""></div><img class="photo" alt="Sampul lagu" hidden></div>
 <span class="pulse" id="pulse">Ⅱ</span>
 <button id="play" class="round" hidden aria-label="Mulai timer"></button>
 <button id="info"><b id="song"></b><small id="artist"></small></button><button id="stop" hidden>Tutup demo</button>
