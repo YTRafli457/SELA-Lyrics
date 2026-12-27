@@ -9,8 +9,7 @@ import java.util.*;
 import java.util.zip.*;
 import org.json.JSONObject;
 
-// Inspect data only. Never install an APK, load DEX/native code, request permissions
-// for extensions, extract archive paths, or contact URLs found inside a package.
+// Inspection never executes code. Activation requires a second, explicit consent action.
 final class ExtensionInfo {
     private static final String LRCLIB="80d32f56a7ccc6ac82d9b51b0272a53d81688096cf428a11b4816776f20655c1";
     private static final String SPOTIFY="f1f8aed7fdf5c022c72d317420164659f82dd2f59c53f9fb468e122fbc81f6bf";
@@ -24,7 +23,7 @@ final class ExtensionInfo {
         Object v=meta==null?null:meta.get(key);
         return v instanceof String?clean((String)v):"";
     }
-    static JSONObject inspect(Context c,InputStream stream) throws Exception {
+    static synchronized JSONObject inspect(Context c,InputStream stream) throws Exception {
         File apk=File.createTempFile("extension-", ".apk",c.getCacheDir());
         try{
             MessageDigest sha=MessageDigest.getInstance("SHA-256");
@@ -70,10 +69,70 @@ final class ExtensionInfo {
                 adapter="ytmusic";name="YouTube Music";kind="music";id="Youtube_music";
             }
             if(id.isEmpty()||kind.isEmpty())throw new IOException();
+            if(!adapter.isEmpty()){
+                File staged=file(c,adapter,true);
+                if(!apk.renameTo(staged))throw new IOException("Cannot stage");
+            }
             return new JSONObject().put("name",name.isEmpty()?id:name)
                 .put("kind",kind).put("version",version.isEmpty()?clean(p.versionName):version)
                 .put("id",id).put("author",field(meta,"author")).put("adapter",adapter)
                 .put("supported",!adapter.isEmpty()).put("hash",hash);
         }finally{apk.delete();}
+    }
+
+    private static String expected(String source) throws IOException {
+        switch(source){
+            case "ytmusic": return YTM;
+            case "spotify": return SPOTIFY;
+            case "lyrics": return LRCLIB;
+            default: throw new IOException("Unknown source");
+        }
+    }
+    private static File file(Context c,String source,boolean staged) throws IOException {
+        expected(source);
+        return new File(staged?c.getCacheDir():c.getNoBackupFilesDir(),"source-"+source+".apk");
+    }
+    private static void verify(File file,String hash) throws Exception {
+        if(!file.isFile()||file.length()>20*1024*1024)throw new IOException();
+        MessageDigest sha=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new FileInputStream(file)){
+            byte[] buf=new byte[32768];int n;
+            while((n=in.read(buf))!=-1)sha.update(buf,0,n);
+        }
+        StringBuilder value=new StringBuilder();
+        for(byte b:sha.digest())value.append(String.format(Locale.ROOT,"%02x",b&255));
+        if(!hash.equals(value.toString()))throw new IOException("Package changed");
+    }
+    static synchronized void activate(Context c,String source,String hash) throws Exception {
+        if(!expected(source).equals(hash))throw new IOException();
+        File staged=file(c,source,true),installed=file(c,source,false);
+        File tmp=File.createTempFile("verified-", ".apk",c.getNoBackupFilesDir());
+        try{
+            try(OutputStream out=new FileOutputStream(tmp);InputStream in=new FileInputStream(staged)){
+                if(!tmp.setReadOnly())throw new IOException();
+                byte[] buf=new byte[32768];int n;
+                while((n=in.read(buf))!=-1)out.write(buf,0,n);
+            }
+            verify(tmp,hash);
+            if(!tmp.renameTo(installed))throw new IOException();
+            try{ensure(c,source);}
+            catch(Exception|LinkageError e){installed.delete();throw e;}
+        }finally{tmp.delete();staged.delete();}
+    }
+    static synchronized void ensure(Context c,String source) throws Exception {
+        if(Host.ready(source))return;
+        File installed=file(c,source,false);
+        verify(installed,expected(source));
+        Host.open(c.getApplicationContext(),source,installed);
+    }
+    static synchronized void remove(Context c,String source) throws IOException {
+        File installed=file(c,source,false);
+        if(installed.exists()&&!installed.delete())throw new IOException();
+        Host.close(source);
+        file(c,source,true).delete();
+        c.deleteSharedPreferences("echo_"+source);
+    }
+    static boolean installed(Context c,String source){
+        try{return file(c,source,false).isFile();}catch(IOException e){return false;}
     }
 }

@@ -1,1 +1,4 @@
 out/
+host/.gradle/
+host/.kotlin/
+host/build/

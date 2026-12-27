@@ -18,12 +18,12 @@ case "${1:-full}" in
   full) manifest=AndroidManifest.xml; sources=(src/MediaAccess.java full/*.java); output=SELA-Lyrics-Android-0.5-Alpha ;;
   *) echo 'Use stage or full' >&2; exit 2 ;;
 esac
-javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" player/*.java src/{MainActivity,SessionClock,Artwork}.java "${sources[@]}"
-"$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex" "$work"/classes/studio/rafli/sela/android/*.class
+javac -encoding UTF-8 --release 8 -classpath "$platform:out/host/*" -d "$work/classes" player/*.java src/{MainActivity,SessionClock,Artwork}.java "${sources[@]}"
+"$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex" out/host/*.jar "$work"/classes/studio/rafli/sela/android/*.class
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
 "$tools/aapt2" link -I "$platform" -A "$work/assets" --manifest "$manifest" --version-code 6 --version-name 0.5-alpha "$work/res.zip" -o "$work/raw.apk"
 apk="$PWD/out/$output.apk"
-(cd "$work/dex" && zip -q "$work/raw.apk" classes.dex)
+(cd "$work/dex" && zip -q "$work/raw.apk" classes*.dex)
 "$tools/zipalign" -f 4 "$work/raw.apk" "$work/aligned.apk"
 # This disposable debug key is only for testing, never for a store release.
 keytool -genkeypair -alias test -keystore "$work/test.p12" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 365 -dname "CN=SELA Android Test"
@@ -35,7 +35,7 @@ if [[ $output == SELA-Lyrics-Player-* ]]; then
   grep -q 'android.permission.INTERNET' "$work/manifest"
   [[ $(grep -c 'E: uses-permission' "$work/manifest") = 3 ]]
   if grep -Ei 'NOTIFICATION_LISTENER|READ_SMS|RECEIVE_SMS|ACCESSIBILITY' "$work/manifest"; then exit 1; fi
-  if unzip -p "$apk" classes.dex | strings | grep -iE 'NotificationListenerService|MediaAccess;|MediaSessionManager'; then exit 1; fi
+  if unzip -p "$apk" 'classes*.dex' | strings | grep -iE 'NotificationListenerService|MediaAccess;|MediaSessionManager'; then exit 1; fi
 else
   "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$work/manifest"
   grep -F 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE' "$work/manifest"

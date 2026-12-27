@@ -204,9 +204,18 @@ public final class Probe extends Instrumentation {
             JSONObject result=ExtensionInfo.inspect(ctx,getContext().getAssets().open("lrc.eapk"));
             notes.append(result).append("\n");
             check(result.getBoolean("supported"),"Exact LRCLIB file");
+            ExtensionInfo.activate(ctx,"lyrics",result.getString("hash"));
+            check(Host.ready("lyrics"),"Loaded lyrics client");
             for(String provider:new String[]{"spotify","ytmusic"}){
                 JSONObject info=ExtensionInfo.inspect(ctx,getContext().getAssets().open(provider+".eapk"));
                 notes.append(info).append("\n");
+                ExtensionInfo.activate(ctx,provider,info.getString("hash"));
+                check(Host.ready(provider),"Loaded "+provider+" client");
+                Host.close(provider);
+                ExtensionInfo.ensure(ctx,provider);
+                check(Host.ready(provider),"Reopen "+provider);
+                ExtensionInfo.remove(ctx,provider);
+                check(!Host.ready(provider),"Unload "+provider);
                 check(info.optBoolean("supported")&&provider.equals(info.getString("adapter")),"Exact "+provider+" package");
             }
             boolean bad=false;
