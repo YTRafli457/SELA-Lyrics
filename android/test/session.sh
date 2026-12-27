@@ -21,8 +21,11 @@ adb shell am force-stop "$app"
 adb shell am start -W -n "$app/.MainActivity"
 sleep 4
 adb exec-out screencap -p > checks/session.png
-adb shell uiautomator dump /sdcard/session.xml
-adb pull /sdcard/session.xml checks/
+for attempt in 1 2 3; do
+  adb shell uiautomator dump /sdcard/session.xml || true
+  if adb pull /sdcard/session.xml checks/; then break; fi
+  sleep 2
+done
 adb shell dumpsys media_session | grep -F studio.rafli.fixture > /dev/null
 adb shell input tap 950 250
 sleep 1

@@ -48,7 +48,7 @@ fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split(
  await click('#video')
  await click('#settings')
  await click('[data-page=themes]')
- await click('[data-key=aurora]')
+ await click('#swatches [data-key=aurora]')
  await click('[data-page=effects]')
  await click('[data-key=marker]')
  await click('[data-key=echo]')
@@ -102,7 +102,7 @@ fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split(
  }
  await click('#settings')
  await click('[data-page=themes]')
- await click('[data-key=rain]')
+ await click('#swatches [data-key=rain]')
  await click('#close')
  await click('#stop')
  await p.reload()

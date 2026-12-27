@@ -230,3 +230,4 @@ select{background:#292738;max-width:65%}
  #screen #info{font-size:19px}
  .track small,.meta{font-size:15px}
 }
+.editing #screen.withPoster #poster.miniPreview,.editing #poster.miniPreview{width:46px;height:46px;flex:none;margin:0}

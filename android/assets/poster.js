@@ -50,7 +50,8 @@ const Poster=(()=>{
    const state=[present,editing,pure,isTimer,mode].join()
    if(state===cache)return
    cache=state
-   get('poster').hidden=!present||mode!=='large'
+   get('poster').hidden=!present||mode!=='large'&&!(editing&&mode==='mini')
+   get('poster').classList.toggle('miniPreview',editing&&mode==='mini')
    get('thumb').hidden=!present||mode!=='mini'
    get('pulse').hidden=isTimer||mode==='mini'
    get('screen').classList.toggle('withPoster',present&&mode==='large')

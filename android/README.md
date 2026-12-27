@@ -1,31 +1,42 @@
-# SELA Lyrics · Android 0.1 Alpha
+# SELA Lyrics · Android 0.2 Alpha
 
-Prototipe Android untuk mengikuti pemutar musik. Memerlukan Android 10 atau lebih baru dan Android System WebView yang mendukung JavaScript modern. Logika waktu, pencocokan lagu, font dan ikon berasal dari proyek desktop.
+Versi uji Android 10 ke atas dengan Android System WebView terkini. Aplikasi menampilkan lirik dan poster. Musik tetap diputar oleh pemutar asal. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
 
-## Coba di HP
+## Memasang edisi uji
 
-1. Buka **Coba demo tanpa suara** untuk memeriksa tampilan. Ikon pengaturan di kanan atas membuka tema Aura, Rose, Gelap dan penggeser waktu.
-2. Keluar dari demo. Pilih **Hubungkan pemutar** dan baca penjelasan akses notifikasi. Android menggunakan izin ini untuk memberikan akses ke sesi media. Aplikasi tidak mengolah isi pesan dan tidak memakai mikrofon.
-3. Setelah memberikan akses, putar lagu di Spotify dan kembali ke SELA Lyrics. Jika dua pemutar aktif bersamaan, Spotify mendapat prioritas. Sesi yang sedang berjalan diutamakan daripada yang dijeda.
-4. Aktifkan **Cari otomatis di LRCLIB** jika ingin mengirim judul dan nama artis ke LRCLIB untuk pencarian. Hasil sinkron bisa tidak tersedia. Alternatifnya, pilih **Buka .lrc** untuk lirik lokal UTF-8 dengan timestamp, maksimal 256 KiB.
-5. Geser ke kanan supaya lirik muncul lebih awal, ke kiri untuk memperlambat. Ketuk angka untuk kembali ke nol.
+Gunakan APK **SELA-Lyrics-Android-0.2-Alpha.apk** dari proses build tepercaya. Ikon **SELA Lyrics α** memakai ID aplikasi terpisah `studio.rafli.sela.android.stage` sehingga versi 0.1 bisa tetap terpasang. Setelan kedua aplikasi terpisah. Biarkan Play Protect aktif. Jika muncul pemblokiran, batalkan pemasangan dan catat teks peringatan. Verifikasi tanda tangan APK tidak menjamin penerimaan oleh Play Protect.
 
-## Batas uji
+## Mengikuti musik
 
-- Aplikasi mengikuti sesi media saat berada di depan. Akurasi bergantung pada judul, artis dan posisi yang dibagikan pemutar.
-- Lirik lokal berlaku hingga lagu berganti atau aplikasi dimuat ulang. Tema, izin pencarian dan selisih waktu disimpan di HP.
-- APK pengujian memakai kunci sementara. Jika memasang build uji lain dengan tanda tangan berbeda, hapus build uji lama lebih dahulu. Ini menghapus preferensi lokal.
-- Kompatibilitas Spotify, Echo, YouTube Music dan kebijakan ColorOS perlu diuji pada HP fisik.
+- **Demo** menampilkan teks contoh tanpa suara. Ketuk Video untuk berganti antara tiga baris dan satu layar. Ikon perluas menyembunyikan kontrol. Ketuk area lirik atau tekan Kembali untuk memunculkannya.
+- **Spotify** bisa mengirim judul serta posisi lewat [Device Broadcast Status](https://developer.spotify.com/business/documentation/android/tutorials/android-media-notifications) jika fitur tersebut tersedia dan diaktifkan. Aplikasi lain di perangkat juga bisa menerima siaran ini. Buka SELA Lyrics, putar lagu baru di Spotify lalu kembali. Coba jeda dan lanjutkan bila posisi tertinggal. SELA Lyrics tidak mengendalikan pemutar.
+- **Lirik** menyediakan pencarian opsional di LRCLIB. Saat aktif, judul dan artis dikirim ke LRCLIB. Hasil bergantung pada katalog dan kecocokan lagu. Geser waktu lirik hingga dua detik ke kiri atau kanan. Ketuk angkanya untuk mengembalikan ke nol.
+- **Buka .lrc** menerima UTF-8 dengan timestamp, maksimal 256 KiB. Saat ada lagu, file mengikuti posisi lagu sampai berganti. Gunakan **Buka .lrc dengan timer sendiri** atau buka file dari beranda untuk memulai, menjeda, atau menggeser lirik sendiri. Timer tetap berjalan saat berpindah aplikasi selama proses masih hidup. Timer tidak mendeteksi jeda pemutar lain.
+- Edisi uji tidak memakai layanan notifikasi. Sesi otomatis Echo dan YouTube Music tersedia di kode varian lengkap yang terpisah.
 
-## Build dari akar repositori
+## Tampilan dan poster
 
-Gunakan Linux, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Node.js dan zip. Arahkan ANDROID_HOME ke direktori SDK.
+- **Tampilan** mengatur mode, font, ukuran, kecepatan gerakan, pengurangan gerak dan gema vokal. Teks dalam kurung yang terdeteksi sebagai vokal latar muncul di belakang lirik utama.
+- **Efek** menyediakan 15 pilihan. **Latar** berisi empat latar klasik termasuk Hujan, delapan gaya Video, 12 pastel, dan sembilan Brat. Tiap koleksi berganti sesuai urutan pilihan dan nomor baris. Kosongkan efek untuk teks polos. Pengurangan gerak menahan latar pertama, menghentikan gerakan dekoratif, dan tetap mengikuti waktu lirik.
+- **Poster** menawarkan ukuran mini atau besar, opsi mati dan warna latar dari gambar. Pencarian sampul daring nonaktif pada awalnya. Jika diaktifkan dan ID lagu diterima, aplikasi meminta [thumbnail oEmbed](https://developer.spotify.com/documentation/embeds/reference/oembed) dari Spotify. Ketuk info lagu untuk menuju trek Spotify bila tersedia. Tampilan logo SELA adalah pengganti saat sampul tidak tersedia.
+- **Pilih gambar** membuka pemilih dokumen sistem untuk satu gambar pengguna. JPG, PNG dan WebP hingga 12 MiB dan 50 megapiksel. Gunakan gambar yang berhak kamu gunakan. Gambar dan file lirik disimpan dalam memori selama sesi, tidak diunggah. Pilihan visual disimpan di perangkat.
+- Saat diatur, pratinjau berada di atas panel pada HP tegak atau di kiri panel pada layar lebar. Jika tidak ada lirik, tab visual memakai contoh berlabel. Rotasi tidak memulai ulang lirik.
+
+## Pengembangan
+
+Gunakan Linux, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Node.js dan zip. Arahkan ANDROID_HOME ke direktori SDK. Jalankan dari akar repositori.
 
 ```sh
 node android/test/lyrics.cjs
-javac -d android/out/tests android/src/SessionClock.java android/test/ClockTest.java
+javac -d android/out/tests android/src/SessionClock.java android/stage/SpotifyClock.java android/test/ClockTest.java
 java -ea -cp android/out/tests studio.rafli.sela.android.ClockTest
-bash android/build.sh
+bash android/build.sh stage
 ```
 
-Hasil ada di android/out. Lisensi GPL-3.0 mengikuti proyek induk. Font DM Sans dan Space Grotesk menyertakan lisensi OFL dalam aset aplikasi.
+Varian stage menyertakan izin INTERNET, penerima siaran dinamis, serta pemilih berkas sistem. Pengirim siaran Android tidak selalu dapat diverifikasi. Perlakukan judul, posisi dan ID sebagai masukan tanpa jaminan keaslian. Hanya ID tervalidasi diterima untuk tautan lagu dan pencarian sampul. Kode HTML dari oEmbed tidak dimuat.
+
+`bash android/build.sh full` membangun varian pengujian sesi Android dengan akses notifikasi. Varian ini hanya dipakai untuk regresi di emulator. Alur CI mengunggah APK stage saja. Keduanya memakai kunci pengujian sementara per build. Distribusi umum membutuhkan kunci rilis yang dikelola pengembang, pengujian perangkat dan peninjauan ketentuan platform.
+
+GitHub Actions menjalankan tes logika, pengecekan manifes dan tanda tangan, pratinjau Chromium dengan data sintetis dan pengujian emulator Android 15. Hasil emulator tidak menjamin kompatibilitas ColorOS, Google Play Protect atau layanan musik asli.
+
+GPL-3.0 mengikuti proyek induk. DM Sans dan Space Grotesk menyertakan lisensi OFL.

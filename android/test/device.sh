@@ -5,15 +5,19 @@ app=studio.rafli.sela.android.stage
 main="$app/studio.rafli.sela.android.MainActivity"
 adb install --no-incremental android/out/SELA-*.apk
 adb shell am start -W -n "$main"
-sleep 4
-for round in 1 2 3; do
-  adb shell uiautomator dump /sdcard/start.xml
-  adb pull /sdcard/start.xml checks/
+sleep 7
+adb exec-out screencap -p > checks/boot.png
+adb logcat -d -s chromium:E AndroidRuntime:E > checks/boot-log.txt
+for round in 1 2 3 4 5; do
+  adb shell uiautomator dump /sdcard/start.xml || true
+  if ! adb pull /sdcard/start.xml checks/; then sleep 3; continue; fi
   if grep -q 'Quickstep' checks/start.xml && grep -q 'android:id/aerr_wait' checks/start.xml; then
     adb shell input tap 310 1310
     sleep 4
-  else
+  elif grep -q android.webkit.WebView checks/start.xml; then
     break
+  else
+    sleep 2
   fi
 done
 adb exec-out screencap -p > checks/start.png
