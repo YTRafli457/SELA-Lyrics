@@ -23,7 +23,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms
           $setup = Get-ChildItem -Path bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
           if ((Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash -ne $env:EXE_SHA) { throw 'Unexpected installer digest' }
           # Extract this CI build on an ephemeral runner without installing it system-wide.
@@ -60,7 +60,17 @@ jobs:
               $el = $root.FindFirst($desc,$condition)
               if ($el -and $el.Current.IsEnabled) {
                 Write-Output "Invoking $name"
-                $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $patterns = $el.GetSupportedPatterns()
+                Write-Output ($patterns.ProgrammaticName -join ',')
+                if ($patterns -contains [System.Windows.Automation.InvokePattern]::Pattern) {
+                  $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                } elseif ($patterns -contains [System.Windows.Automation.ExpandCollapsePattern]::Pattern) {
+                  $el.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+                } else {
+                  $el.SetFocus()
+                  if (!$el.Current.HasKeyboardFocus) { throw 'App control did not receive focus' }
+                  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                }
                 Start-Sleep -Milliseconds 500
                 return
               }
