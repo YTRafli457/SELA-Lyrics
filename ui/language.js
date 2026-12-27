@@ -2,6 +2,8 @@
 window.SelaLanguage=(()=>{
  const en={
  'Mode rekam':'Recording mode','Bawaan':'Default',
+ 'Tampilan rekam':'Capture view','Lirik saja':'Lyrics only','Pemutar mini':'Mini player','UI SELA':'SELA UI',
+ 'Nonaktif':'Off','Posisi logo':'Logo position','Kiri atas':'Top left','Kanan atas':'Top right','Kiri bawah':'Bottom left','Kanan bawah':'Bottom right',
  'Rekam jendela SELA Capture dengan OBS. Tekan Esc di jendela itu untuk menutupnya.':'Record the SELA Capture window with OBS. Press Esc in that window to close it.',
  'Pemutar':'Player','Pilihan hanya berlaku sampai SELA ditutup.':'Settings last until you close SELA.','Putar musik di Spotify, YouTube Music, atau pemutar Windows lainnya.':'Play music on Spotify, YouTube Music or another Windows player.','Windows masih sibuk. Jika berlanjut, buka ulang SELA.':'Windows is busy. Reopen SELA if this continues.','Sesi Windows belum terbaca. SELA akan mencoba lagi.':'Could not read the Windows session. Retrying.','Volume lokal':'Local volume','Berikutnya':'Next','Sebelumnya':'Previous','Lirik layar penuh (F11)':'Fullscreen lyrics (F11)','LRCLIB · per baris':'LRCLIB · line timing',
 
@@ -36,6 +38,10 @@ window.SelaLanguage=(()=>{
  }
  function apply(){
   document.querySelectorAll('header,.sheet,#modal,#library,#preview,#visualPanel,#deck,.transport,#notice,.demoHint').forEach(tree)
+  for(const option of document.querySelectorAll('#recording option')){
+   const value=translate(option.textContent)
+   if(value!==option.textContent)option.textContent=value
+  }
   // "Style" also means "Gaya" in Studio. Keep the quick panel and toolbar consistent.
   for(const el of document.querySelectorAll('#lookMenu span,#lookBox .styleHeading strong')){
    el.textContent=Experience.t('Style','Tema')

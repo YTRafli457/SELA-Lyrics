@@ -35,6 +35,7 @@ window.Displays=(()=>{
   const list=arrange()
   assign(list.find(s=>s.id===-1))
   if(!targets.size)return
+  if(targets.has(captureId))CaptureView.send(channel)
   for(const v of list)if(v.preset){const saved=window.MixPresets?.entries.find(e=>e.id===v.preset);if(saved)v.localMix=MixPresets.valid(saved.value)}
   const state={list,mix:window.Director?.snapshot(),viz:window.Templates?.policy(),theme:FocusView.settings,mean:meanCover,title:$('song').textContent,kind:lyricKind,version:generation,settings:Experience.prefs,wordShift:Studio.config.wordShift}
   if(window.Templates&&Templates.revision!==vizRev){
@@ -60,6 +61,7 @@ window.Displays=(()=>{
  }
  if(!out&&invoke&&channel){
   recording.hidden=false
+  CaptureView.bind(send)
   // A native close (e.g. Alt+F4) may destroy the webview before it can send "bye".
   window.__TAURI__.event?.listen('recording-closed',recordingClosed)
   for(const button of ratios){
@@ -82,11 +84,13 @@ window.Displays=(()=>{
  }
  if(channel)channel.onmessage=({data})=>{
   if(!out){
+   if(data.type==='hello'&&data.id===captureId)CaptureView.reset()
    if((data.type==='hello'||data.type==='alive'&&!targets.has(data.id))&&Number.isInteger(data.id)){targets.add(data.id);vizRev=-1;dirty=true;send()}
    if(data.type==='bye'&&data.id===captureId){recordingClosed();return}
    if(data.type==='bye'){targets.delete(data.id);dirty=true;send();refreshPanel()}
    return
   }
+  if(data.type==='capture'&&id===captureId)CaptureView.receive(data)
   if(data.type==='identify'&&id===data.id){
    const flag=$('feedback')
    flag.textContent='SELA · '+String(id+1);flag.hidden=false
@@ -128,6 +132,7 @@ window.Displays=(()=>{
    window.Director?.follow(data.frame,data.clock)
    time=Math.max(0,data.time+(data.running?(Date.now()-data.at)/1000:0)+(assignment.delay||0))
    duration=data.duration;running=data.running;last=performance.now()
+   if(id===captureId)document.body.classList.toggle('capturePlaying',running)
    $('offset').value=String(data.offset);window.selaAd=!!data.ad
    document.body.classList.toggle('onBreak',!!data.ad&&Experience.prefs.pulse)
    $('breakView').hidden=!(data.ad&&Experience.prefs.pulse)
@@ -137,6 +142,7 @@ window.Displays=(()=>{
   document.body.classList.add('blankOutput')
   if(id===captureId){
    document.body.classList.add('recording')
+   CaptureView.init()
    window.addEventListener('contextmenu',e=>e.preventDefault())
    window.addEventListener('mousedown',e=>{
     if(e.button===0)invoke('drag_recording').catch(()=>{})

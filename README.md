@@ -40,6 +40,13 @@ Jika masih memakai 1.0.0, tutup SELA dan jalankan installer 1.0.1 tanpa menghapu
 
 Buka **⋯ → Mode rekam** dan pilih **1:1** (persegi) atau **9:16** (vertikal). Jendela **SELA Capture** menampilkan lirik dan visual tanpa panel pemutar. Seret jendela untuk memindahkannya. Kontrol musik dan tema tetap ada di jendela utama. Jika lirik dibagi ke beberapa monitor, jendela rekam tetap menampilkan baris utuh.
 
+Atur dua pilihan di **⋯ → Mode rekam** sebelum atau saat merekam. Perubahan langsung terlihat di SELA Capture.
+
+- **Tampilan rekam** menyediakan **Lirik saja**, **Pemutar mini** dengan sampul dan progres lagu, serta **UI SELA** dengan logo, ikon menu, dan panel pemutar. Gunakan jendela utama untuk mengontrol musik.
+- **Watermark** menyediakan **Nonaktif**, **Living Logo** dengan kedipan dan lambaian, serta **Signature** dengan garis spektrum dan tulisan *by Rafli Studio*. Pilih satu dari empat sudut pada Lirik saja atau dua sudut atas pada Pemutar mini. UI SELA memakai posisi logo asli di kiri atas. Aktifkan **Kurangi gerak** untuk menampilkan logo diam.
+
+Tampilan awal tetap **Lirik saja** tanpa watermark. SELA mengingat pilihan tampilan untuk rekaman berikutnya tanpa membuka jendela rekam saat aplikasi dimulai.
+
 Di OBS, pilih **Window Capture → SELA Capture**, lalu sesuaikan kanvas dengan rasio yang dipilih. Ukuran jendela mengikuti ruang layar, maksimal 1080 × 1080 atau 1080 × 1920 piksel. Mulai dan hentikan rekaman di OBS. SELA tidak menyimpan video atau audio.
 
 Tekan **Esc** di jendela rekam atau pilih **Bawaan** untuk menutupnya. Setiap kali SELA dibuka, mode rekam tetap nonaktif.

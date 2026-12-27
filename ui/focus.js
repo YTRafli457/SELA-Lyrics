@@ -91,7 +91,7 @@ window.FocusView=(()=>{
   const mode=stage.dataset.effect
   const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight
   const capture=body.classList.contains('recording')
-  const room=capture?.72:zen?.79:h<490?.45:w<=810?.46:.61
+  const room=capture?CaptureView.room(w,h):zen?.79:h<490?.45:w<=810?.46:.61
   let size=Math.min(h*(mode==='solo'?.37:mode==='echo'?.135:.159),w*(mode==='solo'?.23:mode==='paper'?.064:mode==='echo'?.119:.087))
   if(mode==='bratPaper')size=Math.min(w*.132,h*.145)
   if(mode==='bratMono')size=Math.min(w*.06,h*.072)

@@ -1,0 +1,174 @@
+#recording{border-block:1px solid var(--edge);margin:6px 0;padding:8px 0 5px}
+#recording [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#recording button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 3px;font-size:13px;font-weight:700}
+#recording button::before{content:"";width:15px;height:10px;border:1.5px solid;border-radius:3px;box-sizing:border-box}
+#recording [data-ratio="1:1"]::before{width:13px;height:13px}
+#recording [data-ratio="9:16"]::before{width:9px;height:16px}
+#recording button[aria-pressed=true]{background:var(--lilac);color:#1b1230}
+#recording button[aria-pressed=true]::after,#recordingError:empty,body.recording #feedback{display:none}
+#recording small{line-height:1.4}
+#recordingError{color:#ffb6c5}
+body.recording{user-select:none}
+body.recording #focusStage{grid-template-columns:minmax(0,1fr)}
+body.recording #verse{max-width:84vw}
+#recording label{justify-content:space-between;font-size:13px;padding:4px 6px}
+#recording label:first-of-type{margin-top:7px}
+#recording select{width:56%;font-size:13px;padding:6px 7px}
+#recording label:has(select:focus-visible){color:white}
+
+/* Leave the controller and physical projectors alone. All dimensions inside
+   the video scale with the short edge, including the Windows DPI adjustment. */
+body.recording{
+ --cap-ink:var(--ink);--cap-bg:var(--paper);--cap-edge:5.4vmin;--cap-y:5vmin;
+ --cap-line:color-mix(in srgb,var(--cap-ink) 20%,transparent);
+ --cap-glass:color-mix(in srgb,var(--cap-bg) 84%,transparent);
+}
+body.recording:has(#focusStage:is(.usingTemplate,.colorSurface)){--cap-ink:#fff;--cap-bg:#10101b}
+@media(max-aspect-ratio:3/4){body.recording{--cap-y:10vmin}}
+body.recording :is(header,footer){position:fixed;inset-inline:0;color:var(--cap-ink);pointer-events:none;box-sizing:border-box}
+body.recording:not(.blankOutput,.onBreak):is([data-capture-view=full],[data-watermark=living],[data-watermark=signature])>header{display:flex!important}
+body.recording.captureTrack:not(.blankOutput,.onBreak):is([data-capture-view=full],[data-capture-view=mini])>footer{display:grid!important}
+body.recording header{top:0;padding:var(--cap-y) var(--cap-edge) 6vmin;gap:0;justify-content:space-between}
+body.recording header b{
+ font:700 4.8vmin/1 var(--heading);letter-spacing:-.065em;gap:1.1vmin;
+ color:var(--cap-ink);margin:0;white-space:nowrap
+}
+body.recording #markSpot{height:1.06em;width:1.06em;flex:0 0 1.06em}
+body.recording header b #livingMark{height:100%;width:100%;color:inherit}
+body.recording .actions{gap:3.9vmin}
+body.recording .actions button{padding:0;color:inherit}
+body.recording .actions svg{width:3.8vmin;height:3.8vmin}
+body.recording :is(.actions span,#playerTools,#credit,.demoHint){display:none}
+body.recording[data-capture-view=full] header{background:linear-gradient(var(--cap-glass),transparent)}
+body.recording:not([data-capture-view=full]) header{padding:0;inset:var(--cap-y) auto auto var(--cap-edge)}
+body.recording:not([data-capture-view=full]) .actions{display:none}
+body.recording:not([data-capture-view=full]) header b{
+ font-size:4.1vmin;padding:1.55vmin 2.4vmin 1.6vmin;border-radius:5vmin;
+ box-shadow:inset 0 0 0 .14vmin var(--cap-line),0 .5vmin 2vmin #0001;
+ background:var(--cap-glass)
+}
+body.recording:not([data-capture-view=full])[data-corner$=r] header{left:auto;right:var(--cap-edge)}
+body.recording[data-capture-view=clean][data-corner^=b] header{top:auto;bottom:var(--cap-y)}
+
+/* The track row and scrubber are the app's real dock. Never include the
+   volume/device label or popovers, even while editing in the main window. */
+body.recording[data-capture-view=full] #focusStage{padding-bottom:9vmin}
+body.recording[data-capture-view=mini] #focusStage{padding-bottom:6vmin}
+body.recording footer{
+ bottom:0;grid-template-columns:auto minmax(0,1fr) auto auto auto;
+ padding:9vmin var(--cap-edge) var(--cap-y);gap:2.4vmin;align-items:center;
+ background:linear-gradient(transparent,color-mix(in srgb,var(--cap-bg) 74%,transparent) 49%,var(--cap-bg))
+}
+body.recording .transport{display:contents}
+body.recording #dock{grid-area:1/1/2/3}
+body.recording #dock #trackInfo{gap:2.3vmin}
+body.recording #dock #artwork{width:9.4vmin;height:9.4vmin;border-radius:1.65vmin;box-shadow:0 .5vmin 2vmin #0002}
+body.recording #dock #trackInfo>div{display:block}
+body.recording #dock #song{font:700 3.25vmin/1.18 var(--heading);letter-spacing:-.038em}
+body.recording #dock #artist{margin-top:.56vmin;font:400 2.55vmin/1.22 'DM Sans',sans-serif;opacity:.76}
+body.recording .transport :is(#previous,#next){grid-row:1;padding:.9vmin;justify-self:center}
+body.recording #previous{grid-column:3}
+body.recording #next{grid-column:5}
+body.recording .transport svg{width:4.5vmin;height:4.5vmin}
+body.recording #play{
+ grid-area:1/4;display:grid;width:7.6vmin;height:7.6vmin;
+ font-size:0;background:var(--cap-ink);color:var(--cap-bg)
+}
+body.recording #play:before{content:"";background:currentColor;width:2.8vmin;height:3.2vmin;clip-path:polygon(9% 0,100% 50%,9% 100%)}
+body.recording.capturePlaying #play:before{clip-path:polygon(5% 0,39% 0,39% 100%,60% 100%,60% 0,95% 0,95% 100%,5% 100%)}
+body.recording .transport :is(#now,#end){display:block;grid-row:2;font:500 2.35vmin/1.15 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;opacity:.85}
+body.recording #now{grid-column:1}
+body.recording #end{grid-column:5;justify-self:end}
+body.recording #seek{grid-area:2/2/3/5;width:100%;height:2.6vmin;min-width:0}
+body.recording #seek::-webkit-slider-runnable-track{height:.56vmin}
+body.recording #seek::-webkit-slider-thumb{width:1.7vmin;height:1.7vmin;margin-top:-.57vmin}
+
+body.recording[data-capture-view=mini] footer{
+ grid-template-columns:minmax(0,1fr) auto auto;gap:3.2vmin;overflow:hidden;
+ inset:auto 9vmin var(--cap-y);padding:2.5vmin 3.1vmin 2.8vmin 2.5vmin;
+ background:var(--cap-glass);border-radius:3.5vmin;border:.14vmin solid var(--cap-line);
+ box-shadow:0 1vmin 4vmin #0002
+}
+body.recording[data-capture-view=mini] #dock{grid-area:1/1}
+body.recording[data-capture-view=mini] #now{grid-area:1/2}
+body.recording[data-capture-view=mini] #play{grid-area:1/3}
+body.recording[data-capture-view=mini] .transport :is(#previous,#next,#end){display:none}
+body.recording[data-capture-view=mini] #seek{position:absolute;grid-area:auto;inset:auto 0 0;height:.56vmin}
+body.recording[data-capture-view=mini] #seek::-webkit-slider-thumb{opacity:0}
+
+/* Both signatures use the original vector paths. A narrow highlight travels
+   along the spectrum, then across the type, without moving the lyric layer. */
+.recording .captureByline,.recording .captureTrace{display:none}
+.recording[data-watermark=signature] .captureByline{
+ display:block;font:700 .5em/1.3 'DM Sans',sans-serif;letter-spacing:-.02em;
+ overflow:hidden;padding-left:.68em;border-left:.06em solid var(--cap-line);
+ margin-left:.24em;opacity:.84
+}
+.recording:is([data-watermark=living],[data-watermark=signature]){
+ --trace:color-mix(in srgb,var(--mark) 52%,#9574ff);
+}
+.recording .captureTrace{
+ fill:none;stroke:var(--trace);stroke-dasharray:24 100;opacity:0;
+ filter:drop-shadow(0 0 1.35px var(--trace))
+}
+@media(prefers-reduced-motion:no-preference){
+ .recording:not(.captureStill,.calm)[data-watermark=living]{
+  --cycle:9s
+ }
+ .recording:not(.captureStill,.calm)[data-watermark=signature]{
+  --cycle:7s
+ }
+ .recording:not(.captureStill,.calm):is([data-watermark=living],[data-watermark=signature]) .captureTrace{
+  display:block;animation:capTrace var(--cycle) cubic-bezier(.4,0,.3,1) infinite
+ }
+ .recording:not(.captureStill,.calm):is([data-watermark=living],[data-watermark=signature]) .wordmark{
+  background:linear-gradient(108deg,var(--cap-ink) 41%,var(--trace) 50%,var(--cap-ink) 59%) 100% 0/320% 100% no-repeat;
+  background-clip:text;-webkit-text-fill-color:transparent;animation:capShine var(--cycle) ease-in-out infinite
+ }
+ .recording:not(.captureStill,.calm)[data-watermark=living] .wordmark{
+  animation:capShine var(--cycle) ease-in-out infinite,capMakeRoom var(--cycle) ease-in-out infinite
+ }
+ .recording[data-watermark=living]:not(.captureStill,.calm) #spectrum{animation:capFold var(--cycle) ease-in-out infinite}
+ .recording[data-watermark=living]:not(.captureStill,.calm) #eyes{animation:capLook var(--cycle) ease-in-out infinite}
+ .recording[data-watermark=living]:not(.captureStill,.calm) #eyes rect:last-child{
+  transform-box:fill-box;transform-origin:center;animation:capWink var(--cycle) ease-in-out infinite
+ }
+ .recording[data-watermark=living]:not(.captureStill,.calm) #palm{animation:capWave var(--cycle) ease-in-out infinite}
+ .recording[data-watermark=signature]:not(.captureStill,.calm) #spectrum{
+  stroke-dasharray:100 100;animation:capWrite var(--cycle) cubic-bezier(.4,0,.22,1) infinite
+ }
+ .recording[data-watermark=signature]:not(.captureStill,.calm) .captureByline{
+  animation:capCredit var(--cycle) cubic-bezier(.2,.78,.25,1) infinite
+ }
+}
+@keyframes capTrace{
+ 0%{stroke-dashoffset:24;opacity:0}
+ 3%,10%{opacity:1}
+ 14%,100%{stroke-dashoffset:-100;opacity:0}
+}
+@keyframes capShine{0%,10%{background-position:100% 0}23%,100%{background-position:0 0}}
+@keyframes capWrite{
+ 0%,100%{stroke-dashoffset:100;opacity:.18}
+ 12%,92%{stroke-dashoffset:0;opacity:1}
+}
+@keyframes capCredit{
+ 0%,13%,98%,100%{max-width:0;opacity:0;padding-left:0;margin-left:0;transform:translateX(-.45em)}
+ 24%,87%{max-width:8em;opacity:.84;padding-left:.68em;margin-left:.24em;transform:none}
+}
+@keyframes capFold{
+ 0%,26%,57%,100%{transform:none;opacity:1}
+ 29%,53%{transform:scale(.7,.06);opacity:0}
+ 55.7%{transform:scale(.98,1.13);opacity:1}
+}
+@keyframes capLook{
+ 0%,28%,54%,100%{opacity:0;transform:scaleY(.08)}
+ 31%,51%{opacity:1;transform:none}
+ 34%,48%{opacity:1;transform:translateX(-4px)}
+}
+@keyframes capWink{0%,39%,44%,100%{transform:none}41%,42%{transform:scaleY(.09)}}
+@keyframes capMakeRoom{0%,32%,51%,100%{transform:none}35%,48%{transform:translateX(.38em)}}
+@keyframes capWave{
+ 0%,33%,50%,100%{opacity:0;transform:translate(-6px,3px) rotate(-18deg) scale(.15)}
+ 36%,42%,48%{opacity:1;transform:translate(-6px,1px) rotate(-15deg) scale(.94)}
+ 39%,45%{opacity:1;transform:translate(-6px,1px) rotate(14deg) scale(.94)}
+}

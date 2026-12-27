@@ -135,19 +135,6 @@ body.greeting #livingMark{transform:translate(var(--mx),var(--my)) scale(var(--m
 #feedback{position:fixed;bottom:20%;left:50%;translate:-50%;padding:12px 20px;border-radius:14px;background:#171620;color:white;z-index:40}
 body.output header,body.output footer,body.output #notice,body.output #welcome,.pure.zen #feedback{display:none!important}
 .output{cursor:none}
-#recording{border-block:1px solid var(--edge);margin:6px 0;padding:8px 0 5px}
-#recording [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#recording button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 3px;font-size:13px;font-weight:700}
-#recording button::before{content:"";width:15px;height:10px;border:1.5px solid;border-radius:3px;box-sizing:border-box}
-#recording [data-ratio="1:1"]::before{width:13px;height:13px}
-#recording [data-ratio="9:16"]::before{width:9px;height:16px}
-#recording button[aria-pressed=true]{background:var(--lilac);color:#1b1230}
-#recording button[aria-pressed=true]::after,#recordingError:empty,body.recording #feedback{display:none}
-#recording small{line-height:1.4}
-#recordingError{color:#ffb6c5}
-body.recording{user-select:none}
-body.recording #focusStage{grid-template-columns:minmax(0,1fr)}
-body.recording #verse{max-width:84vw}
 [hidden]{display:none!important}
 @media(max-height:430px){#greeting{top:43%}#prompt{margin:1vh auto}#tagline{margin:1vh auto}.ribbon,.halo{bottom:-79%}}
 /* Immersive surfaces. All copy remains live, user-selectable typography. */
