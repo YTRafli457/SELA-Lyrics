@@ -14,14 +14,14 @@ sed '/^if(typeof window/,$d' ../ui/focus.js > "$work/assets/palette.js"
 grep -q 'return {palette,average,lum}' "$work/assets/palette.js"
 cp ../LICENSE "$work/assets/LICENSE"
 case "${1:-full}" in
-  stage) manifest=stage/AndroidManifest.xml; sources=(stage/*.java); output=SELA-Lyrics-Player-0.6.1-Alpha ;;
-  full) manifest=AndroidManifest.xml; sources=(src/MediaAccess.java full/*.java); output=SELA-Lyrics-Android-0.6.1-Alpha ;;
+  stage) manifest=stage/AndroidManifest.xml; sources=(stage/*.java); output=SELA-Lyrics-Player-0.6.2-Alpha ;;
+  full) manifest=AndroidManifest.xml; sources=(src/MediaAccess.java full/*.java); output=SELA-Lyrics-Android-0.6.2-Alpha ;;
   *) echo 'Use stage or full' >&2; exit 2 ;;
 esac
 javac -encoding UTF-8 --release 8 -classpath "$platform:out/host/*" -d "$work/classes" player/*.java src/{MainActivity,SessionClock,Artwork}.java "${sources[@]}"
 "$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex" out/host/*.jar "$work"/classes/studio/rafli/sela/android/*.class
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
-"$tools/aapt2" link -I "$platform" -A "$work/assets" --manifest "$manifest" --version-code 8 --version-name 0.6.1-alpha "$work/res.zip" -o "$work/raw.apk"
+"$tools/aapt2" link -I "$platform" -A "$work/assets" --manifest "$manifest" --version-code 9 --version-name 0.6.2-alpha "$work/res.zip" -o "$work/raw.apk"
 apk="$PWD/out/$output.apk"
 (cd "$work/dex" && zip -q "$work/raw.apk" classes*.dex)
 "$tools/zipalign" -f 4 "$work/raw.apk" "$work/aligned.apk"

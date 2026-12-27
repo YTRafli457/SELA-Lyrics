@@ -26,6 +26,14 @@ public final class Playback extends Service {
     private AudioManager audio;
     private MediaSession session;
     private MediaPlayer player;
+    private AudioWindow window;
+    private final List<String> problems=new ArrayList<>();
+    private void discard(){
+        AudioWindow w=window;window=null;
+        if(w!=null)w.close();
+        MediaPlayer old=player;player=null;
+        if(old!=null)old.release();
+    }
     private final ExecutorService resolver=Executors.newFixedThreadPool(2);
     private Future<?> resolving;
     private static String lastError;
@@ -58,17 +66,18 @@ public final class Playback extends Service {
     private void fallback(String reason){
         if(current!=this)return;
         if(selected<0){failure();return;}
+        if(window!=null&&!window.problem.isEmpty())reason=window.problem;
+        problems.add(reason);
         if(ready&&lastMs>0)restoreMs=lastMs;
         boolean playAfter=running||resume;
         for(int i=0;i<choices.size();i++)if(!tried.contains(i)){
             attempt(i,playAfter);return;
         }
-        fail(reason+" setelah "+tried.size()+" pilihan audio. Ketuk lagu untuk mencoba lagi.");
+        fail("Audio gagal ("+tried.size()+"). "+String.join(" · ",new LinkedHashSet<>(problems)));
     }
     private void attempt(int index,boolean playAfter){
         main.removeCallbacks(timeout);main.removeCallbacks(watch);
-        MediaPlayer old=player;player=null;
-        if(old!=null)old.release();
+        discard();
         selected=index;tried.add(index);
         ready=running=buffering=finished=false;resume=playAfter;
         try{
@@ -77,14 +86,25 @@ public final class Playback extends Service {
             Uri uri=Uri.parse(request.getUrl());
             if(new PrivacyFilter(true).block(uri.getHost()))throw new IllegalArgumentException();
             publish();
-            main.postDelayed(timeout,10000);
-            player.setDataSource(this,uri,request.getHeaders());
-            player.prepareAsync();
+            main.postDelayed(timeout,16000);
+            AudioWindow source=new AudioWindow(request);
+            window=source;
+            resolver.execute(()->{
+                boolean ok;
+                try{ok=source.readAt(0,new byte[1],0,1)==1;}catch(Exception e){ok=false;}
+                final boolean opened=ok;
+                main.post(()->{
+                    if(current!=this||window!=source)return;
+                    if(!opened){fallback("Gagal membaca audio");return;}
+                    try{player.setDataSource(source);player.prepareAsync();}
+                    catch(Exception e){fallback("Dekoder gagal dibuka");}
+                });
+            });
         }catch(Exception e){fallback("Sumber audio gagal dibuka");}
     }
     private final Runnable timeout=()->{
         if(current!=this||ready)return;
-        if(!choices.isEmpty())fallback("Waktu memuat audio habis");
+        if(!choices.isEmpty())fallback("Timeout "+(window==null?"persiapan":window.phase));
         else if(song!=null&&song.has("extension"))fail("Ekstensi tidak merespons dalam 23 detik. Coba lagi.");
         else failure();
     };
@@ -171,11 +191,11 @@ public final class Playback extends Service {
     }
     private void releasePlayer(){
         main.removeCallbacks(watch);
-        choices=Collections.emptyList();tried.clear();selected=-1;lastMs=restoreMs=0;
+        choices=Collections.emptyList();tried.clear();problems.clear();selected=-1;lastMs=restoreMs=0;
         main.removeCallbacks(timeout);
         if(resolving!=null){resolving.cancel(true);resolving=null;}
         buffering=running=ready=resume=finished=false;
-        if(player!=null){player.release();player=null;}
+        discard();
     }
     private String reason(int code){
         switch(code){
@@ -330,7 +350,7 @@ public final class Playback extends Service {
             case "quality":
                 if(value>=0&&value<choices.size()&&value!=selected){
                     if(ready)restoreMs=position();
-                    tried.clear();attempt(value,running||resume);
+                    tried.clear();problems.clear();attempt(value,running||resume);
                 }
                 break;
             case "play": play();break;

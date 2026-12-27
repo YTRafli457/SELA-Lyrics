@@ -1,8 +1,10 @@
-# SELA Lyrics · Android 0.6.1 Alpha
+# SELA Lyrics · Android 0.6.2 Alpha
 
 Versi uji Android 10 ke atas dengan Android System WebView terkini. Putar lagu di perangkat dengan lirik dan poster atau ikuti pemutar eksternal yang kompatibel. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
 
-## Kualitas audio 0.6.1
+## Kualitas audio 0.6.2
+
+Sumber ekstensi dibaca melalui jendela memori 128 KiB. Batas persiapan 16 detik per sumber. Bila semua gagal, pesan merangkum jenis kegagalan tanpa alamat atau kredensial.
 
 Di pemutar besar, ketuk nama format di atas sampul atau buka **••• → Kualitas audio**. Pilih sumber yang tersedia untuk lagu ini. SELA memprioritaskan WebM sekitar 70 kbps, kemudian M4A sekitar 128 kbps jika tersedia. Saat persiapan gagal atau posisi pemutaran tidak bergerak selama sekitar 10 detik, SELA mencoba sumber lain. Perubahan kualitas bersifat per lagu. Jika ekstensi tidak mengirim sumber yang sesuai, menu tidak tersedia.
 
@@ -10,8 +12,8 @@ Uji emulator memakai enam detik audio senyap stereo 48 kHz yang dihasilkan denga
 
 ## Memulai
 
-- **SELA Player · 0.6.1** cocok untuk mencoba koleksi lokal tanpa akses notifikasi. Paket `studio.rafli.sela.android.quality061.player` bisa dipasang berdampingan dengan edisi lama. Siaran opsional Spotify hanya bekerja jika tersedia di perangkat.
-- **SELA Lyrics · 0.6.1** (edisi lengkap) juga dapat mengikuti sesi media Android dengan persetujuan pengguna. Akses sesi eksternal tidak diperlukan untuk memutar file lokal.
+- **SELA Player · 0.6.2** cocok untuk mencoba koleksi lokal tanpa akses notifikasi. Paket `studio.rafli.sela.android.quality062.player` bisa dipasang berdampingan dengan edisi lama. Siaran opsional Spotify hanya bekerja jika tersedia di perangkat.
+- **SELA Lyrics · 0.6.2** (edisi lengkap) juga dapat mengikuti sesi media Android dengan persetujuan pengguna. Akses sesi eksternal tidak diperlukan untuk memutar file lokal.
 - Buka **Tambah lagu** atau **+** untuk memilih beberapa file audio atau satu folder melalui pemilih sistem. Pilih folder untuk memasangkan, misalnya, `Malam.mp3` dengan `Malam.lrc` di lokasi yang sama. Lirik lokal yang terbaca diutamakan. Pilih **Lirik → Buka .lrc** jika ingin memasangkan file lain selama pemutaran.
 - Ketuk judul untuk mulai. Geser waktu, acak antrean, ulangi semua atau satu lagu, atau buka **•••** untuk antrean, playlist dan timer tidur. Tekan logo atau tombol Kembali untuk membuka koleksi sambil mendengarkan lewat pemutar mini.
 - **Cari** mencocokkan judul, artis, dan album lokal. **Koleksi** memuat lagu, favorit, riwayat dan playlist. Gunakan **•••** di samping lagu untuk mengaturnya. Hapus dari koleksi tidak menghapus berkas asli.
@@ -50,9 +52,9 @@ Versi ini belum memuat login layanan, pemutaran streaming Spotify, dukungan DRM,
 
 ## Menghubungkan pemutar
 
-APK SELA-Lyrics-Android-0.6.1-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
+APK SELA-Lyrics-Android-0.6.2-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
 
-Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4, 0.5 dan 0.6. Edisi lengkap memakai paket `studio.rafli.sela.android.quality061`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
+Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4, 0.5 dan 0.6. Edisi lengkap memakai paket `studio.rafli.sela.android.quality062`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
 
 Font Default mengikuti Windows untuk Brat Paper, Mono dan Stack menggunakan Arial 400 atau sans-serif bawaan jika Arial tidak tersedia. Pilihan font manual diutamakan.
 

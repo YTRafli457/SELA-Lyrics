@@ -13,7 +13,7 @@ javac --release 8 -classpath "$platform" -d "$work" android/test/FakePlayer.java
 keytool -genkeypair -alias test -keystore "$work/fixture.p12" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 7 -dname "CN=Fixture"
 "$tools/apksigner" sign --ks "$work/fixture.p12" --ks-pass pass:android "$work/player.apk"
 adb install --no-incremental "$work/player.apk"
-app=studio.rafli.sela.android.quality061
+app=studio.rafli.sela.android.quality062
 adb shell cmd notification allow_listener "$app/studio.rafli.sela.android.MediaAccess"
 adb shell am start -W -n studio.rafli.fixture/.FakePlayer
 sleep 2
