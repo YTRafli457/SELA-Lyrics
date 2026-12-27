@@ -13,7 +13,9 @@ import org.json.JSONObject;
 // for extensions, extract archive paths, or contact URLs found inside a package.
 final class ExtensionInfo {
     private static final String LRCLIB="80d32f56a7ccc6ac82d9b51b0272a53d81688096cf428a11b4816776f20655c1";
-    private static final String PACKAGE="dev.brahmkshatriya.echo.extension.lrclib_lyrics";
+    private static final String SPOTIFY="f1f8aed7fdf5c022c72d317420164659f82dd2f59c53f9fb468e122fbc81f6bf";
+    private static final String YTM="a12efb320cbf09d33348699b14748a66ca614f360a3d6c2ea69de87c831ccdda";
+    private static final String BASE="dev.brahmkshatriya.echo.extension.";
     private static String clean(String value){
         if(value==null)return "";
         return value.substring(0,Math.min(110,value.length())).replaceAll("[\\p{Cntrl}\\p{Cf}]","").trim();
@@ -59,12 +61,19 @@ final class ExtensionInfo {
             if(p.reqFeatures!=null)for(FeatureInfo f:p.reqFeatures){
                 if(f.name!=null&&f.name.startsWith(prefix))kind=clean(f.name.substring(prefix.length()));
             }
-            boolean lrclib=LRCLIB.equals(digest.toString())&&PACKAGE.equals(p.packageName);
-            if(!lrclib&&(id.isEmpty()||kind.isEmpty()))throw new IOException();
-            return new JSONObject().put("name",lrclib?"LRCLIB":name.isEmpty()?id:name)
-                .put("kind",lrclib?"lyrics":kind).put("version",version.isEmpty()?clean(p.versionName):version)
-                .put("id",lrclib?"lrclib_lyrics":id).put("author",field(meta,"author"))
-                .put("supported",lrclib).put("hash",digest.toString());
+            String hash=digest.toString(),adapter="";
+            if(LRCLIB.equals(hash)&&(BASE+"lrclib_lyrics").equals(p.packageName)){
+                adapter="lyrics";name="LRCLIB";kind="lyrics";id="lrclib_lyrics";
+            }else if(SPOTIFY.equals(hash)&&(BASE+"spotify").equals(p.packageName)){
+                adapter="spotify";name="Spotify";kind="music";id="spotify";
+            }else if(YTM.equals(hash)&&(BASE+"Youtube_music").equals(p.packageName)){
+                adapter="ytmusic";name="YouTube Music";kind="music";id="Youtube_music";
+            }
+            if(id.isEmpty()||kind.isEmpty())throw new IOException();
+            return new JSONObject().put("name",name.isEmpty()?id:name)
+                .put("kind",kind).put("version",version.isEmpty()?clean(p.versionName):version)
+                .put("id",id).put("author",field(meta,"author")).put("adapter",adapter)
+                .put("supported",!adapter.isEmpty()).put("hash",hash);
         }finally{apk.delete();}
     }
 }

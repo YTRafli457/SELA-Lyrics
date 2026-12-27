@@ -24,9 +24,49 @@ final class SessionSource {
         try{activity.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}
         catch(ActivityNotFoundException e){activity.startActivity(new Intent(Settings.ACTION_SETTINGS));}
     }
+    private MediaController selected;
+    private int revision;
+    private String preferred="";
+    private String currentItem="";
+    void prefer(String pkg){preferred=pkg;}
+    // Reject stale controls when an external player/track changed after the last WebView update.
+    boolean command(int generation,String cmd,int value){
+        if(generation!=revision||selected==null||cmd==null)return false;
+        try{
+            if(!activity.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(access))return false;
+            PlaybackState state=selected.getPlaybackState();
+            if(state==null)return false;
+            MediaMetadata m=selected.getMetadata();
+            if(m==null||!currentItem.equals(item(m)))return false;
+            long a=state.getActions();
+            MediaController.TransportControls t=selected.getTransportControls();
+            switch(cmd){
+                case "play":
+                    if((a&(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PLAY_PAUSE))==0)return false;
+                    t.play();return true;
+                case "pause":
+                    if((a&(PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE))==0)return false;
+                    t.pause();return true;
+                case "next":
+                    if((a&PlaybackState.ACTION_SKIP_TO_NEXT)==0)return false;
+                    t.skipToNext();return true;
+                case "prev":
+                    if((a&PlaybackState.ACTION_SKIP_TO_PREVIOUS)==0)return false;
+                    t.skipToPrevious();return true;
+                case "seek":
+                    if((a&PlaybackState.ACTION_SEEK_TO)==0||value<0||value>m.getLong(MediaMetadata.METADATA_KEY_DURATION))return false;
+                    t.seekTo(value);return true;
+            }
+        }catch(RuntimeException ignored){}
+        return false;
+    }
+    private String item(MediaMetadata m){
+        return text(m,MediaMetadata.METADATA_KEY_MEDIA_ID)+"|"+text(m,MediaMetadata.METADATA_KEY_TITLE)
+            +"|"+text(m,MediaMetadata.METADATA_KEY_DISPLAY_TITLE)+"|"+text(m,MediaMetadata.METADATA_KEY_ARTIST);
+    }
     private android.graphics.Bitmap art;
     android.graphics.Bitmap cover(){return art;}
-    void close(){art=null;}
+    void close(){art=null;selected=null;}
     private String text(MediaMetadata meta,String key) {
         CharSequence raw=meta.getText(key);
         if(raw==null)return "";
@@ -34,6 +74,9 @@ final class SessionSource {
     }
     JSONObject readSession() throws Exception {
         art=null;
+        MediaController previous=selected;
+        selected=null;
+        String oldItem=currentItem;
         JSONObject data=new JSONObject();
         if(!activity.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(access))
             return data.put("access",false);
@@ -48,9 +91,16 @@ final class SessionSource {
             if(!playing&&p.getState()!=PlaybackState.STATE_PAUSED&&p.getState()!=PlaybackState.STATE_BUFFERING)continue;
             String title=text(m,MediaMetadata.METADATA_KEY_TITLE);
             if(title.isEmpty())title=text(m,MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-            int score=SessionClock.priority(c.getPackageName(),playing);
+            int score=2*SessionClock.priority(c.getPackageName(),playing)+(c.getPackageName().equals(preferred)?3:0);
             if(title.isEmpty()||score<=best)continue;
             best=score;
+            selected=c;currentItem=item(m);
+            long a=p.getActions();
+            data.put("remote",new JSONObject()
+                .put("toggle",(a&(PlaybackState.ACTION_PLAY_PAUSE|(playing?PlaybackState.ACTION_PAUSE:PlaybackState.ACTION_PLAY)))!=0)
+                .put("seek",(a&PlaybackState.ACTION_SEEK_TO)!=0)
+                .put("next",(a&PlaybackState.ACTION_SKIP_TO_NEXT)!=0)
+                .put("prev",(a&PlaybackState.ACTION_SKIP_TO_PREVIOUS)!=0));
             String artist=text(m,MediaMetadata.METADATA_KEY_ARTIST);
             if(artist.isEmpty())artist=text(m,MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
             if(artist.isEmpty())artist=text(m,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
@@ -66,6 +116,10 @@ final class SessionSource {
                 .put("duration",Math.max(0,duration)).put("speed",speed)
                 .put("position",SessionClock.position(p.getPosition(),p.getLastPositionUpdateTime(),
                     SystemClock.elapsedRealtime(),speed,duration));
+        }
+        if(selected!=null){
+            if(previous==null||!previous.getSessionToken().equals(selected.getSessionToken())||!oldItem.equals(currentItem))revision++;
+            data.put("generation",revision);
         }
         return data;
     }

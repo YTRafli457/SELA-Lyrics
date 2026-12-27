@@ -24,10 +24,11 @@ public final class Playback extends Service {
     private AudioManager audio;
     private MediaSession session;
     private MediaPlayer player;
-    private boolean ready,running,resume,focused,shuffled,foreground,finished;
+    private boolean buffering,ready,running,resume,focused,shuffled,foreground,finished;
     private int index,repeat;
     private long deadline;
     private JSONObject song;
+    private final Runnable timeout=()->{if(current==this&&!ready)failure();};
     private final Runnable sleep=()->{deadline=0;pause(false);};
     private final BroadcastReceiver noisy=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent i){
@@ -97,14 +98,15 @@ public final class Playback extends Service {
     JSONObject snapshot() throws JSONException {
         JSONObject out=new JSONObject();
         if(song==null)return out;
-        for(String k:new String[]{"title","artist","album","duration","hasCover","paired"})out.put(k,song.opt(k));
-        return out.put("localId",id()).put("app","local").put("position",position())
-            .put("speed",1).put("playing",running).put("loading",!ready)
+        for(String k:new String[]{"title","artist","album","duration","hasCover","paired","stream"})out.put(k,song.opt(k));
+        return out.put("localId",id()).put("app",song.optBoolean("stream")?"stream":"local").put("position",position())
+            .put("speed",1).put("playing",running&&!buffering).put("loading",!ready).put("buffering",buffering).put("started",running)
             .put("repeat",repeat).put("shuffle",shuffled)
             .put("sleep",Math.max(0,deadline-SystemClock.elapsedRealtime()));
     }
     private void releasePlayer(){
-        running=ready=resume=finished=false;
+        main.removeCallbacks(timeout);
+        buffering=running=ready=resume=finished=false;
         if(player!=null){player.release();player=null;}
     }
     private void load(int slot){
@@ -112,26 +114,47 @@ public final class Playback extends Service {
         index=slot;
         song=Catalog.get(this).find(order.get(slot));
         if(song==null){failure();return;}
+        metadata();publish();
+        try{
+            player=new MediaPlayer();
+            player.setAudioAttributes(attributes);
+            player.setOnErrorListener((p,what,extra)->{if(p==player)failure();return true;});
+            player.setOnPreparedListener(p->{
+                if(p!=player)return;
+                main.removeCallbacks(timeout);ready=true;buffering=false;
+                if(song.optBoolean("stream")){
+                    Catalog.get(this).duration(id(),p.getDuration());metadata();
+                }
+                if(resume)play();else publish();
+            });
+            player.setOnInfoListener((p,what,extra)->{
+                if(p!=player||!ready)return false;
+                if(what==MediaPlayer.MEDIA_INFO_BUFFERING_START)buffering=true;
+                else if(what==MediaPlayer.MEDIA_INFO_BUFFERING_END)buffering=false;
+                else return false;
+                publish();return true;
+            });
+            player.setOnCompletionListener(p->{if(p==player)step(1,true);});
+            String raw=song.getString("uri");
+            if(song.optBoolean("stream")){
+                player.setDataSource(Streaming.audio(raw).toString());
+            }else{
+                Uri uri=Uri.parse(raw);
+                if(!"content".equals(uri.getScheme()))throw new IllegalArgumentException();
+                player.setDataSource(this,uri);
+            }
+            resume=true;player.prepareAsync();main.postDelayed(timeout,30000);
+        }catch(Exception e){failure();}
+    }
+    private void metadata(){
         session.setMetadata(new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE,song.optString("title"))
             .putString(MediaMetadata.METADATA_KEY_ARTIST,song.optString("artist"))
             .putString(MediaMetadata.METADATA_KEY_ALBUM,song.optString("album"))
             .putLong(MediaMetadata.METADATA_KEY_DURATION,song.optLong("duration")).build());
-        publish();
-        try{
-            player=new MediaPlayer();
-            player.setAudioAttributes(attributes);
-            player.setOnErrorListener((p,what,extra)->{if(p==player)failure();return true;});
-            player.setOnPreparedListener(p->{if(p==player){ready=true;if(resume)play();else publish();}});
-            player.setOnCompletionListener(p->{if(p==player)step(1,true);});
-            Uri uri=Uri.parse(song.getString("uri"));
-            if(!"content".equals(uri.getScheme()))throw new IllegalArgumentException();
-            player.setDataSource(this,uri);
-            resume=true;player.prepareAsync();
-        }catch(Exception e){failure();}
     }
     private void failure(){
-        Toast.makeText(this,"Lagu tidak dapat dibuka. Periksa file atau pilih folder lagi.",Toast.LENGTH_LONG).show();
+        Toast.makeText(this,song!=null&&song.optBoolean("stream")?"Stream gagal. Cek koneksi dan tautan audio langsung.":"Lagu tidak dapat dibuka. Periksa file atau pilih folder lagi.",Toast.LENGTH_LONG).show();
         close();
     }
     private void play(){
@@ -218,7 +241,7 @@ public final class Playback extends Service {
     }
     private void publish(){
         if(current!=this||song==null)return;
-        int state=!ready?PlaybackState.STATE_BUFFERING:running?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED;
+        int state=!ready||buffering&&running?PlaybackState.STATE_BUFFERING:running?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED;
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY|
             PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_SEEK_TO|
             PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_STOP)

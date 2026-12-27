@@ -1,19 +1,19 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.android.stream">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <application android:label="SELA Lyrics" android:icon="@drawable/sela"
+    <application android:label="SELA Lyrics · Stream" android:icon="@drawable/sela"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name="studio.rafli.sela.android.MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <service android:name=".MediaAccess" android:exported="false"
+        <service android:name="studio.rafli.sela.android.MediaAccess" android:exported="false"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
             <meta-data android:name="android.service.notification.default_filter_types" android:value="0"/>

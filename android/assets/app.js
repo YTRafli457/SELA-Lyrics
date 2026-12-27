@@ -7,7 +7,7 @@ const stageBuild=Sela.broadcastOnly()
 const hasAccess=()=>!!last?.access
 const network=()=>$('online').checked
 const isAd=()=>!track?.localId&&track?.artist?.trim().toLowerCase()==='spotify'
-const names={local:'SELA Lyrics','com.spotify.music':'Spotify','com.google.android.apps.youtube.music':'YouTube Music'}
+const names={stream:'SELA Stream',local:'SELA Lyrics','com.spotify.music':'Spotify','com.google.android.apps.youtube.music':'YouTube Music'}
 let last=null,track=null,key='',lines=[],origin='',message='',demo=false,stamp=0,revision=0
 let offset=0,shown='',timer,importing=null,manual=false,immersive=false,opened=false,tab='display'
 const example={app:'demo',title:'Demo tanpa suara',artist:'Rafli Studio',duration:24000,position:0,playing:true,speed:1}
@@ -83,6 +83,7 @@ function lookup(remoteOnly=false){
   Sela.paired(id,track.localId);return
  }
  if(isAd())return content([],'','Jeda dari pemutar')
+ if(track.stream&&track.loading)return content([],'','Menyiapkan audio…')
  if(!network())return content([],'','Buka file .lrc atau aktifkan LRCLIB di Pengaturan → Lirik.')
  if(!track.artist)return content([],'','Nama artis tidak tersedia. Buka file .lrc.')
  content([],'','Mencari lirik…')
@@ -159,6 +160,7 @@ function apply(data){
   text('fileHint',external()?'':'Buka .lrc untuk menjalankan timer lirik.')
  }
  const wasPlaying=track?.playing
+ const prepared=track?.loading&&data?.stream&&!data.loading
  track=next?data:null
  stamp=performance.now()
  poster.sync(track,changed)
@@ -186,6 +188,7 @@ function apply(data){
   else if(!manual)lookup()
   if(opened)text('fileHint',external()?'File .lrc mengikuti lagu ini sampai lagu berganti.':'Mulai timer bersamaan dengan musikmu.')
  }
+ if(!changed&&prepared&&origin!=='local')lookup()
  if(manual)updateTimer()
  if(wasPlaying!==track.playing)controls()
  paint()
@@ -239,15 +242,15 @@ function paint(){
     track.position=duration;track.playing=false;updateTimer()
    }
   }
-  hide('progress',!!track?.localId||manual||!known||!duration)
+  hide('progress',!!track?.localId||track.remote?.seek||manual||!known||!duration)
   if(!manual&&duration>0&&known)$('progress').value=pos*100/duration
-  if(track.localId)window.Music?.progress(pos)
-  if(!track.localId||!window.Music?.seeking())text('clock',known?clock(pos)+(duration?' / '+clock(duration):''):'—')
-  text('source',origin==='local'?'File .lrc':origin||'SELA Lyrics')
+  if(track.localId||track.remote?.seek)window.Music?.progress(pos)
+  if(!window.Music?.seeking())text('clock',known?clock(pos)+(duration?' / '+clock(duration):''):'—')
+  text('source',track.loading?'Menghubungkan…':track.buffering?'Memuat audio…':origin==='local'?'File .lrc':origin||'SELA Lyrics')
  }
  const t=SelaTiming.adjust(pos/1000,offset/10)
  const i=SelaTiming.locate(list,t)
- const status=preview?'':!known?'Pemutar tidak membagikan posisi lagu.':message
+ const status=preview?'':track.stream&&track.loading?'Menyiapkan audio…':!known?'Pemutar tidak membagikan posisi lagu.':message
  const id=String(preview)+'|'+i+'|'+status
  if(shown!==id){
   shown=id

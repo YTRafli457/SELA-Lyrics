@@ -27,6 +27,8 @@ final class SessionSource extends BroadcastReceiver {
     }
     boolean broadcastOnly(){return true;}
     void settings(){}
+    void prefer(String pkg){}
+    boolean command(int generation,String cmd,int value){return false;}
     android.graphics.Bitmap cover(){return null;}
     void close(){if(registered)activity.unregisterReceiver(this);}
 

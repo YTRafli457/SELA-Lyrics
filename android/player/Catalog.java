@@ -46,12 +46,28 @@ final class Catalog {
         }catch(RuntimeException ignored){}
         return uri.toString();
     }
+    synchronized String addStream(String raw,String name,String artist) throws JSONException {
+        String url=Streaming.audio(raw).toString(),title=clean(name);
+        if(title.isEmpty())throw new IllegalArgumentException();
+        if(seen.containsKey(url))return seen.get(url);
+        if(items.size()>=LIMIT)throw new IllegalStateException();
+        String id=UUID.randomUUID().toString();
+        JSONObject item=new JSONObject().put("id",id).put("title",title).put("artist",clean(artist))
+            .put("album","").put("duration",0).put("hasCover",false).put("paired",false)
+            .put("uri",url).put("stream",true);
+        items.put(id,item);seen.put(url,id);save();return id;
+    }
+    synchronized void duration(String id,int ms){
+        JSONObject item=items.get(id);
+        if(ms<1||item==null||!item.optBoolean("stream")||item.optInt("duration")==ms)return;
+        try{item.put("duration",ms);save();}catch(JSONException ignored){}
+    }
     synchronized JSONObject find(String id){return items.get(id);}
     synchronized JSONArray all() throws JSONException {
         JSONArray list=new JSONArray();
         for(JSONObject song:items.values()){
             JSONObject publicData=new JSONObject();
-            for(String name:new String[]{"id","title","artist","album","duration","hasCover","paired"})
+            for(String name:new String[]{"id","title","artist","album","duration","hasCover","paired","stream"})
                 publicData.put(name,song.opt(name));
             list.put(publicData);
         }
@@ -69,7 +85,7 @@ final class Catalog {
         JSONObject song=items.remove(id);
         if(song==null)return false;
         seen.remove(identity(Uri.parse(song.optString("uri"))));
-        releaseIfUnused(song.optString("grant"));
+        if(!song.optBoolean("stream"))releaseIfUnused(song.optString("grant"));
         cover(app,id).delete();
         save();return true;
     }

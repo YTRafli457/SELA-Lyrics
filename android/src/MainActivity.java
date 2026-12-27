@@ -127,7 +127,7 @@ public final class MainActivity extends Activity {
                 .appendQueryParameter("track_name",title).appendQueryParameter("artist_name",artist).build();
             conn=(HttpURLConnection)new URL(u.toString()).openConnection();
             conn.setConnectTimeout(6000);conn.setReadTimeout(8000);conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.3 (https://github.com/YTRafli457/SELA-Lyrics)");
+            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.4 (https://github.com/YTRafli457/SELA-Lyrics)");
             if(conn.getResponseCode()!=200)throw new IOException();
             result(id,"remote",read(conn.getInputStream(),2097152));
         }catch(Exception e){result(id,"network","");}
@@ -157,7 +157,7 @@ public final class MainActivity extends Activity {
         if(!live)return;
         boolean folder="folder".equals(kind),extension="extension".equals(kind);
         Intent intent=new Intent(folder?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
-        intent.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY,!"cloud".equals(kind)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         if(!extension)intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         if(!folder)intent.addCategory(Intent.CATEGORY_OPENABLE).setType(extension?"*/*":"audio/*")
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,!extension);
@@ -198,6 +198,33 @@ public final class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public void library(){main.post(()->{if(live)collection("");});}
         @JavascriptInterface public void choose(String kind){main.post(()->chooseFile(kind));}
+        @JavascriptInterface public void streamFile(String url,String title,String artist){main.post(()->{
+            if(!live)return;
+            try{
+                String id=Catalog.get(MainActivity.this).addStream(url,title,artist);
+                send("streamSaved",new JSONObject().put("id",id));
+                collection("");
+                Playback.begin(MainActivity.this,id,new org.json.JSONArray().put(id).toString());
+            }catch(IllegalStateException full){notifyUI("musicEvent","Koleksi sudah penuh.",null);}
+            catch(Exception e){notifyUI("musicEvent","Isi judul dan tautan HTTPS langsung ke file audio tanpa parameter.",null);}
+        });}
+        @JavascriptInterface public void streaming(String key,String mode,String term){main.post(()->{
+            if(!live)return;
+            try{
+                JSONObject result=Streaming.open(MainActivity.this,key,mode,term);
+                if(Playback.current!=null)Playback.current.command("stop",0);
+                source.prefer(result.getString("pkg"));
+                send("streamRoute",result);
+            }catch(IllegalArgumentException bad){
+                notifyUI("musicEvent","Judul atau tautan tidak cocok dengan layanan ini.",null);
+            }catch(Exception missing){notifyUI("musicEvent","Tidak ada aplikasi yang dapat membuka permintaan ini.",null);}
+        });}
+        @JavascriptInterface public void remote(int generation,String cmd,int value){main.post(()->{
+            if(!live||Playback.current!=null)return;
+            if(!source.command(generation,cmd,value))
+                notifyUI("musicEvent","Kontrol belum tersedia atau lagu sudah berubah.",null);
+            main.postDelayed(MainActivity.this::refresh,160);
+        });}
         @JavascriptInterface public void begin(String id,String ids){main.post(()->{
             if(live)Playback.begin(MainActivity.this,id,ids);
         });}

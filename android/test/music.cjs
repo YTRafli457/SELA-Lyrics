@@ -8,6 +8,9 @@ module.exports=async(browser,url)=>{
   window.calls=[]
   window.Sela={broadcastOnly:()=>true,library(){},open(){},photo(){},fullscreen(){},cover(){},
    choose:kind=>calls.push(kind),control:(cmd,v)=>calls.push(cmd+':'+v),queue:()=>musicQueue({ids:['b','a']}),
+   remote:(id,cmd,n)=>calls.push([id,cmd,n]),
+   streaming:(key,mode,term)=>calls.push([key,mode,term]),
+   streamFile:(url,title,artist)=>calls.push([url,title,artist]),
    paired:id=>response({id,type:'paired',text:'[00:00]Warna ungu\n[00:12]Warna lain'}),
    begin:(id,list)=>{
     calls.push(JSON.parse(list))
@@ -84,6 +87,45 @@ module.exports=async(browser,url)=>{
  await snap('extension')
  await button('Lepas ekstensi')
  assert(!await p.isChecked('#online'))
+ await p.locator('.service.spotify .enableService').click()
+ await p.evaluate(()=>musicEvent({detail:{name:'YouTube Music',version:'vba0fa73',author:'demo',kind:'music',adapter:'ytmusic',supported:true}}))
+ await button('Impor dan aktifkan YouTube Music')
+ await p.waitForTimeout(300)
+ await snap('stream-services')
+ await button('Tautan audio')
+ await p.fill('#audioUrl','http://example.org/movie')
+ await button('Simpan dan putar')
+ assert.notEqual((await p.evaluate(()=>calls.at(-1)))?.[0],'http://example.org/movie')
+ await p.fill('#audioUrl','https://media.example.org/milik-saya.mp3')
+ await p.fill('#audioTitle','Milik saya')
+ await p.fill('#audioArtist','Artis')
+ await button('Simpan dan putar')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['https://media.example.org/milik-saya.mp3','Milik saya','Artis'])
+ await snap('direct')
+ await click('#popCard .action')
+ await button('Cloud')
+ assert.equal(await p.evaluate(()=>calls.at(-1)),'cloud')
+ await tab('search')
+ await button('Spotify')
+ await p.fill('#query','Sore & Pagi')
+ await button('Coba putar')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['spotify','play','Sore & Pagi'])
+ await snap('stream-search')
+ await button('YouTube Music')
+ await p.fill('#query','https://music.youtube.com/watch?v=abcdefghijk')
+ await button('Buka tautan')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['ytmusic','link','https://music.youtube.com/watch?v=abcdefghijk'])
+ await p.evaluate(()=>{
+  window.streamRoute({pkg:'com.google.android.apps.youtube.music',route:'link'})
+  window.session({app:'com.google.android.apps.youtube.music',title:'Tes sesi',artist:'Studio',duration:90000,playing:true,position:2500,speed:1,generation:81,remote:{toggle:true,seek:true,next:true}})
+ })
+ assert(!await p.isVisible('#hub'))
+ assert(await p.isVisible('#remoteKeys'))
+ assert(!await p.isVisible('#transport'))
+ assert(!await p.isVisible('#remoteKeys [aria-label=Sebelumnya]'))
+ await click('#remoteKeys [aria-label=Jeda]')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),[81,'pause',0])
+ await click('#goHome')
  await tab('home');await click('#tools [aria-label=Pengaturan]')
  assert(await p.isVisible('#sheet'))
  await click('#close')

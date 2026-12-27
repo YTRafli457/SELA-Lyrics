@@ -1,9 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.android.player">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.android.stream.player">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <application android:label="SELA Lyrics Player" android:icon="@drawable/sela"
+    <application android:label="SELA Lyrics · Stream Player" android:icon="@drawable/sela"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name="studio.rafli.sela.android.MainActivity" android:exported="true"

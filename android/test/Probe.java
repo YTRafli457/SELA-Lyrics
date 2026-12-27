@@ -18,7 +18,8 @@ public final class Probe extends Instrumentation {
     private Activity screen;
     private JSONObject state;
     private final StringBuilder notes=new StringBuilder();
-    @Override public void onCreate(Bundle bundle){super.onCreate(bundle);start();}
+    private String revision;
+    @Override public void onCreate(Bundle bundle){super.onCreate(bundle);revision=bundle.getString("revision");start();}
     private void check(boolean ok,String msg){
         if(!ok)throw new AssertionError(msg+" "+state);
         notes.append(msg).append(" OK\n");
@@ -80,6 +81,17 @@ public final class Probe extends Instrumentation {
             String id=all.getJSONObject(0).getString("id"),other=all.getJSONObject(1).getString("id");
             screen=startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Thread.sleep(6500);
+            check("true".equals(js("track?.app==='studio.rafli.fixture' && !$('remoteKeys').hidden")),"External session actions");
+            snap("remote");
+            for(String cmd:new String[]{"pause","seek","next","prev","play"}){
+                js("Sela.remote(track.generation,'"+cmd+"',23000)");
+                long expected=cmd.equals("pause")?16000:cmd.equals("seek")?23000:cmd.equals("next")?44000:4000;
+                String condition="play".equals(cmd)?"track.playing":"!track.playing && track.position==="+expected;
+                boolean passed=false;
+                for(int i=0;i<10&&!passed;i++){Thread.sleep(300);passed="true".equals(js(condition));}
+                check(passed,"Remote "+cmd);
+            }
+            js("$('goHome').click()");Thread.sleep(600);
             snap("library");
             check("2".equals(js("document.querySelectorAll('#hub .songRow').length")),"WebView library");
             js("document.querySelectorAll('#hub .songRow .item')[1].click()");
@@ -101,6 +113,32 @@ public final class Probe extends Instrumentation {
             check(id.equals(state.optString("localId")),"Previous");
             advance("shuffle",0,60);advance("repeat",0,60);advance("sleep",15,60);
             check(state.optBoolean("shuffle")&&state.optInt("repeat")==1&&state.optLong("sleep")>850000,"Shuffle repeat timer");
+            advance("stop",0,450);
+            check(Streaming.request("spotify","play","Langit & Malam").getPackage().equals(Streaming.SP),"Spotify intent");
+            check(Streaming.request("ytmusic","search","A & B").getData().getQueryParameter("q").equals("A & B"),"Music search");
+            check(Streaming.link("spotify","https://open.spotify.com/track/1234567890123456789012?si=demo")
+                .toString().equals("https://open.spotify.com/track/1234567890123456789012"),"Spotify link without tracking");
+            check(Streaming.link("ytmusic","https://youtu.be/abcdefghijk").getHost().equals("music.youtube.com"),"YouTube Music link");
+            boolean mismatch=false;
+            try{Streaming.link("spotify","https://open.spotify.com.example.org/track/1234567890123456789012");}
+            catch(IllegalArgumentException expected){mismatch=true;}
+            check(mismatch,"Wrong link rejected");
+            for(String url:new String[]{"http://example.org/a.mp3","https://user@example.org/a.mp3",
+                "https://open.spotify.com/a.mp3","https://example.org/a.mp3?token=private","file:///a.mp3"}){
+                boolean refused=false;
+                try{Streaming.audio(url);}catch(IllegalArgumentException e){refused=true;}
+                check(refused,"Invalid personal URL rejected");
+            }
+            check(revision!=null&&revision.matches("[0-9a-f]{40}"),"Fixture revision");
+            String url="https://raw.githubusercontent.com/YTRafli457/SELA-Lyrics/"+revision+"/android/test/silence.wav";
+            js("Sela.streamFile('"+url+"','Tes senyap','Rafli Studio')");
+            for(int attempt=0;attempt<40;attempt++){
+                advance(null,0,400);
+                if(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("position")>100)break;
+            }
+            check(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("duration")==6000,"HTTPS silence playback");
+            check(!cat.all().toString().contains("https://"),"Private stream location");
+            snap("stream");
             int before=state.getInt("position");
             runOnMainSync(()->screen.moveTaskToBack(true));
             advance(null,0,1500);
@@ -110,6 +148,11 @@ public final class Probe extends Instrumentation {
             JSONObject result=ExtensionInfo.inspect(ctx,getContext().getAssets().open("lrc.eapk"));
             notes.append(result).append("\n");
             check(result.getBoolean("supported"),"Exact LRCLIB file");
+            for(String provider:new String[]{"spotify","ytmusic"}){
+                JSONObject info=ExtensionInfo.inspect(ctx,getContext().getAssets().open(provider+".eapk"));
+                notes.append(info).append("\n");
+                check(info.optBoolean("supported")&&provider.equals(info.getString("adapter")),"Exact "+provider+" package");
+            }
             boolean bad=false;
             try{ExtensionInfo.inspect(ctx,new ByteArrayInputStream(new byte[]{1,2,3}));}
             catch(IOException e){bad=true;}
