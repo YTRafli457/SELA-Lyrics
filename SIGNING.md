@@ -2,20 +2,20 @@
 
 SELA • Rafli Studio • Windows x64
 
-**Status saat ini** — SELA Lyrics 1.0.0 R2 dari [build 52115691255](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52115691255) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
+**Status saat ini** — SELA Lyrics 1.0.1 dari [build 52116999814](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52116999814) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
 
-## Memeriksa installer 1.0.0 R2
+## Memeriksa installer 1.0.1
 
-Ukuran file acuan 3.358.573 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
+Ukuran file acuan 3.359.091 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
 
 ```text
-41b1848b197f2f489a318dc431fc6a2715223e5b704e01c24d2f55db75b0f74b
+755dc8eea113ebd3946b44dde1856254b5c66668c3ec45eb863512109a7a8be5
 ```
 
 Jika berkas sudah ada di PC, buka PowerShell di folder unduhan dan periksa tanpa menjalankan EXE.
 
 ```powershell
-$file = '.\SELA-Lyrics-1.0.0-r2-x64-Setup.exe'
+$file = '.\SELA-Lyrics-1.0.1-x64-Setup.exe'
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
