@@ -21,7 +21,7 @@ final class Catalog {
     private final Context app;
     private final SharedPreferences prefs;
     private final Map<String,JSONObject> items=new LinkedHashMap<>();
-    private final Set<String> seen=new HashSet<>();
+    private final Map<String,String> seen=new HashMap<>();
     private static Catalog instance;
     static synchronized Catalog get(Context context){
         if(instance==null)instance=new Catalog(context.getApplicationContext());
@@ -34,9 +34,17 @@ final class Catalog {
             JSONArray saved=new JSONArray(prefs.getString("songs","[]"));
             for(int i=0;i<saved.length()&&i<LIMIT;i++){
                 JSONObject song=saved.getJSONObject(i);
-                items.put(song.getString("id"),song);seen.add(song.getString("uri"));
+                items.put(song.getString("id"),song);seen.put(identity(Uri.parse(song.getString("uri"))),song.getString("id"));
             }
         }catch(JSONException ignored){}
+    }
+    // A document can be picked both directly and under a tree grant.
+    private String identity(Uri uri){
+        try{
+            if(DocumentsContract.isDocumentUri(app,uri))
+                return DocumentsContract.buildDocumentUri(uri.getAuthority(),DocumentsContract.getDocumentId(uri)).toString();
+        }catch(RuntimeException ignored){}
+        return uri.toString();
     }
     synchronized JSONObject find(String id){return items.get(id);}
     synchronized JSONArray all() throws JSONException {
@@ -60,7 +68,7 @@ final class Catalog {
     synchronized boolean remove(String id){
         JSONObject song=items.remove(id);
         if(song==null)return false;
-        seen.remove(song.optString("uri"));
+        seen.remove(identity(Uri.parse(song.optString("uri"))));
         releaseIfUnused(song.optString("grant"));
         cover(app,id).delete();
         save();return true;
@@ -133,12 +141,26 @@ final class Catalog {
             if(++done%5==0)progress.at(done,files.size());
         }
         synchronized(this){save();for(String uri:grants)releaseIfUnused(uri);}
-        return added+" lagu ditambahkan"+(skipped>0?" · "+skipped+" duplikat atau tidak terbaca":"")+
+        return added+" lagu ditambahkan atau diperbarui"+(skipped>0?" · "+skipped+" duplikat atau tidak terbaca":"")+
             (files.size()>=BATCH?" · Maksimal 300 per impor":"");
     }
     boolean add(Entry e){
-        String uri=e.uri.toString();
-        synchronized(this){if(seen.contains(uri)||items.size()>=LIMIT)return false;}
+        String uri=e.uri.toString(),identity=identity(e.uri);
+        synchronized(this){
+            JSONObject old=items.get(seen.get(identity));
+            if(old!=null){
+                if(e.lyrics!=null&&!old.optBoolean("paired")){
+                    try{
+                        String grant=old.getString("grant");
+                        old.put("uri",uri).put("grant",e.grant.toString()).put("paired",true).put("lrc",e.lyrics.toString());
+                        releaseIfUnused(grant);
+                        return true;
+                    }catch(JSONException ignored){}
+                }
+                return false;
+            }
+            if(items.size()>=LIMIT)return false;
+        }
         MediaMetadataRetriever meta=new MediaMetadataRetriever();
         String id=UUID.randomUUID().toString();
         try{
@@ -166,7 +188,7 @@ final class Catalog {
                 .put("title",title).put("artist",artist).put("album",album).put("duration",duration)
                 .put("hasCover",file.isFile()).put("paired",e.lyrics!=null)
                 .put("lrc",e.lyrics==null?"":e.lyrics.toString());
-            synchronized(this){items.put(id,song);seen.add(uri);if(items.size()%20==0)save();}
+            synchronized(this){items.put(id,song);seen.put(identity,id);if(items.size()%20==0)save();}
             return true;
         }catch(Exception ignored){return false;}
         finally{try{meta.release();}catch(Exception ignored){}}

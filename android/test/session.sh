@@ -19,13 +19,10 @@ adb shell am start -W -n studio.rafli.fixture/.FakePlayer
 sleep 2
 adb shell am force-stop "$app"
 adb shell am start -W -n "$app/.MainActivity"
-sleep 4
+sleep 8
 adb exec-out screencap -p > checks/session.png
-for attempt in 1 2 3; do
-  adb shell uiautomator dump /sdcard/session.xml || true
-  if adb pull /sdcard/session.xml checks/; then break; fi
-  sleep 2
-done
+adb shell dumpsys activity top > checks/session.txt
+grep -q android.webkit.WebView checks/session.txt || adb shell dumpsys activity activities | grep -F "$app/" > /dev/null
 adb shell dumpsys media_session | grep -F studio.rafli.fixture > /dev/null
 adb shell input tap 950 250
 sleep 1

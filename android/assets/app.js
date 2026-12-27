@@ -6,7 +6,7 @@ const prefs=localStorage
 const stageBuild=Sela.broadcastOnly()
 const hasAccess=()=>!!last?.access
 const network=()=>$('online').checked
-const isAd=()=>track?.artist?.trim().toLowerCase()==='spotify'
+const isAd=()=>!track?.localId&&track?.artist?.trim().toLowerCase()==='spotify'
 const names={local:'SELA Lyrics','com.spotify.music':'Spotify','com.google.android.apps.youtube.music':'YouTube Music'}
 let last=null,track=null,key='',lines=[],origin='',message='',demo=false,stamp=0,revision=0
 let offset=0,shown='',timer,importing=null,manual=false,immersive=false,opened=false,tab='display'
@@ -82,7 +82,7 @@ function lookup(remoteOnly=false){
   content([],'','Membaca file .lrc…')
   Sela.paired(id,track.localId);return
  }
- if(!track.localId&&isAd())return content([],'','Jeda dari pemutar')
+ if(isAd())return content([],'','Jeda dari pemutar')
  if(!network())return content([],'','Buka file .lrc atau aktifkan LRCLIB di Pengaturan → Lirik.')
  if(!track.artist)return content([],'','Nama artis tidak tersedia. Buka file .lrc.')
  content([],'','Mencari lirik…')
@@ -140,7 +140,7 @@ window.response=({id,type,text:payload})=>{
    apply({app:'timer',title:'Timer lirik',artist:'Ketuk putar untuk mulai',playing:false,
     position:0,duration:Math.max(5000,Math.ceil((a[a.length-1][0]+6)*1000)),speed:1})
   }
-  content(a,'local');window.closeSheet()
+  content(a,'local');if(opened)window.closeSheet()
  }else{
   if(!lines.length)lookup()
   if(type!=='cancel'){
@@ -151,7 +151,7 @@ window.response=({id,type,text:payload})=>{
  if(!manual&&!demo&&last)apply(last)
 }
 function apply(data){
- const next=data?.title?matcher.identity(data)+'|'+(data.localId||data.trackId||''):''
+ const next=data?.title?matcher.identity(data)+'|'+(data.localId||data.trackId||'')+(data.paired?'|lrc':''):''
  const changed=next!==key
  if(changed){
   key=next;revision++;clearTimeout(timer);importing=null
@@ -242,7 +242,7 @@ function paint(){
   hide('progress',!!track?.localId||manual||!known||!duration)
   if(!manual&&duration>0&&known)$('progress').value=pos*100/duration
   if(track.localId)window.Music?.progress(pos)
-  text('clock',known?clock(pos)+(duration?' / '+clock(duration):''):'—')
+  if(!track.localId||!window.Music?.seeking())text('clock',known?clock(pos)+(duration?' / '+clock(duration):''):'—')
   text('source',origin==='local'?'File .lrc':origin||'SELA Lyrics')
  }
  const t=SelaTiming.adjust(pos/1000,offset/10)

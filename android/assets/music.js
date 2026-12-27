@@ -47,8 +47,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  const save=(key,data)=>prefs.setItem('music.'+key,JSON.stringify(data))
  const fav=new Set(read('favorites',[])),lists=read('lists',[])
  let recent=read('recent',[]),ext=read('extension',null)
- let songs=[],byId=new Map(),page='home',group=null,busySeek=false,own=null,noticeTimer
- let returnToHub=false,auto=true,awaited='',miniKey='',lastQueue=[],savedScroll=0
+ let songs=[],byId=new Map(),page='home',group=null,busySeek=false,own=null,noticeTimer,pendingFollow=false
+ let returnToHub=false,auto=true,awaited='',miniKey='',savedScroll=0
  const hub=$('hub'),head=$('pageHead'),body=$('results'),pop=$('popup'),card=$('popCard')
  const query=$('query'),scrub=$('scrub'),mini=$('mini')
  const send=(cmd,n=0)=>Sela.control(cmd,n)
@@ -81,13 +81,13 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   return e
  }
  function hideHub(){
-  close();hub.hidden=true;$('screen').inert=false;auto=false
+  close();hub.hidden=true;$('screen').inert=false;$('screen').removeAttribute('aria-hidden');auto=false
   if(track)repaint()
  }
  function home(){
   if(opened)window.closeSheet()
   fullscreen(false);close();auto=false
-  $('screen').inert=true;hub.hidden=false
+  $('screen').inert=true;$('screen').setAttribute('aria-hidden','true');hub.hidden=false
   render();$('browse').scrollTop=savedScroll
  }
  function goto(next,list=null){
@@ -110,8 +110,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function externalPlayer(){
   hideHub();demo=manual=false;awaited=''
-  if(own){send('stop');apply(null)}
-  else apply(last)
+  if(own){pendingFollow=true;send('stop');apply(null);return}
+  apply(last)
   if(!stageBuild&&!hasAccess())openSheet('permission')
  }
  function addMenu(){
@@ -202,7 +202,6 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   append()
  }
  function queueMenu(ids){
-  lastQueue=ids
   modal('Antrean · '+ids.length)
   rows(card,lookupIds(ids),true);highlight()
   card.querySelector('.isCurrent')?.scrollIntoView({block:'nearest'})
@@ -241,6 +240,10 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function sync(data,changed){
   own=data?.localId?data:null
+  if(pendingFollow&&last&&!last.localId){
+   pendingFollow=false
+   if(!stageBuild&&!hasAccess())openSheet('permission')
+  }
   if(own&&(awaited===own.localId||changed&&own.playing)){
    recent=[own.localId,...recent.filter(i=>i!==own.localId)].slice(0,60)
    save('recent',recent)
@@ -250,7 +253,6 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   }
   if(changed){
    busySeek=false;highlight()
-   if(!hub.hidden&&!pop.hidden&&lastQueue.length)highlight()
    if(!hub.hidden&&page==='home'&&pop.hidden)render()
   }
   hide('transport',!own);scrub.hidden=!own
@@ -412,9 +414,10 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  $('lens').append(icon('search'));query.oninput=search
  hub.addEventListener('pointerdown',()=>{auto=false})
- hub.hidden=false;$('screen').inert=true;render()
+ hub.hidden=false;$('screen').inert=true;$('screen').setAttribute('aria-hidden','true');render()
  return {sync,leave:hideHub,back,browsing:()=>!hub.hidden,
   afterSettings:()=>{if(returnToHub){returnToHub=false;home()}},
-  progress:pos=>{if(!busySeek)scrub.value=pos}
+  seeking:()=>busySeek,progress:pos=>{if(!busySeek)scrub.value=pos}
  }
 })()
+document.body.classList.remove('boot')

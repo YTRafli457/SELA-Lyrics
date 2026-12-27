@@ -84,7 +84,7 @@ module.exports=async(browser,url)=>{
  await snap('extension')
  await button('Lepas ekstensi')
  assert(!await p.isChecked('#online'))
- await tab('home');await button('Pengaturan')
+ await tab('home');await click('#tools [aria-label=Pengaturan]')
  assert(await p.isVisible('#sheet'))
  await click('#close')
  assert(await p.isVisible('#hub'))

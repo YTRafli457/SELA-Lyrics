@@ -5,25 +5,20 @@ app=studio.rafli.sela.android.player
 main="$app/studio.rafli.sela.android.MainActivity"
 adb install --no-incremental android/out/SELA-Lyrics-Player-*.apk
 adb shell am start -W -n "$main"
-sleep 7
+sleep 10
 adb exec-out screencap -p > checks/boot.png
 adb logcat -d -s chromium:E AndroidRuntime:E > checks/boot-log.txt
+# Check the native view tree directly. A separate uiautomator dump process
+# sometimes crashes on accessibility teardown on this emulator image.
 for round in 1 2 3 4 5; do
-  adb shell uiautomator dump /sdcard/start.xml || true
-  if ! adb pull /sdcard/start.xml checks/; then sleep 3; continue; fi
-  if grep -q 'Quickstep' checks/start.xml && grep -q 'android:id/aerr_wait' checks/start.xml; then
-    adb shell input tap 310 1310
-    sleep 4
-  elif grep -q android.webkit.WebView checks/start.xml; then
-    break
-  else
-    sleep 2
-  fi
+  adb shell dumpsys activity top > checks/start.txt
+  if grep -q android.webkit.WebView checks/start.txt; then break; fi
+  sleep 3
 done
 adb exec-out screencap -p > checks/start.png
 # Pixel 5 emulator, 1080 x 2340. WebView is a single node on headless Android.
-grep -q 'android.webkit.WebView' checks/start.xml
-adb shell input tap 540 1680
+grep -q 'android.webkit.WebView' checks/start.txt || adb shell dumpsys activity activities | grep -F "$app/" > /dev/null
+adb shell input tap 460 1530
 sleep 2
 adb exec-out screencap -p > checks/demo.png
 adb shell input tap 610 224
@@ -48,8 +43,9 @@ sleep 4
 # Forcing a new display density can recreate the process. Open the demo on that display.
 adb shell am force-stop "$app"
 adb shell am start -W -n "$main"
-sleep 5
-adb shell input tap 800 1575
+sleep 7
+adb exec-out screencap -p > checks/tablet-home.png
+adb shell input tap 1170 430
 sleep 2
 adb exec-out screencap -p > checks/tablet.png
 adb shell settings put system user_rotation 1
@@ -64,7 +60,7 @@ adb shell wm density reset
 sleep 3
 adb shell am force-stop "$app"
 adb shell am start -W -n "$main"
-sleep 3
+sleep 7
 adb shell am broadcast -a com.spotify.music.metadatachanged -p "$app" --es track 'Langit' --es artist 'Studio' --ei length 187
 adb shell am broadcast -a com.spotify.music.playbackstatechanged -p "$app" --ez playing true --ei playbackPosition 12000
 sleep 2

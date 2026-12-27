@@ -1,3 +1,4 @@
+.boot #screen,#screen[inert]{visibility:hidden;pointer-events:none}
 #hub,#popup,#notice{--lav:#d5bfff;--muted:#b1aabd;--tile:#201f29}
 #hub{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:radial-gradient(ellipse at 90% -15%,#31244b 0%,transparent 48%),#100f16;--space:clamp(16px,5.5vw,38px)}
 #hubTop,#browse,#mini,#destinations{width:min(100%,910px);margin-inline:auto}
@@ -23,12 +24,13 @@
 .eyebrow{display:block;letter-spacing:.16em;color:#e6d8ff;font-size:10px;margin-bottom:11px}
 #browse .feature h2{font-size:clamp(29px,7.7vw,40px);max-width:13ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #browse .feature small{color:#ece2ff;margin:8px 0 16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+@media(max-width:335px){#screen #goHome{gap:4px;font-size:21px!important}#screen #goHome img{width:26px}#screen nav{gap:4px}#screen #video{padding-inline:7px}}
 #hub .cta,#popup .cta{background:var(--lav);color:#211439;border-radius:30px;gap:8px;padding:12px 17px;font-weight:700;text-shadow:none;box-shadow:0 4px 12px #210c401a}
 #hub .feature .cta{background:#f8f4ff}
 .cta .i{width:18px;height:18px}
 .vinyl,.feature .art{position:absolute;right:-15%;width:53%;border-radius:50%;aspect-ratio:1;z-index:-1;box-shadow:-8px 14px 30px #20132d66}
 .vinyl{background:radial-gradient(circle,#503879 0 26%,transparent 26.5%),repeating-radial-gradient(circle at center,#ffffff10 0 1px,#16121e30 1.5px 3px),conic-gradient(from 35deg,#1e1928,#78678d 8%,#20172d 17%,#120e1b 28%,#342945 50%,#655677 58%,#100f18 69%,#241d32 91%,#1e1928);display:grid;place-items:center;border:3px solid #201830}
-.vinyl img{width:30%;border-radius:28%;transform:rotate(-18deg)}
+.vinyl img{width:30%;border-radius:28%}
 .feature .art{right:5%;width:27%;height:auto;min-width:0;transform:rotate(8deg);border-radius:13%}
 .shortcuts{gap:10px;margin-top:14px}
 .shortcuts button{background:var(--tile);flex:1;justify-content:flex-start;gap:10px;padding:14px;min-height:54px}

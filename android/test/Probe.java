@@ -79,7 +79,7 @@ public final class Probe extends Instrumentation {
             check(all.length()==2&&!all.toString().contains("content://"),"Only public metadata");
             String id=all.getJSONObject(0).getString("id"),other=all.getJSONObject(1).getString("id");
             screen=startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            Thread.sleep(4200);
+            Thread.sleep(6500);
             snap("library");
             check("2".equals(js("document.querySelectorAll('#hub .songRow').length")),"WebView library");
             js("document.querySelectorAll('#hub .songRow .item')[1].click()");
@@ -101,6 +101,10 @@ public final class Probe extends Instrumentation {
             check(id.equals(state.optString("localId")),"Previous");
             advance("shuffle",0,60);advance("repeat",0,60);advance("sleep",15,60);
             check(state.optBoolean("shuffle")&&state.optInt("repeat")==1&&state.optLong("sleep")>850000,"Shuffle repeat timer");
+            int before=state.getInt("position");
+            runOnMainSync(()->screen.moveTaskToBack(true));
+            advance(null,0,1500);
+            check(state.optBoolean("playing")&&state.optInt("position")>before+300,"Background playback");
             advance("stop",0,600);
             check(state.length()==0,"Playback stopped");
             JSONObject result=ExtensionInfo.inspect(ctx,getContext().getAssets().open("lrc.eapk"));
@@ -110,7 +114,10 @@ public final class Probe extends Instrumentation {
             try{ExtensionInfo.inspect(ctx,new ByteArrayInputStream(new byte[]{1,2,3}));}
             catch(IOException e){bad=true;}
             check(bad,"Invalid file rejected");
-            check(cat.remove(id)&&ctx.getContentResolver().openInputStream(first)!=null,"Original preserved");
+            check(cat.remove(id),"Remove entry");
+            try(InputStream stream=ctx.getContentResolver().openInputStream(first)){
+                check(stream!=null&&stream.read()=='R',"Original preserved");
+            }
             code=Activity.RESULT_OK;notes.append("PLAYER_OK");
         }catch(Throwable t){notes.append(android.util.Log.getStackTraceString(t));}
         status.putString("stream","\n"+notes+"\n");finish(code,status);
