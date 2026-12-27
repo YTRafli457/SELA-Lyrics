@@ -271,7 +271,7 @@ fn open_link(window:tauri::WebviewWindow,url:String)->Result<(),String>{
     let tag_link=url.strip_prefix(&format!("{REPO}/releases/tag/")).is_some_and(valid_tag);
     let fixed=["", "/blob/main/LICENSE", "/tree/main/ui/fonts", "/issues/new", "/releases"]
         .iter().any(|path| url==format!("{REPO}{path}"))
-        || matches!(url.as_str(),"https://trakteer.id/rafli_firdaus11"|"https://raflistudio.vercel.app/sela");
+        || matches!(url.as_str(),"https://trakteer.id/rafli_firdaus11"|"https://rafli.studio/sela");
     if window.label()!="main" || !(fixed||tag_link) {return Err("Invalid link".into())}
     std::process::Command::new("explorer.exe").arg(url).spawn().map(|_|()).map_err(|e|e.to_string())
 }

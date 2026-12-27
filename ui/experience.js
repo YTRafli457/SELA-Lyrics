@@ -447,7 +447,7 @@ const Experience=(()=>{
    window.Displays?.panel(root)
   }else if(tab==='updates'){
    heading(t('Software updates','Pembaruan aplikasi'),true)
-   hint('SELA Lyrics · 1.0.0 (R2)')
+   hint('SELA Lyrics · 1.0.1')
    field(t('Release channel','Kanal rilis'),'select',p.channel,v=>{p.channel=v;save()},{beta:'Beta',stable:'Stable'})
    option(t('Check GitHub at startup','Periksa GitHub saat dibuka'),'autoUpdate')
    const check=item(root,'button',t('Check for updates','Periksa pembaruan'))
@@ -469,13 +469,13 @@ const Experience=(()=>{
   try{
    const response=await fetch('https://api.github.com/repos/YTRafli457/SELA-Lyrics/releases?per_page=25',{signal:AbortSignal.timeout(9000)})
    if(!response.ok)throw Error()
-   const candidates=(await response.json()).filter(x=>!x.draft&&(p.channel==='beta'||!x.prerelease&&/^v?\d+\.\d+\.\d+(?:-r[1-9]\d*)?$/.test(x.tag_name))&&/^v?\d+\.\d+\.\d+(-[\w.-]+)?$/.test(x.tag_name)&&x.assets?.some(a=>a.state==='uploaded'&&a.name.endsWith('.exe')))
-   const version=x=>[...x.replace(/^v/,'').split('-')[0].split('.').map(Number),Number(x.match(/-r(\d+)$/)?.[1]||1)]
-   const compare=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]
+   const candidates=(await response.json()).filter(x=>!x.draft&&(p.channel==='beta'||!x.prerelease&&!x.tag_name.includes('-'))&&/^v?\d+\.\d+\.\d+(-[\w.-]+)?$/.test(x.tag_name)&&x.assets?.some(a=>a.state==='uploaded'&&a.name.endsWith('.exe')))
+   const version=x=>x.replace(/^v/,'').split('-')[0].split('.').map(Number)
+   const compare=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]
    const latest=candidates.sort((a,b)=>compare(version(b.tag_name),version(a.tag_name)))[0]
    if(!latest){if(status)status.textContent=t('No published installer on this channel.','Belum ada installer di kanal ini.');return}
    const tag=latest.tag_name
-   const newer=compare(version(tag),[1,0,0,2])>0
+   const newer=compare(version(tag),[1,0,1])>0
    if(status){
     status.replaceChildren()
     const info=item(status,'span',t('Latest public release','Rilis publik terbaru')+' · '+tag)

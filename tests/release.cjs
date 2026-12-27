@@ -6,7 +6,7 @@ module.exports=async browser=>{
  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
  p.setDefaultTimeout(6500)
  await p.route('https://lrclib.net/**',r=>r.fulfill({json:[]}))
- await p.route('https://api.github.com/**',r=>r.fulfill({json:[{tag_name:'v1.0.0-r2',assets:[{name:'setup.exe',state:'uploaded'}]}]}))
+ await p.route('https://api.github.com/**',r=>r.fulfill({json:[{tag_name:'v1.0.1',assets:[{name:'setup.exe',state:'uploaded'}]}]}))
  await p.addInitScript(()=>{
   window.actions=[]
   window.level=.46
@@ -49,6 +49,9 @@ module.exports=async browser=>{
   await p.click('#prefBody button')
   await p.waitForSelector('.updateNotice span')
   assert.equal(await p.locator('.updateNotice a').count(),0)
+  assert.match(await p.locator('.updateNotice').textContent(),/v1\.0\.1/)
+  assert.match(await p.locator('#prefRail .railBrand small').textContent(),/1\.0\.1$/)
+  assert.doesNotMatch(await p.locator('#options').textContent(),/\bR2\b/i)
   await p.click('#closeOptions')
   await p.locator('#focusStage .gapNote').waitFor()
   await p.reload()
@@ -95,6 +98,6 @@ module.exports=async browser=>{
   await p.evaluate(()=>{running=false})
   await p.waitForSelector('#livingMark[data-state=paused]:not([data-gesture])')
   assert.deepEqual(errors,[])
-  console.log('1.0.0: intro, gestures, lyrics/rests, both volume scopes, narrow layouts and stable channel passed')
+  console.log('1.0.1: intro, gestures, lyrics/rests, both volume scopes, narrow layouts and stable channel passed')
  }finally{await p.close()}
 }
