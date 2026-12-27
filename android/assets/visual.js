@@ -120,7 +120,8 @@ const Visual=(()=>{
    const w=stage.clientWidth,h=stage.clientHeight
    if(!w||!h)return
    const one=v.mode==='video'||stage.classList.contains('status')
-   const room=h*(one?.88:.51)
+   const repeated=copies.children.length
+   const room=h*(repeated?(one?.595:.31):(one?.88:.51))
    let size=Math.min(w*(solid?.21:one?.133:.109),h*(one?.285:.18),solid?196:136)*v.size/100
    const verse=get('verse')
    function set(px){verse.style.fontSize=px+'px'}
@@ -133,6 +134,24 @@ const Visual=(()=>{
      else a=px
     }
     set(a)
+   }
+   // Keep the backing rows clear of the foreground on short screens.
+   // Measure one copy at a known size, since its words can differ from the lyric.
+   put(verse,'--echoSpace','0px')
+   if(repeated){
+    const center=line.offsetHeight+Math.min(12,h*.025)
+    const context=one?0:get('prev').offsetHeight+get('next').offsetHeight+14
+    const roomY=(h-center-context)/repeated
+    copies.style.fontSize='40px'
+    const row=copies.firstElementChild
+    const measure=document.createRange()
+    measure.selectNodeContents(row)
+    const width=measure.getBoundingClientRect().width
+    const fontSize=Math.max(1,Math.min(parseFloat(verse.style.fontSize)*.82,roomY/1.08,38*line.clientWidth/Math.max(1,width)))
+    copies.style.fontSize=fontSize+'px'
+    put(copies,'--center',center+'px')
+    if(!one)put(verse,'--echoSpace',(fontSize*repeated*.52+8)+'px')
+    copies.classList.toggle('tight',fontSize<6)
    }
    stage.scrollTop=0
   }
@@ -162,9 +181,12 @@ const Visual=(()=>{
     for(let j=0;j<count;j++){
      const el=create('div')
      el.textContent=repeat.slice(0,160)
+     if(j===count/2-1)el.className='above'
      copies.append(el)
     }
    }
+   copies.hidden=false
+   stage.classList.toggle('repeated',!!repeat)
    backAt=echo?.at??-Infinity
    if(!status&&row?.[1]&&['solo','marker','paper','bratPaper','bratStack'].includes(effect.mode)){
     const chunks=SelaTiming.words(current,end)
@@ -188,7 +210,7 @@ const Visual=(()=>{
   }
   function tick(t,playing){
    root.classList.toggle('paused',!playing)
-   copies.hidden=t<backAt
+   copies.classList.toggle('pending',t<backAt)
    if(!words.length)return
    const j=Math.max(0,SelaTiming.locate(words,t))
    if(hot===j)return

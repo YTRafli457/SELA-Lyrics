@@ -81,8 +81,22 @@ fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split(
  await click('[data-page=art]')
  await click('[data-art=large]')
  await click('#restoreArt')
+ await click('#autoArt')
  await click('#close')
  await click('#stop')
+ await p.evaluate(()=>window.session({app:'com.spotify.music',title:'Test',artist:'Studio',trackId:'1234567890123456789012',duration:60000,playing:true,position:5000,speed:1}))
+ await p.evaluate(()=>{
+  const c=document.createElement('canvas')
+  window.artwork({token:window.coverId,kind:'auto',jpeg:c.toDataURL('image/jpeg').split(',')[1]})
+ })
+ await p.waitForSelector('#poster .photo:visible')
+ await p.evaluate(()=>{
+  const stale=window.coverId
+  window.session({app:'com.spotify.music',title:'Test 2',artist:'Studio',trackId:'9876543210123456789012',duration:60000,playing:true,position:1000,speed:1})
+  window.artwork({token:stale,kind:'auto',jpeg:'stale'})
+ })
+ assert(!await p.isVisible('#poster .photo'))
+ await p.evaluate(()=>window.session({access:true}))
  await click('#pick')
  await p.evaluate(()=>window.response({type:'local',id:window.fileId,text:'[00:00]Cahaya di langit kota saat malam datang perlahan\n[00:05]Bersamamu (bersamamu)\n[00:10]Jeda'}))
  await click('#play')
