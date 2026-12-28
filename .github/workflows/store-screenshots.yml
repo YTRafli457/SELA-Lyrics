@@ -1,0 +1,103 @@
+name: SELA Store screenshots
+on:
+  push:
+    branches: ['dev/msix-store']
+    paths: ['.github/workflows/store-screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - name: Capture authentic UI using built-in demo (no external music)
+        shell: pwsh
+        run: |
+          @'
+          const { chromium } = require('playwright')
+          const fs = require('node:fs')
+          const { pathToFileURL } = require('node:url')
+          const path = require('node:path')
+          ;(async () => {
+            const browser = await chromium.launch({channel:'msedge',headless:true})
+            try {
+              for (const lang of ['en','id']) {
+                const dir='store-shots/'+lang
+                fs.mkdirSync(dir,{recursive:true})
+                const p=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1})
+                await p.route(/^https?:\/\//,route=>route.abort())
+                const click=s=>p.locator(s).click()
+                const shot=async name=>{
+                  await p.waitForTimeout(600)
+                  await p.screenshot({path:dir+'/'+name+'.png',animations:'disabled'})
+                }
+                const background=async theme=>{
+                  await click('#sceneList')
+                  if(await p.locator('#clearScenes').isEnabled())await click('#clearScenes')
+                  const field=p.locator('#prefBody [data-bg="'+theme+'"]')
+                  await field.evaluate(el=>el.scrollIntoView({block:'center'}))
+                  await field.check()
+                  await click('#closeOptions')
+                  await p.waitForFunction(t=>document.getElementById('focusStage').dataset.theme===t,theme)
+                }
+                await p.goto(pathToFileURL(path.resolve('ui/index.html')).href)
+                await p.locator('#phrase .hot').waitFor()
+                await p.evaluate(()=>document.fonts.ready)
+                if(lang==='id'){
+                  await click('#moreMenu')
+                  await click('#preferences')
+                  await p.locator('#prefBody select').first().selectOption('id')
+                  await p.waitForFunction(()=>document.documentElement.lang==='id')
+                  await click('#closeOptions')
+                }
+                await shot('01-lyrics')
+                await click('#lookMenu')
+                await background('aura')
+                await p.keyboard.press('Escape')
+                await shot('02-aura')
+                await click('#lookMenu')
+                await background('rain')
+                await p.keyboard.press('Escape')
+                await shot('03-rain')
+                await click('#lookMenu')
+                await click('#sceneList')
+                await shot('04-customization')
+                await click('#closeOptions')
+                await p.keyboard.press('Escape')
+                await click('#lookMenu')
+                if(!await p.locator('#tune').isVisible())await click('#lookBox summary')
+                await click('#tune')
+                await p.locator('#visualPanel').waitFor()
+                await shot('05-studio')
+                await p.close()
+              }
+            } finally { await browser.close() }
+          })().catch(error=>{console.error(error);process.exitCode=1})
+          '@ | Set-Content -LiteralPath store-capture.cjs -Encoding utf8
+          node store-capture.cjs
+          if ($LASTEXITCODE) { throw 'Screenshot capture failed.' }
+      - name: Verify PNG dimensions
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $files = @(Get-ChildItem store-shots -Recurse -Filter *.png -File)
+          if ($files.Count -ne 10) { throw "Expected 10 screenshots, got $($files.Count)." }
+          foreach ($file in $files) {
+            $image = [System.Drawing.Image]::FromFile($file.FullName)
+            try {
+              if ($image.Width -ne 1920 -or $image.Height -ne 1080) { throw "Invalid dimensions: $($file.Name)" }
+            } finally { $image.Dispose() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SELA-Store-screenshots
+          path: store-shots/
+          if-no-files-found: error
+          retention-days: 14
