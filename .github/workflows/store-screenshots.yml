@@ -69,13 +69,11 @@ jobs:
                 await click('#lookMenu')
                 await click('#sceneList')
                 await shot('04-customization')
-                await click('#closeOptions')
-                await p.keyboard.press('Escape')
-                await click('#lookMenu')
-                if(!await p.locator('#tune').isVisible())await click('#lookBox summary')
-                await click('#tune')
-                await p.locator('#visualPanel').waitFor()
-                await shot('05-studio')
+                await p.reload()
+                await p.locator('#phrase .hot').waitFor()
+                await click('#moreMenu')
+                await click('#preferences')
+                await shot('05-settings')
                 await p.close()
               }
             } finally { await browser.close() }
