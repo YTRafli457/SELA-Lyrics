@@ -31,50 +31,35 @@ jobs:
               for (const lang of ['en','id']) {
                 const dir='store-shots/'+lang
                 fs.mkdirSync(dir,{recursive:true})
-                const p=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1})
-                await p.route(/^https?:\/\//,route=>route.abort())
-                const click=s=>p.locator(s).click()
-                const shot=async name=>{
+                for (const [name,theme,look] of [
+                  ['01-lyrics','aura','marker'],
+                  ['02-rain','rain','solo'],
+                  ['03-editorial','editorial','still'],
+                  ['04-brat','brat','paper'],
+                  ['05-settings','aura','marker']
+                ]) {
+                  const p=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1})
+                  p.setDefaultTimeout(5000)
+                  await p.route(/^https?:\/\//,route=>route.abort())
+                  await p.addInitScript(({lang,theme,look})=>{
+                    localStorage.setItem('sela.media.v1',JSON.stringify({auto:false}))
+                    localStorage.setItem('sela.focus.1',JSON.stringify({theme,look}))
+                    localStorage.setItem('sela.experience.1',JSON.stringify({lang}))
+                  },{lang,theme,look})
+                  await p.goto(pathToFileURL(path.resolve('ui/index.html')).href)
+                  await p.locator('#phrase .hot').waitFor()
+                  await p.evaluate(()=>document.fonts.ready)
+                  await p.waitForFunction(t=>document.getElementById('focusStage').dataset.theme===t,theme)
+                  await p.waitForFunction(l=>document.documentElement.lang===l,lang)
+                  if(name==='05-settings'){
+                    await p.locator('#moreMenu').click()
+                    await p.locator('#preferences').click()
+                  }
                   await p.waitForTimeout(600)
                   await p.screenshot({path:dir+'/'+name+'.png',animations:'disabled'})
+                  console.log('Captured',lang,name)
+                  await p.close()
                 }
-                const background=async theme=>{
-                  await click('#sceneList')
-                  if(await p.locator('#clearScenes').isEnabled())await click('#clearScenes')
-                  const field=p.locator('#prefBody [data-bg="'+theme+'"]')
-                  await field.evaluate(el=>el.scrollIntoView({block:'center'}))
-                  await field.check()
-                  await click('#closeOptions')
-                  await p.waitForFunction(t=>document.getElementById('focusStage').dataset.theme===t,theme)
-                }
-                await p.goto(pathToFileURL(path.resolve('ui/index.html')).href)
-                await p.locator('#phrase .hot').waitFor()
-                await p.evaluate(()=>document.fonts.ready)
-                if(lang==='id'){
-                  await click('#moreMenu')
-                  await click('#preferences')
-                  await p.locator('#prefBody select').first().selectOption('id')
-                  await p.waitForFunction(()=>document.documentElement.lang==='id')
-                  await click('#closeOptions')
-                }
-                await shot('01-lyrics')
-                await click('#lookMenu')
-                await background('aura')
-                await p.keyboard.press('Escape')
-                await shot('02-aura')
-                await click('#lookMenu')
-                await background('rain')
-                await p.keyboard.press('Escape')
-                await shot('03-rain')
-                await click('#lookMenu')
-                await click('#sceneList')
-                await shot('04-customization')
-                await p.reload()
-                await p.locator('#phrase .hot').waitFor()
-                await click('#moreMenu')
-                await click('#preferences')
-                await shot('05-settings')
-                await p.close()
               }
             } finally { await browser.close() }
           })().catch(error=>{console.error(error);process.exitCode=1})
