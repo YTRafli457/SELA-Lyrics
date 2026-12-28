@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.fixture">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <!-- Dedicated test UID only. Visualizer is bound exclusively to its generated tone. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <application android:label="Media fixture">
         <activity android:name=".FakePlayer" android:exported="true"/>
     </application>

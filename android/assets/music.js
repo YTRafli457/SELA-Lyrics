@@ -59,7 +59,14 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  const enabled=read('providers',{})
  let provider='',followPackage='',remoteState='',seekGeneration=null
  const remote=(cmd,n=0,generation=track?.generation)=>{
-  if(!own&&track?.remote&&generation===track.generation)Sela.remote(generation,cmd,n)
+  if(own||!track?.remote||generation!==track.generation)return
+  Sela.remote(generation,cmd,n)
+  if(cmd==='play'){
+   setTimeout(()=>{
+    if(track?.generation===generation&&!track.playing)
+     notify('Pemutar belum mulai. Buka Cari dan pilih aplikasinya untuk memeriksa sesi.')
+   },8000)
+  }
  }
  const notify=message=>{
   clearTimeout(noticeTimer);text('notice',message);hide('notice',!message)
@@ -101,6 +108,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   render();$('browse').scrollTop=savedScroll
  }
  function goto(next,list=null){
+  if(next!=='search')clearRoute()
   auto=false;close();group=list;page=next
   if(next!=='search')query.value=''
   render();$('browse').scrollTop=0
@@ -112,6 +120,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function start(item,tracks){
   if(!item)return
+  clearRoute()
   savedScroll=$('browse').scrollTop;close();auto=false
   demo=false;manual=false;importing=null
   awaited=item.id
@@ -119,7 +128,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   setTimeout(()=>{if(awaited===item.id)awaited=''},6000)
  }
  function externalPlayer(){
-  hideHub();demo=manual=false;awaited=''
+  clearRoute();hideHub();demo=manual=false;awaited=''
   if(own){pendingFollow=true;send('stop');apply(null);return}
   apply(last)
   if(!stageBuild&&!hasAccess())openSheet('permission')
@@ -272,9 +281,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    if(!stageBuild&&!hasAccess())openSheet('permission')
   }
   if(own?.stream&&own.duration>0&&byId.has(own.localId))byId.get(own.localId).duration=own.duration
-  if(followPackage&&data?.app===followPackage&&data.playing&&!opened){
-   followPackage='';hideHub()
-  }
+  refreshConnection(data,true)
   if(own&&(awaited===own.localId||changed&&own.playing)){
    recent=[own.localId,...recent.filter(i=>i!==own.localId)].slice(0,60)
    save('recent',recent)
@@ -420,31 +427,132 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   close();awaited=id;demo=manual=false;importing=null;auto=false;followPackage=''
   setTimeout(()=>{if(awaited===id)awaited=''},31000)
  }
- window.streamRoute=({pkg,route})=>{
+ let request=null,routeProblem='',checkedAt=0,env={},panelKey='',sent=null
+ const hints={
+  waiting:'Permintaan terkirim. Menunggu sesi pemutar…',
+  choose:'Pilih lagu di aplikasi musik, lalu kembali ke SELA.',
+  checking:'Pemutar aktif. Memeriksa posisi lagu…',
+  progress:'Posisi lagu bergerak.',
+  absent:'Belum ada sesi. Pilih lagu langsung di aplikasi musik, lalu kembali.',
+  offline:'Android belum mendeteksi koneksi. Periksa Wi-Fi atau data seluler.',
+  missing:'Aplikasi tidak terdeteksi. Kamu bisa membuka hasil pencarian di web.',
+  access:'Untuk memantau dan mengontrol lagu, tinjau akses pemutar di SELA.',
+  limited:'Edisi Player membuka layanan. Gunakan edisi lengkap untuk kontrol sesi.',
+  web:'Halaman web dibuka. Tekan putar di sana. Kontrol browser bisa berbeda.',
+  paused:'Lagu dijeda. Periksa judul sebelum melanjutkan.',
+  buffering:'Pemutar sedang memuat audio…',
+  stalled:'Pemutar masih memuat setelah 8 detik. Cek apakah lagu berjalan di aplikasi asal.',
+  stationary:'Pemutar melaporkan sedang memutar, tetapi posisi yang dibagikan tidak maju.',
+  unavailable:'Sesi terdeteksi. Judul atau posisi belum tersedia di SELA.',
+  unknown:'Pemutar tidak membagikan posisi lagu.',
+  unchanged:'Lagu sebelumnya masih aktif. Pilih lagu yang kamu cari di hasil pencarian.',
+  different:'Trek yang diputar berbeda dari tautan. Buka lagu di aplikasi asal.',
+  error:'Pemutar melaporkan kesalahan. Buka aplikasinya untuk melihat penyebabnya.'
+ }
+ function inspect(force=false){
+  const now=Date.now()
+  if(!provider||!enabled[provider])return
+  if(force||env.provider!==provider||now-checkedAt>3500){
+   checkedAt=now
+   try{env=JSON.parse(Sela.inspectPlayer(provider))}catch{env={}}
+   env.provider=provider
+  }
+ }
+ function refreshConnection(data,received=false){
+  if(page!=='search'||hub.hidden||!provider||!enabled[provider])return
+  const box=$('connection')
+  if(!box)return
+  const now=Date.now(),name=providers[provider]
+  inspect()
+  const current=data?.app===Handoff.services[provider]?data:null
+  const task=request?.provider===provider?request:null
+  if(task&&received)task.status=Handoff.observe(task,data,env,now)
+  const state=task?.status||(current?.buffering?'buffering':current?.playing?'active':current?'paused':
+   env.installed===false?'missing':env.access===false?'access':env.state==='error'?'error':'')
+  const silent=env.muted||env.volume===0
+  if(task&&state==='progress'&&!opened&&pop.hidden&&followPackage===task.pkg&&now-task.start<90000){
+   followPackage=''
+   if(!silent&&!env.external){hideHub();return}
+  }
+  const retry=task?.route==='session'&&task.term&&['absent','paused','stalled','unchanged','different','stationary','error','unknown'].includes(state)
+  const marker=JSON.stringify([state,env,current?.title,current?.generation,current?.remote?.toggle,routeProblem,retry,!!task])
+  if(panelKey===marker)return
+  panelKey=marker
+  const caption=routeProblem||hints[state]||(current?'Sesi aktif':'')
+  box.replaceChildren()
+  if(caption)box.append(el('div','reply',caption))
+  if(current){
+   const open=btn('Lihat lirik','',hideHub,'item',true)
+   open.append(description(current.title,current.artist||name),icon('arrow'))
+   box.append(open)
+   if(!current.playing&&!current.buffering&&current.remote?.toggle){
+    box.append(btn('Lanjutkan lagu ini','play',()=>remote('play',0,current.generation),'wide'))
+   }
+  }
+  if(retry){
+   const link=/^https:\/\//i.test(task.term)
+   box.append(btn(link?'Buka langsung di aplikasi':'Coba lewat Android','arrow',
+    ()=>platformAction(link?'openLink':'intent'),'wide'))
+  }
+  const networkLabel={offline:'Tanpa jaringan',wifi:'Wi-Fi',cellular:'Data seluler',other:'Jaringan'}[env.network]
+  const net=networkLabel&&networkLabel+(env.network==='offline'?'':env.validated?' terhubung':' belum terverifikasi')
+  if(silent||env.external)box.append(el('small','warning',env.external?'Audio diarahkan ke perangkat lain. Periksa perangkat di aplikasi musik.':'Volume media sedang mati. Periksa tombol volume dan keluaran audio HP.'))
+  if(net||env.maxVolume){
+   box.append(el('small','readout',[net,env.maxVolume?'Volume '+env.volume+'/'+env.maxVolume:''].filter(Boolean).join('  ·  ')))
+  }
+ }
+ function clearRoute(){
+  request=null;sent=null;followPackage='';routeProblem='';panelKey=''
+ }
+ window.routeError=({message})=>{
+  clearRoute();routeProblem=message;refreshConnection(track);notify(message)
+ }
+ window.streamRoute=({pkg,route,previous,provider:key})=>{
+  if(!provider||key&&provider!==key||pkg!==Handoff.services[provider])return
   close();demo=manual=false;importing=null;awaited=''
-  followPackage=pkg;auto=false
-  if(route==='session')notify('Judul dikirim ke pemutar aktif. Jika lagu tidak berubah, buka pencarian layanan.')
-  else if(route==='web')notify('Permintaan dibuka lewat web. Sesi media bergantung pada browser.')
-  else if(route==='search')notify('Pilih lagu di aplikasi musik lalu kembali ke SELA.')
-  else notify('Permintaan dikirim. Kembali ke SELA untuk melihat lirik.')
-  setTimeout(()=>{if(followPackage===pkg)followPackage=''},90000)
+  followPackage=pkg;auto=false;routeProblem='';checkedAt=0
+  request=Handoff.begin(provider,route,previous||sent?.before||track,sent?.term||query.value.trim(),Date.now())
+  sent=null
+  refreshConnection(track,true)
  }
  function browseService(key){
-  provider=key;query.value='';goto('search')
+  clearRoute();provider=key;query.value='';goto('search')
  }
  function platformAction(mode){
   const term=query.value.trim()
-  if(!term){query.focus();return}
+  if(!term&&mode!=='app'){query.focus();return}
   if(!enabled[provider]||!providers[provider])return
-  if(mode!=='link'&&term.length>180){notify('Gunakan judul hingga 180 karakter.');return}
-  query.blur()
+  if(!['link','openLink','app'].includes(mode)&&term.length>180){notify('Gunakan judul hingga 180 karakter.');return}
+  query.blur();clearRoute()
+  const attempt=sent={term,before:track}
   Sela.streaming(provider,mode,term)
+  setTimeout(()=>{
+   if(sent===attempt)window.routeError({message:'Android belum merespons. Coba buka aplikasi musik langsung.'})
+  },8000)
  }
+ window.toneStatus=({message})=>{
+  const status=$('toneResult')
+  const copy={started:'Nada uji diputar selama 2 detik…',
+   advanced:'Waktu audio maju. Kalau nadanya tidak terdengar, periksa volume media dan Bluetooth.',
+   stopped:'Nada uji belum berjalan. Periksa keluaran media perangkat.'}[message]
+  if(status)status.textContent=copy
+  else if(copy)notify(copy)
+ }
+ function testOutput(){
+  modal('Tes suara')
+  card.append(el('small','','Atur volume rendah dulu. SELA akan memutar nada lembut selama 2 detik tanpa internet.'))
+  const result=el('p');result.id='toneResult';result.setAttribute('role','status')
+  option('Putar nada uji','play',()=>Sela.testTone(),'cta')
+  card.append(result)
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){checkedAt=0;refreshConnection(track)}
+ })
  function sourceTabs(){
   const row=el('div','tabs sources')
   for(const key of ['',...Object.keys(providers)]){
    const b=btn(providers[key]||'Koleksi','',()=>{
-    provider=key
+    clearRoute();provider=key
     if(!key&&query.value.trim().startsWith('https://'))query.value=''
     render();query.focus()
    })
@@ -463,7 +571,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    content.append(el('p','','Aktifkan untuk mencari atau membuka tautan lewat '+name+'. Pemutaran tetap di aplikasi asal.'),
     btn('Aktifkan '+name,'add',()=>activate(provider),'wide cta'))
   }else{
-   content.append(el('p','',link?'Buka tautan dengan aplikasi resmi.':'Kirim judul ke '+name+'. Jika putar langsung tidak didukung, pilih lagu dari hasil pencarian di sana.'))
+   const connection=el('div');connection.id='connection';connection.setAttribute('aria-live','polite')
+   content.append(connection,el('p','',link?'Buka tautan dengan aplikasi resmi.':'Musik diputar di '+name+'. Kembali ke SELA untuk lirik.'))
    const main=link?btn('Buka tautan','link',()=>platformAction('link'),'wide cta'):btn('Coba putar','play',()=>platformAction('play'),'wide cta')
    main.disabled=!term;content.append(main)
    if(!link){
@@ -472,10 +581,15 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    }
   }
   body.append(content)
-  if(stageBuild)empty('Edisi Player dapat membuka layanan. Kontrol sesi Android tersedia di edisi lengkap.')
-  else{
-   empty('Setelah lagu berjalan, kembali ke SELA untuk melihat lirik. Kontrol mengikuti dukungan pemutar dan perlu akses sesi media.')
-   body.append(btn('Akses pemutar','sliders',()=>settings('permission'),'subtle'))
+  if(enabled[provider]){
+   panelKey='';refreshConnection(track)
+   const tools=el('div','quickCheck')
+   if(env.installed!==false)tools.append(btn('Buka '+name,'arrow',()=>platformAction('app'),'subtle'))
+   tools.append(btn('Tes suara','music',testOutput,'subtle'))
+   if(!stageBuild)tools.append(btn('Akses pemutar','sliders',()=>settings('permission'),'subtle'))
+   body.append(tools)
+   if(stageBuild)empty('Edisi Player membuka layanan. Untuk kontrol sesi Android gunakan edisi lengkap.')
+   else if(env.access!==false)empty('Jika lagu belum mulai, pilih hasil pencarian di aplikasi musik. Kontrol mengikuti izin pemutar.')
   }
  }
  query.onkeydown=e=>{
@@ -509,7 +623,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   option('Nonaktifkan','close',()=>{
    delete enabled[key];save('providers',enabled)
    if(provider===key)provider=''
-   if(followPackage)followPackage=''
+   clearRoute()
    close();render();notify(name+' dinonaktifkan')
   })
  }
@@ -524,6 +638,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    sources.append(box)
   }
   body.append(sources,el('small','streamInfo',stageBuild?'Buka pencarian di layanan resmi. Edisi lengkap juga dapat mengontrol sesi Android.':'Cari dari SELA, putar di aplikasi resmi. Kembali ke SELA untuk lirik dan kontrol yang tersedia.'))
+  body.append(btn('Tes suara','music',testOutput,'subtle'))
   heading('Audio pribadi')
   const direct=el('div','streamShortcuts')
   direct.append(btn('Tautan audio','link',streamDialog),btn('Cloud','cloud',()=>Sela.choose('cloud')))
@@ -592,7 +707,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  for(const [key,label] of [['home','Beranda'],['search','Cari'],['library','Koleksi'],['plugin','Ekstensi']]){
   const b=btn(label,key,()=>goto(key));b.dataset.page=key;$('destinations').append(b)
  }
- $('lens').append(icon('search'));query.oninput=search
+ $('lens').append(icon('search'));query.oninput=()=>{clearRoute();search()}
  hub.addEventListener('pointerdown',()=>{auto=false;followPackage=''})
  hub.hidden=false;$('screen').inert=true;$('screen').setAttribute('aria-hidden','true');render()
  return {sync,leave:hideHub,back,browsing:()=>!hub.hidden,

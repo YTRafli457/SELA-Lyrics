@@ -21,6 +21,11 @@ public final class MainActivity extends Activity {
     private WebView view;
     private boolean live, ready;
     private SessionSource source;
+    private SoundCheck sound;
+    private String handoff="";
+    private long handoffUntil;
+    private boolean oldPlaying;
+    private int oldGeneration;
     private int importId, photoId;
     private String trackId="";
     private Future<?> artwork;
@@ -30,6 +35,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         source = new SessionSource(this);
+        sound=new SoundCheck(main,status->notifyUI("toneStatus",status,null));
         view = new WebView(this);
         view.setBackgroundColor(0xff100f19);
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
@@ -83,7 +89,23 @@ public final class MainActivity extends Activity {
         public void run(){
             if(!live||!ready)return;
             try{
-                JSONObject data=Playback.current==null?source.readSession():Playback.current.snapshot();
+                JSONObject data;
+                Playback local=Playback.current;
+                if(local==null)data=source.readSession();
+                else{
+                    data=local.snapshot();
+                    if(!handoff.isEmpty()&&SystemClock.elapsedRealtime()<handoffUntil){
+                        try{
+                            JSONObject external=source.readSession();
+                            if(handoff.equals(external.optString("app"))&&external.optBoolean("playing")
+                                &&(!oldPlaying||oldGeneration!=external.optInt("generation"))){
+                                handoff="";
+                                local.command("stop",0);
+                                data=external;
+                            }
+                        }catch(Exception ignored){} // Session permission may have changed. Keep the local player.
+                    }
+                }
                 trackId=data.optString("trackId");
                 queryTitle=data.optString("title");queryArtist=data.optString("artist");
                 send("session",data);
@@ -93,7 +115,7 @@ public final class MainActivity extends Activity {
     };
     private void refresh(){main.removeCallbacks(poll);if(live&&ready)main.post(poll);}
     @Override protected void onResume(){super.onResume();live=true;view.onResume();refresh();}
-    @Override protected void onPause(){live=false;main.removeCallbacks(poll);view.onPause();super.onPause();}
+    @Override protected void onPause(){live=false;sound.close();main.removeCallbacks(poll);view.onPause();super.onPause();}
     @Override protected void onDestroy(){
         source.close();additions.shutdownNow();io.shutdownNow();ready=false;main.removeCallbacksAndMessages(null);
         view.removeJavascriptInterface("Sela");view.destroy();view=null;super.onDestroy();
@@ -127,7 +149,7 @@ public final class MainActivity extends Activity {
                 .appendQueryParameter("track_name",title).appendQueryParameter("artist_name",artist).build();
             conn=(HttpURLConnection)new URL(u.toString()).openConnection();
             conn.setConnectTimeout(6000);conn.setReadTimeout(8000);conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.4 (https://github.com/YTRafli457/SELA-Lyrics)");
+            conn.setRequestProperty("User-Agent","SELA Lyrics Android/0.4.1 (https://github.com/YTRafli457/SELA-Lyrics)");
             if(conn.getResponseCode()!=200)throw new IOException();
             result(id,"remote",read(conn.getInputStream(),2097152));
         }catch(Exception e){result(id,"network","");}
@@ -202,22 +224,35 @@ public final class MainActivity extends Activity {
             if(!live)return;
             try{
                 String id=Catalog.get(MainActivity.this).addStream(url,title,artist);
+                handoff="";
                 send("streamSaved",new JSONObject().put("id",id));
                 collection("");
                 Playback.begin(MainActivity.this,id,new org.json.JSONArray().put(id).toString());
             }catch(IllegalStateException full){notifyUI("musicEvent","Koleksi sudah penuh.",null);}
             catch(Exception e){notifyUI("musicEvent","Isi judul dan tautan HTTPS langsung ke file audio tanpa parameter.",null);}
         });}
+        @JavascriptInterface public String inspectPlayer(String key){
+            try{return Streaming.inspect(MainActivity.this,source,key).toString();}
+            catch(Exception unavailable){return "{}";}
+        }
+        @JavascriptInterface public void testTone(){main.post(()->{if(live)sound.start();});}
         @JavascriptInterface public void streaming(String key,String mode,String term){main.post(()->{
             if(!live)return;
             try{
+                String pkg=Streaming.target(key);
+                JSONObject previous=new JSONObject();
+                try{previous=source.readSession();}catch(Exception ignored){}
                 JSONObject result=Streaming.open(MainActivity.this,source,key,mode,term);
-                if(Playback.current!=null)Playback.current.command("stop",0);
-                source.prefer(result.getString("pkg"));
+                handoff=pkg;handoffUntil=SystemClock.elapsedRealtime()+90000;
+                oldPlaying=pkg.equals(previous.optString("app"))&&previous.optBoolean("playing");
+                oldGeneration=previous.optInt("generation");
+                if(oldPlaying)result.put("previous",previous);
+                source.prefer(pkg);
                 send("streamRoute",result);
+                refresh();
             }catch(IllegalArgumentException bad){
-                notifyUI("musicEvent","Judul atau tautan tidak cocok dengan layanan ini.",null);
-            }catch(Exception missing){notifyUI("musicEvent","Tidak ada aplikasi yang dapat membuka permintaan ini.",null);}
+                notifyUI("routeError","Judul atau tautan tidak cocok dengan layanan ini.",null);
+            }catch(Exception missing){notifyUI("routeError","Aplikasi tidak bisa dibuka. Pastikan layanan sudah terpasang dan aktif.",null);}
         });}
         @JavascriptInterface public void remote(int generation,String cmd,int value){main.post(()->{
             if(!live||Playback.current!=null)return;
@@ -226,6 +261,7 @@ public final class MainActivity extends Activity {
             main.postDelayed(MainActivity.this::refresh,160);
         });}
         @JavascriptInterface public void begin(String id,String ids){main.post(()->{
+            handoff="";
             if(live)Playback.begin(MainActivity.this,id,ids);
         });}
         @JavascriptInterface public void control(String action,int value){main.post(()->{

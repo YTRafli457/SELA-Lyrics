@@ -185,3 +185,14 @@
 .i.link{padding:0}
 #hub:not([hidden]):has(#mini:not([hidden])) ~ #popup[hidden] ~ #notice{bottom:151px}
 #popup:not([hidden]) ~ #notice{bottom:auto;top:14px}
+#connection{margin-top:14px}
+#connection:empty{display:none}
+#connection .reply,#connection .warning{margin:5px 0 9px;line-height:1.4;font-size:14px}
+#connection .readout,#connection .warning{display:block;font-size:12px;color:#d0cce1}
+#connection .warning{color:#ffdb9f}
+#connection .item{width:100%;justify-content:space-between;padding:8px 0;gap:12px;color:var(--tint);text-align:left}
+#connection .item .descriptor{flex:1}
+#connection .item .i{width:18px}
+.quickCheck{display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:flex-start}
+#toneResult{line-height:1.5;font-size:14px;max-width:100%;color:var(--lav)}
+#toneResult:empty{display:none}

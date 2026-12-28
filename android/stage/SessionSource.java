@@ -28,6 +28,7 @@ final class SessionSource extends BroadcastReceiver {
     boolean broadcastOnly(){return true;}
     void settings(){}
     void prefer(String pkg){}
+    void inspect(String pkg,JSONObject state) throws org.json.JSONException {state.put("mode","broadcast");}
     boolean playMatch(Intent intent){return false;}
     boolean command(int generation,String cmd,int value){return false;}
     android.graphics.Bitmap cover(){return null;}

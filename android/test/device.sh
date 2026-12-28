@@ -77,10 +77,15 @@ bash -x android/test/session.sh
 adb shell am force-stop studio.rafli.sela.android.stream
 adb install --no-incremental android/out/probe.apk
 adb shell am instrument -w -e revision "$GITHUB_SHA" studio.rafli.sela.test/studio.rafli.sela.android.Probe | tee checks/qa.log
-for f in playing library stream remote; do
+adb logcat -d -s SelaProbe:I | tee checks/signal.log
+adb shell dumpsys media.audio_flinger > checks/mixer.log
+for f in playing library stream remote sound; do
   adb pull /sdcard/Android/data/studio.rafli.sela.android.stream/files/$f.png checks/ || true
 done
 adb logcat -d -s chromium:E AndroidRuntime:E > checks/after-test.log
 cat checks/after-test.log
 if grep -E 'Uncaught|FATAL EXCEPTION' checks/after-test.log; then exit 1; fi
 grep -q PLAYER_OK checks/qa.log
+grep -q 'search SIGNAL_OK' checks/signal.log
+grep -q 'link SIGNAL_OK' checks/signal.log
+grep -q 'resume SIGNAL_OK' checks/signal.log

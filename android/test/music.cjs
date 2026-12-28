@@ -9,6 +9,8 @@ module.exports=async(browser,url)=>{
   window.Sela={broadcastOnly:()=>true,library(){},open(){},photo(){},fullscreen(){},cover(){},
    choose:kind=>calls.push(kind),control:(cmd,v)=>calls.push(cmd+':'+v),queue:()=>musicQueue({ids:['b','a']}),
    remote:(id,cmd,n)=>calls.push([id,cmd,n]),
+   inspectPlayer:()=>JSON.stringify({installed:true,mode:'session',access:true,volume:7,maxVolume:15,network:'wifi',validated:true}),
+   testTone:()=>window.toneStatus({message:'advanced'}),
    streaming:(key,mode,term)=>calls.push([key,mode,term]),
    streamFile:(url,title,artist)=>calls.push([url,title,artist]),
    paired:id=>response({id,type:'paired',text:'[00:00]Warna ungu\n[00:12]Warna lain'}),
@@ -113,7 +115,28 @@ module.exports=async(browser,url)=>{
  await p.fill('#query','Sore & Pagi')
  await button('Coba putar')
  assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['spotify','play','Sore & Pagi'])
+ await p.evaluate(()=>{
+  window.streamRoute({pkg:'com.spotify.music',route:'session'})
+  window.session({app:'com.spotify.music',title:'Tes',playing:false,buffering:true,position:0,duration:90000})
+ })
+ assert.match(await p.innerText('#connection'),/memuat audio/)
  await snap('stream-search')
+ await p.waitForTimeout(8100)
+ await p.evaluate(()=>window.session({...track}))
+ assert.match(await p.innerText('#connection'),/8 detik/)
+ assert(await p.isVisible('#hub'))
+ await snap('stream-retry')
+ await button('Coba lewat Android')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['spotify','intent','Sore & Pagi'])
+ await p.evaluate(()=>{
+  window.streamRoute({pkg:'com.spotify.music',route:'play'})
+  window.session({...track,buffering:false,generation:8,remote:{toggle:true}})
+ })
+ await button('Lanjutkan lagu ini')
+ assert.deepEqual(await p.evaluate(()=>calls.at(-1)),[8,'play',0])
+ await button('Tes suara');await button('Putar nada uji')
+ assert.match(await p.innerText('#toneResult'),/Waktu audio maju/)
+ await button('Tutup')
  await button('YouTube Music')
  await p.fill('#query','https://music.youtube.com/watch?v=abcdefghijk')
  await button('Buka tautan')
@@ -122,6 +145,8 @@ module.exports=async(browser,url)=>{
   window.streamRoute({pkg:'com.google.android.apps.youtube.music',route:'link'})
   window.session({app:'com.google.android.apps.youtube.music',title:'Tes sesi',artist:'Studio',duration:90000,playing:true,position:2500,speed:1,generation:81,remote:{toggle:true,seek:true,next:true}})
  })
+ assert(await p.isVisible('#hub'))
+ await p.evaluate(()=>window.session({...track,position:3300}))
  assert(!await p.isVisible('#hub'))
  assert(await p.isVisible('#remoteKeys'))
  assert(!await p.isVisible('#transport'))

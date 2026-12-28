@@ -1,3 +1,4 @@
+require("./handoff.cjs")
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const el=()=>({hidden:false,classList:{toggle(){},remove(){},add(){}},children:[],dataset:{},setAttribute(){}})
 const nodes={}, get=id=>nodes[id]??=el()

@@ -28,25 +28,89 @@ final class SessionSource {
     private int revision;
     private String preferred="";
     private String currentItem="";
-    void prefer(String pkg){preferred=pkg;}
+    private long preferredUntil;
+    void prefer(String pkg){preferred=pkg;preferredUntil=SystemClock.elapsedRealtime()+90000;}
+    private boolean allowed(){
+        return activity.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(access);
+    }
+    private static String status(PlaybackState p){
+        if(p==null)return "none";
+        switch(p.getState()){
+            case PlaybackState.STATE_PLAYING:return "playing";
+            case PlaybackState.STATE_BUFFERING:
+            case PlaybackState.STATE_CONNECTING:return "buffering";
+            case PlaybackState.STATE_ERROR:return "error";
+            case PlaybackState.STATE_PAUSED:return "paused";
+            default:return "stopped";
+        }
+    }
+    // Also report sessions that have not published title/artist yet. They cannot
+    // drive timed lyrics, but distinguish buffering from a missing connection.
+    void inspect(String pkg,JSONObject out) throws org.json.JSONException {
+        out.put("mode","session").put("access",allowed());
+        if(!out.optBoolean("access"))return;
+        int best=-1;
+        try{
+            for(MediaController c:sessions.getActiveSessions(access)){
+                if(!pkg.equals(c.getPackageName()))continue;
+                PlaybackState p=c.getPlaybackState();
+                String state=status(p);
+                int score="playing".equals(state)?4:"buffering".equals(state)?3:"paused".equals(state)?2:1;
+                if(score<=best)continue;
+                best=score;
+                MediaController.PlaybackInfo info=c.getPlaybackInfo();
+                out.put("state",state).put("external",info!=null&&info.getPlaybackType()==MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE);
+            }
+        }catch(SecurityException refused){out.put("access",false);}
+    }
     // Prefer a capable session in the chosen app. Otherwise let Android
     // deliver the search intent or open that service's search page.
     boolean playMatch(Intent intent){
-        if(!android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH.equals(intent.getAction()))return false;
         String query=intent.getStringExtra(android.app.SearchManager.QUERY);
-        if(query==null||query.trim().isEmpty())return false;
+        boolean search=android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH.equals(intent.getAction());
+        android.net.Uri uri=intent.getData();
+        if(search){
+            if(query==null||query.trim().isEmpty())return false;
+        }else if(!Intent.ACTION_VIEW.equals(intent.getAction())||uri==null||!"https".equals(uri.getScheme()))return false;
         try{
-            if(!activity.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(access))return false;
+            if(!allowed())return false;
             for(MediaController c:sessions.getActiveSessions(access)){
                 if(!c.getPackageName().equals(intent.getPackage()))continue;
                 PlaybackState s=c.getPlaybackState();
-                if(s!=null&&(s.getActions()&PlaybackState.ACTION_PLAY_FROM_SEARCH)!=0){
-                    c.getTransportControls().playFromSearch(query,null);
+                if(s==null)continue;
+                MediaMetadata m=c.getMetadata();
+                if(m!=null&&s.getState()==PlaybackState.STATE_PAUSED){
+                    String id=Artwork.trackId(text(m,MediaMetadata.METADATA_KEY_MEDIA_ID));
+                    String title=text(m,MediaMetadata.METADATA_KEY_TITLE);
+                    String artist=text(m,MediaMetadata.METADATA_KEY_ARTIST);
+                    boolean same=search?query.equalsIgnoreCase(title)||query.equalsIgnoreCase(title+" "+artist)
+                        :!id.isEmpty()&&Artwork.link(id).equals(uri.toString());
+                    if(same&&transport(c,s,true))return true;
+                }
+                if(search&&(s.getActions()&PlaybackState.ACTION_PLAY_FROM_SEARCH)!=0){
+                    c.getTransportControls().playFromSearch(query,intent.getExtras());
+                    return true;
+                }
+                if(!search&&(s.getActions()&PlaybackState.ACTION_PLAY_FROM_URI)!=0){
+                    c.getTransportControls().playFromUri(uri,null);
                     return true;
                 }
             }
         }catch(RuntimeException ignored){}
         return false;
+    }
+    private static boolean transport(MediaController c,PlaybackState state,boolean play){
+        long a=state.getActions();
+        if((a&(play?PlaybackState.ACTION_PLAY:PlaybackState.ACTION_PAUSE))!=0){
+            if(play)c.getTransportControls().play();else c.getTransportControls().pause();
+            return true;
+        }
+        if((a&PlaybackState.ACTION_PLAY_PAUSE)==0||
+           state.getState()!=(play?PlaybackState.STATE_PAUSED:PlaybackState.STATE_PLAYING))return false;
+        int key=android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        boolean down=c.dispatchMediaButtonEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,key));
+        boolean up=c.dispatchMediaButtonEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,key));
+        return down&&up;
     }
     // Reject stale controls when an external player/track changed after the last WebView update.
     boolean command(int generation,String cmd,int value){
@@ -60,12 +124,8 @@ final class SessionSource {
             long a=state.getActions();
             MediaController.TransportControls t=selected.getTransportControls();
             switch(cmd){
-                case "play":
-                    if((a&(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PLAY_PAUSE))==0)return false;
-                    t.play();return true;
-                case "pause":
-                    if((a&(PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE))==0)return false;
-                    t.pause();return true;
+                case "play":return transport(selected,state,true);
+                case "pause":return transport(selected,state,false);
                 case "next":
                     if((a&PlaybackState.ACTION_SKIP_TO_NEXT)==0)return false;
                     t.skipToNext();return true;
@@ -107,10 +167,12 @@ final class SessionSource {
             MediaMetadata m=c.getMetadata();
             if(p==null||m==null)continue;
             boolean playing=p.getState()==PlaybackState.STATE_PLAYING;
-            if(!playing&&p.getState()!=PlaybackState.STATE_PAUSED&&p.getState()!=PlaybackState.STATE_BUFFERING)continue;
+            boolean buffering="buffering".equals(status(p));
+            if(!playing&&!buffering&&p.getState()!=PlaybackState.STATE_PAUSED)continue;
             String title=text(m,MediaMetadata.METADATA_KEY_TITLE);
             if(title.isEmpty())title=text(m,MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-            int score=SessionClock.priority(c.getPackageName(),playing)+(playing?2:0)+(c.getPackageName().equals(preferred)?2:0);
+            boolean requested=c.getPackageName().equals(preferred)&&SystemClock.elapsedRealtime()<preferredUntil;
+            int score=SessionClock.priority(c.getPackageName(),playing)+(playing?3:0)+(requested?2:0);
             if(title.isEmpty()||score<=best)continue;
             best=score;
             selected=c;currentItem=item(m);
@@ -129,7 +191,8 @@ final class SessionSource {
             if(art==null)art=m.getBitmap(MediaMetadata.METADATA_KEY_ART);
             if(art==null)art=m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
             String id=Artwork.trackId(text(m,MediaMetadata.METADATA_KEY_MEDIA_ID));
-            data.put("trackId",id).put("hasCover",art!=null);
+            data.put("trackId",id).put("hasCover",art!=null).put("buffering",buffering)
+                .put("reportedPosition",p.getPosition()).put("reportedAt",p.getLastPositionUpdateTime());
             data.put("app",c.getPackageName()).put("title",title).put("artist",artist)
                 .put("album",text(m,MediaMetadata.METADATA_KEY_ALBUM)).put("playing",playing)
                 .put("duration",Math.max(0,duration)).put("speed",speed)

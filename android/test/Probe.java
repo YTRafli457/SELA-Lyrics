@@ -31,13 +31,16 @@ public final class Probe extends Instrumentation {
         Uri uri=ctx.getContentResolver().insert(audio?MediaStore.Audio.Media.EXTERNAL_CONTENT_URI:MediaStore.Downloads.EXTERNAL_CONTENT_URI,info);
         try(OutputStream out=ctx.getContentResolver().openOutputStream(uri)){
             if(audio){
-                // 30 seconds of digital silence. No music, network or microphone.
+                // 30 seconds of a low-level synthetic diagnostic signal.
                 int length=30*8000*2;
                 ByteBuffer h=ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
                 h.put("RIFF".getBytes()).putInt(length+36).put("WAVEfmt ".getBytes()).putInt(16);
                 h.putShort((short)1).putShort((short)1).putInt(8000).putInt(16000).putShort((short)2).putShort((short)16);
                 h.put("data".getBytes()).putInt(length);
-                out.write(h.array());out.write(new byte[length]);
+                out.write(h.array());
+                ByteBuffer samples=ByteBuffer.allocate(length).order(ByteOrder.LITTLE_ENDIAN);
+                for(int i=0;i<length/2;i++)samples.putShort((short)(2100*Math.sin(2*Math.PI*i*440/8000)));
+                out.write(samples.array());
             }else out.write("[00:00.00]Langit mulai ungu\n[00:05.00]Lampu kota menyala\n[00:15.00]Tes posisi".getBytes("UTF-8"));
         }
         return uri;
@@ -93,7 +96,17 @@ public final class Probe extends Instrumentation {
             });
             check(match.get(4,TimeUnit.SECONDS),"Route search only to selected app");
             Thread.sleep(1650);
-            check("true".equals(js("track.position===33000 && !track.playing")),"Session play from search");
+            check("true".equals(js("track.position>33000 && track.playing")),"Session play from search");
+            CompletableFuture<Boolean> linked=new CompletableFuture<>();
+            runOnMainSync(()->{
+                SessionSource source=new SessionSource(screen);
+                Intent request=Streaming.request("ytmusic","link","https://youtu.be/abcdefghijk");
+                linked.complete(!source.playMatch(request)&&source.playMatch(request.setPackage("studio.rafli.fixture")));
+                source.close();
+            });
+            check(linked.get(4,TimeUnit.SECONDS),"Session link dispatch to selected player only");
+            Thread.sleep(1700);
+            check("true".equals(js("track.position>55000 && track.playing")),"Session play from URI");
             for(String cmd:new String[]{"pause","seek","next","prev","play"}){
                 js("Sela.remote(track.generation,'"+cmd+"',23000)");
                 long expected=cmd.equals("pause")?16000:cmd.equals("seek")?23000:cmd.equals("next")?44000:4000;
@@ -102,7 +115,17 @@ public final class Probe extends Instrumentation {
                 for(int i=0;i<10&&!passed;i++){Thread.sleep(300);passed="true".equals(js(condition));}
                 check(passed,"Remote "+cmd);
             }
-            js("$('goHome').click()");Thread.sleep(600);
+            Thread.sleep(1100);
+            js("Sela.remote(track.generation,'pause',0)");
+            Thread.sleep(900);
+            check("true".equals(js("!track.playing")),"Fixture paused for local tests");
+            check("true".equals(js("JSON.parse(Sela.inspectPlayer('spotify')).access && JSON.parse(Sela.inspectPlayer('ytmusic')).maxVolume>0")),"Native access and volume diagnostics");
+            js("$('goHome').click();document.querySelector('[data-page=plugin]').click();document.querySelector('[aria-label=\\\"Tes suara\\\"]').click();document.querySelector('[aria-label=\\\"Putar nada uji\\\"]').click()");
+            Thread.sleep(2800);
+            snap("sound");
+            check("true".equals(js("document.getElementById('toneResult')?.textContent.includes('Waktu audio maju')")),"On-device AudioTrack tone via UI");
+            js("document.querySelector('#popCard .action').click();document.querySelector('[data-page=home]').click()");
+            Thread.sleep(600);
             snap("library");
             check("2".equals(js("document.querySelectorAll('#hub .songRow').length")),"WebView library");
             js("document.querySelectorAll('#hub .songRow .item')[1].click()");
@@ -141,13 +164,13 @@ public final class Probe extends Instrumentation {
                 check(refused,"Invalid personal URL rejected");
             }
             check(revision!=null&&revision.matches("[0-9a-f]{40}"),"Fixture revision");
-            String url="https://raw.githubusercontent.com/YTRafli457/SELA-Lyrics/"+revision+"/android/test/silence.wav";
-            js("Sela.streamFile('"+url+"','Tes senyap','Rafli Studio')");
+            String url="https://raw.githubusercontent.com/YTRafli457/SELA-Lyrics/"+revision+"/android/test/check.wav";
+            js("Sela.streamFile('"+url+"','Tes nada','Rafli Studio')");
             for(int attempt=0;attempt<40;attempt++){
                 advance(null,0,400);
                 if(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("position")>100)break;
             }
-            check(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("duration")==6000,"HTTPS silence playback");
+            check(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("duration")==6000,"HTTPS 440 Hz WAV playback");
             check(!cat.all().toString().contains("https://"),"Private stream location");
             snap("stream");
             int before=state.getInt("position");

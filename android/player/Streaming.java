@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.SearchManager;
 import android.content.Intent;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.media.AudioManager;
 import android.provider.MediaStore;
 import org.json.JSONObject;
 import java.util.List;
@@ -72,12 +75,44 @@ final class Streaming {
             :Uri.parse("https://music.youtube.com/search").buildUpon().appendQueryParameter("q",q).build();
         return new Intent(Intent.ACTION_VIEW,url).setPackage(pkg);
     }
+    static JSONObject inspect(Activity activity,SessionSource source,String key) throws Exception {
+        String pkg=target(key);
+        JSONObject state=new JSONObject().put("provider",key);
+        try{
+            state.put("installed",activity.getPackageManager().getApplicationInfo(pkg,0).enabled);
+        }catch(android.content.pm.PackageManager.NameNotFoundException e){state.put("installed",false);}
+        try{
+            ConnectivityManager cm=activity.getSystemService(ConnectivityManager.class);
+            android.net.Network net=cm.getActiveNetwork();
+            NetworkCapabilities caps=net==null?null:cm.getNetworkCapabilities(net);
+            String type=caps==null?"offline":caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)?"wifi":
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)?"cellular":"other";
+            state.put("network",type).put("validated",caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+        }catch(RuntimeException ignored){}
+        AudioManager am=activity.getSystemService(AudioManager.class);
+        state.put("volume",am.getStreamVolume(AudioManager.STREAM_MUSIC))
+            .put("maxVolume",am.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
+            .put("muted",am.isStreamMute(AudioManager.STREAM_MUSIC));
+        source.inspect(pkg,state);
+        return state;
+    }
     private static boolean launch(Activity activity,Intent request){
         try{activity.startActivity(request);return true;}catch(RuntimeException e){return false;}
     }
     static JSONObject open(Activity activity,SessionSource source,String key,String mode,String term) throws Exception {
+        String pkg=target(key);
+        if("app".equals(mode)){
+            Intent open=activity.getPackageManager().getLaunchIntentForPackage(pkg);
+            if(open==null||!launch(activity,open))throw new IllegalStateException();
+            return result(key,"app");
+        }
+        // A manual retry through Android can recover from a session which advertises
+        // playFromSearch / playFromUri but ignores the call. Never retry on a timer.
+        boolean direct="intent".equals(mode)||"openLink".equals(mode);
+        if(direct)mode="intent".equals(mode)?"play":"link";
         Intent action=request(key,mode,term);
-        if("play".equals(mode)&&source.playMatch(action))return result(key,"session");
+        if(!direct&&("play".equals(mode)||"link".equals(mode))&&source.playMatch(action))
+            return result(key,"session");
         String route=mode;
         if(!launch(activity,action)){
             if("play".equals(mode)){
