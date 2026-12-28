@@ -109,7 +109,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function goto(next,list=null){
   if(next!=='search')clearRoute()
-  auto=false;close();group=list;page=next
+  auto=false;close();notify('');group=list;page=next
   if(next!=='search')query.value=''
   render();$('browse').scrollTop=0
   if(next==='search')query.focus()
@@ -282,6 +282,18 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   }
   if(own?.stream&&own.duration>0&&byId.has(own.localId))byId.get(own.localId).duration=own.duration
   refreshConnection(data,true)
+  const stalledService=Object.keys(providers).find(k=>Handoff.services[k]===data?.app)
+  const check=$('checkPlayback')
+  check.hidden=!(stalledService&&data.buffering)
+  if(!check.hidden){
+   const caption='Cek '+providers[stalledService]
+   if(check.textContent!==caption)check.textContent=caption
+   check.onclick=()=>{
+    if(provider!==stalledService){clearRoute();query.value=''}
+    provider=stalledService
+    home();goto('search');query.blur()
+   }
+  }
   if(own&&(awaited===own.localId||changed&&own.playing)){
    recent=[own.localId,...recent.filter(i=>i!==own.localId)].slice(0,60)
    save('recent',recent)
@@ -317,7 +329,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   miniKey=mk;mini.hidden=!data;mini.replaceChildren()
   if(!data)return
   const open=btn('Lihat lirik','',()=>{savedScroll=$('browse').scrollTop;hideHub()},'item',true)
-  open.append(cover(own?{...own,id:own.localId}:data),description(data.title,data.artist||'SELA Lyrics'))
+  open.append(cover(own?{...own,id:own.localId}:data),description(data.title,data.artist||names[data.app]||'SELA Lyrics'))
   mini.append(open)
   if(own)mini.append(glyph(own.playing?'Jeda':'Putar',own.playing?'pause':'play',()=>send('toggle')),glyph('Berikutnya','next',()=>send('next')))
   else if(data.remote?.toggle){
@@ -462,7 +474,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(page!=='search'||hub.hidden||!provider||!enabled[provider])return
   const box=$('connection')
   if(!box)return
-  const now=Date.now(),name=providers[provider]
+  const now=Date.now()
   inspect()
   const current=data?.app===Handoff.services[provider]?data:null
   const task=request?.provider===provider?request:null
@@ -479,6 +491,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(panelKey===marker)return
   panelKey=marker
   const caption=routeProblem||hints[state]||(current?'Sesi aktif':'')
+  const attempt=$('serviceAttempt')
+  if(attempt)attempt.hidden=!!retry
   box.replaceChildren()
   if(caption)box.append(el('div','reply',caption))
   if(current){
@@ -492,7 +506,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(retry){
    const link=/^https:\/\//i.test(task.term)
    box.append(btn(link?'Buka langsung di aplikasi':'Coba lewat Android','arrow',
-    ()=>platformAction(link?'openLink':'intent'),'wide'))
+    ()=>platformAction(link?'openLink':'intent'),'wide cta'))
   }
   const networkLabel={offline:'Tanpa jaringan',wifi:'Wi-Fi',cellular:'Data seluler',other:'Jaringan'}[env.network]
   const net=networkLabel&&networkLabel+(env.network==='offline'?'':env.validated?' terhubung':' belum terverifikasi')
@@ -523,7 +537,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(!term&&mode!=='app'){query.focus();return}
   if(!enabled[provider]||!providers[provider])return
   if(!['link','openLink','app'].includes(mode)&&term.length>180){notify('Gunakan judul hingga 180 karakter.');return}
-  query.blur();clearRoute()
+  query.blur();clearRoute();notify('')
   const attempt=sent={term,before:track}
   Sela.streaming(provider,mode,term)
   setTimeout(()=>{
@@ -574,7 +588,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    const connection=el('div');connection.id='connection';connection.setAttribute('aria-live','polite')
    content.append(connection,el('p','',link?'Buka tautan dengan aplikasi resmi.':'Musik diputar di '+name+'. Kembali ke SELA untuk lirik.'))
    const main=link?btn('Buka tautan','link',()=>platformAction('link'),'wide cta'):btn('Coba putar','play',()=>platformAction('play'),'wide cta')
-   main.disabled=!term;content.append(main)
+   main.id='serviceAttempt';main.disabled=!term;content.append(main)
    if(!link){
     const find=btn('Cari di '+name,'search',()=>platformAction('search'),'wide')
     find.disabled=!term;content.append(find)

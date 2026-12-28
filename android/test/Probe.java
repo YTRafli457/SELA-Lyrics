@@ -62,6 +62,13 @@ public final class Probe extends Instrumentation {
         });
         return result.get(5,TimeUnit.SECONDS);
     }
+    private boolean until(String expression,int retries) throws Exception{
+        for(int i=0;i<retries;i++){
+            if("true".equals(js(expression)))return true;
+            Thread.sleep(200);
+        }
+        return false;
+    }
     private void snap(String name) throws Exception{
         Bitmap photo=getUiAutomation().takeScreenshot();
         try(FileOutputStream out=new FileOutputStream(new File(ctx.getExternalFilesDir(null),name+".png"))){
@@ -97,6 +104,10 @@ public final class Probe extends Instrumentation {
             check(match.get(4,TimeUnit.SECONDS),"Route search only to selected app");
             Thread.sleep(1650);
             check("true".equals(js("track.position>33000 && track.playing")),"Session play from search");
+            // Bind only this in-memory test observer to the CI player. Keep the
+            // provider package allowlist and actual Android permissions unchanged.
+            js("window.trial=Handoff.begin('spotify','session',null,'SELA fixture',Date.now());trial.pkg='studio.rafli.fixture';Handoff.observe(trial,track,{},Date.now())");
+            check(until("Handoff.observe(trial,track,{},Date.now())==='progress'",13),"Progress from Android session clock in WebView");
             CompletableFuture<Boolean> linked=new CompletableFuture<>();
             runOnMainSync(()->{
                 SessionSource source=new SessionSource(screen);
@@ -120,7 +131,7 @@ public final class Probe extends Instrumentation {
             Thread.sleep(900);
             check("true".equals(js("!track.playing")),"Fixture paused for local tests");
             check("true".equals(js("JSON.parse(Sela.inspectPlayer('spotify')).access && JSON.parse(Sela.inspectPlayer('ytmusic')).maxVolume>0")),"Native access and volume diagnostics");
-            js("$('goHome').click();document.querySelector('[data-page=plugin]').click();document.querySelector('[aria-label=\\\"Tes suara\\\"]').click();document.querySelector('[aria-label=\\\"Putar nada uji\\\"]').click()");
+            js("$('goHome').click();document.querySelector('[data-page=plugin]').click();document.querySelector('[aria-label=\"Tes suara\"]').click();document.querySelector('[aria-label=\"Putar nada uji\"]').click()");
             Thread.sleep(2800);
             snap("sound");
             check("true".equals(js("document.getElementById('toneResult')?.textContent.includes('Waktu audio maju')")),"On-device AudioTrack tone via UI");
@@ -172,6 +183,12 @@ public final class Probe extends Instrumentation {
             }
             check(state.optBoolean("stream")&&state.optBoolean("playing")&&state.optInt("duration")==6000,"HTTPS 440 Hz WAV playback");
             check(!cat.all().toString().contains("https://"),"Private stream location");
+            check(until("track?.stream && track.playing && !track.loading && !track.buffering && track.position>=1000 && "+
+                "$('hub').hidden && $('clock').textContent.endsWith(' / 0:06') && !$('clock').textContent.startsWith('0:00') && "+
+                "!$('line').textContent.includes('Menyiapkan') && !$('source').textContent.includes('Menghubungkan') && "+
+                "!document.querySelector('#transport .primaryPlay').disabled",17),"Stream WebView cleared loading and enabled controls");
+            notes.append("WebView clock ").append(js("$('clock').textContent")).append("\n");
+            Thread.sleep(300);
             snap("stream");
             int before=state.getInt("position");
             runOnMainSync(()->screen.moveTaskToBack(true));

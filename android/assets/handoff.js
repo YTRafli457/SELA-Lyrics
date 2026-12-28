@@ -14,11 +14,16 @@ const Handoff=(()=>{
   const elapsed=now-request.start
   const late=elapsed>=8000
   const same=s?.app===request.pkg&&!s.localId
+  const buffering=same?s.buffering:env.state==='buffering'
+  if(!buffering)request.bufferSince=null
   if(!same||!s.playing||s.buffering){
    request.first=null
    if(!same&&env.installed===false)return 'missing'
    if(env.state==='error')return 'error'
-   if(same&&s.buffering||env.state==='buffering')return late?'stalled':'buffering'
+   if(buffering){
+    if(request.bufferSince==null)request.bufferSince=request.confirmed?now:request.start
+    return now-request.bufferSince>=8000?'stalled':'buffering'
+   }
    if(same&&!s.playing||env.state==='paused')return 'paused'
    if(env.mode==='session'&&env.access===false)return 'access'
    if(env.mode==='broadcast'&&!same)return 'limited'

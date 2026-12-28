@@ -196,3 +196,5 @@
 .quickCheck{display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:flex-start}
 #toneResult{line-height:1.5;font-size:14px;max-width:100%;color:var(--lav)}
 #toneResult:empty{display:none}
+#screen #checkPlayback{font-size:13px;padding:7px 12px;min-height:38px}
+#screen .meta:has(#checkPlayback:not([hidden])) #source{display:none}

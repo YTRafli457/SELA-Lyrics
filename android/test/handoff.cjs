@@ -27,6 +27,8 @@ for(const provider of ['spotify','ytmusic']){
  expect(task,{...active,position:9999},9000,'stationary') // Only the lyric clock moved
  expect(task,{...active,reportedPosition:1000},9500,'progress')
  expect(task,{...active,reportedPosition:1000},18000,'stationary')
+ expect(task,{...active,buffering:true},21000,'buffering')
+ expect(task,{...active,buffering:true},29000,'stalled')
  const next=start(active)
  expect(next,{...active,title:'Berikutnya'},200,'checking')
  expect(next,{...active,title:'Berikutnya',reportedPosition:1198},1100,'progress')
