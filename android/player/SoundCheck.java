@@ -9,13 +9,14 @@ final class SoundCheck {
     private AudioTrack track;
     private final Handler handler;
     private final java.util.function.Consumer<String> report;
-    private final Runnable finish=()->{
+    private final Runnable finish=this::complete;
+    private void complete(){
         boolean advanced=false;
         try{advanced=track!=null&&track.getPlaybackHeadPosition()>8000;}
         catch(RuntimeException ignored){}
         close();
         report.accept(advanced?"advanced":"stopped");
-    };
+    }
     SoundCheck(Handler handler,java.util.function.Consumer<String> report){
         this.handler=handler;this.report=report;
     }

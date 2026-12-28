@@ -1,4 +1,4 @@
-# SELA Lyrics · Android 0.4 Alpha
+# SELA Lyrics · Android 0.4.1 Alpha
 
 Versi uji Android 10 ke atas dengan Android System WebView terkini. Putar lagu di perangkat dengan lirik dan poster atau ikuti pemutar eksternal yang kompatibel. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
 
@@ -18,6 +18,14 @@ Versi uji Android 10 ke atas dengan Android System WebView terkini. Putar lagu d
 3. Musik diputar oleh layanan asal. Setelah lagu berjalan, kembali ke SELA untuk lirik. Di edisi lengkap, setelah diberi akses sesi Android, SELA menampilkan tombol sesuai kemampuan pemutar. Putar, jeda, sebelumnya, berikutnya dan geser posisi bergantung pada sesi yang aktif. Perintah untuk sesi yang sudah berganti ditolak.
 4. Edisi Player dapat mengirim permintaan keluar tanpa akses notifikasi. Edisi ini tidak menyediakan kontrol sesi Android. Tombol **•••** di samping nama layanan mengelola integrasi. Menonaktifkan integrasi tidak mencabut izin sistem atau menghentikan pemutar lain.
 
+### Saat lagu belum mulai
+
+- **Cari → Spotify / YouTube Music** menampilkan sesi, volume media dan status jaringan yang dilaporkan Android. Informasi ini dibaca di perangkat dan tidak menguji koneksi ke server layanan. Status jaringan terhubung tidak menjamin sebuah lagu tersedia.
+- **Coba putar** dapat melanjutkan judul yang cocok persis dan sedang dijeda. Jika pemutar mendukungnya, SELA mengirim permintaan pencarian atau URI lewat sesi media Android. Jika tidak, SELA memakai intent Android. SELA menunggu posisi yang dilaporkan pemutar bergerak sebelum otomatis menampilkan lirik. Jam animasi lirik sendiri tidak digunakan untuk mengonfirmasi.
+- Setelah delapan detik tanpa kemajuan, periksa pesan di tab sumber. Jika sesi mengabaikan permintaan, pilih **Coba lewat Android** atau **Buka langsung di aplikasi** untuk melewati sesi dan mengirim perintah lewat aplikasi resmi. Bisa juga pilih hasil pencarian sendiri. Jika lagu berhenti saat berpindah aplikasi, periksa apakah pemutar dan akunmu mendukung pemutaran latar belakang.
+- **Tes suara → Putar nada uji** mengeluarkan nada 440 Hz selama dua detik. Atur volume rendah lebih dulu. Jika waktu audio maju tetapi suara tidak terdengar, cek keluaran Bluetooth dan volume media. Jika nada terdengar, coba lagu di aplikasi musiknya lalu kembali ke SELA. Beri tahu pengembang status yang ditampilkan tanpa menyertakan informasi pribadi.
+- SELA tidak memutar katalog kedua layanan melalui dekoder internal. Tidak semua aplikasi menerima putar otomatis, memberi akses posisi, atau mengizinkan pemutaran di latar belakang. **Lihat lirik** melalui pemutar mini tetap tersedia saat judul terbaca.
+
 ### Audio pribadi
 
 - **Ekstensi → Tautan audio** menerima HTTPS langsung ke berkas milikmu dengan ekstensi MP3, M4A, AAC, FLAC, WAV, OGG atau Opus. Isi judul dan artis untuk membantu pencarian lirik. **Simpan dan putar** menyimpan referensi di koleksi dan mulai memutar lewat pemutar internal. URL tersimpan di ruang aplikasi pada perangkat. Jangan memasukkan kredensial atau kunci privat.
@@ -32,7 +40,7 @@ SELA membersihkan salinan sementara setelah pemeriksaan. Tidak ada pemasangan ek
 
 ## Menghubungkan pemutar
 
-APK SELA-Lyrics-Android-0.4-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
+APK SELA-Lyrics-Android-0.4.1-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
 
 Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.3. Edisi lengkap memakai paket `studio.rafli.sela.android.stream`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
 
@@ -66,9 +74,9 @@ bash android/build.sh stage
 bash android/build.sh full
 ```
 
-Kedua varian menggunakan INTERNET dan layanan latar depan bertipe mediaPlayback. Varian stage menyertakan penerima siaran dinamis. Pengirim siaran Android tidak selalu dapat diverifikasi. Perlakukan judul, posisi dan ID sebagai masukan tanpa jaminan keaslian. Hanya ID tervalidasi diterima untuk tautan lagu dan pencarian sampul. Kode HTML dari oEmbed tidak dimuat.
+Kedua varian menggunakan INTERNET, ACCESS_NETWORK_STATE dan layanan latar depan bertipe mediaPlayback. Varian stage menyertakan penerima siaran dinamis. Pengirim siaran Android tidak selalu dapat diverifikasi. Perlakukan judul, posisi dan ID sebagai masukan tanpa jaminan keaslian. Hanya ID tervalidasi diterima untuk tautan lagu dan pencarian sampul. Kode HTML dari oEmbed tidak dimuat.
 
-`bash android/build.sh full` membangun varian pengujian sesi Android dengan akses notifikasi. Alur CI membangun dan menguji kedua varian. Hanya APK Player dan lengkap yang dikemas sebagai artefak aplikasi. Paket instrumentasi terpisah menguji putar berkas WAV lokal dan HTTPS senyap, pembacaan LRC, kontrol sesi sintetis, perutean permintaan serta pengenalan tiga contoh ekstensi yang diperiksa hash-nya di runner. Berkas android/test/silence.wav berisi enam detik sampel nol, mono 8 kHz PCM 16-bit. Keduanya memakai kunci pengujian sementara per build. Distribusi umum membutuhkan kunci rilis yang dikelola pengembang, pengujian perangkat dan peninjauan ketentuan platform.
+`bash android/build.sh full` membangun varian pengujian sesi Android dengan akses notifikasi. Alur CI membangun dan menguji kedua varian. Hanya APK Player dan lengkap yang dikemas sebagai artefak aplikasi. Paket instrumentasi terpisah menguji putar berkas WAV lokal dan HTTPS dengan nada 440 Hz, pembacaan LRC, kontrol sesi sintetis, perutean permintaan serta pengenalan tiga contoh ekstensi yang diperiksa hash-nya di runner. Berkas android/test/check.wav berisi enam detik nada uji mono 8 kHz PCM 16-bit. Pemutar sintetis di emulator mengukur puncak dan RMS pada sesi audionya sendiri. Hanya pemutar uji terpisah di CI yang meminta izin pengukuran. Kedua APK SELA menolak izin mikrofon dalam pemeriksaan build dan memakai kunci pengujian sementara per build. Distribusi umum membutuhkan kunci rilis yang dikelola pengembang, pengujian perangkat dan peninjauan ketentuan platform.
 
 GitHub Actions menjalankan tes logika, pengecekan manifes dan tanda tangan, pratinjau Chromium dengan data sintetis dan pengujian emulator Android 15. Hasil emulator tidak menjamin kompatibilitas ColorOS, Google Play Protect atau layanan musik asli.
 
