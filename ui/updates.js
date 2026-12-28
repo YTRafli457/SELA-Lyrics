@@ -123,7 +123,7 @@ window.SelaUpdates=(()=>{
    return
   }
   const tag=latest.tag_name
-  item(status,'span',(newer()?t('Update available','Pembaruan tersedia'):t('You’re up to date','Versi sudah terkini'))+' · '+(newer()?tag:installed))
+  item(status,'span',(newer()?t('Update available','Pembaruan tersedia'):t('You’re up to date','Versi sudah terkini'))+' · '+(newer()?tag:'v'+installed))
   if(!newer())return
   if(latest.body)item(status,'p',latest.body.slice(0,400))
   const a=item(status,'a',t('View release on GitHub ↗','Lihat rilis di GitHub ↗'))
