@@ -95,6 +95,7 @@ header{flex-wrap:wrap;gap:7px;padding:14px 3vw}header button{font-size:13px;padd
 <div class="sheet" id="timeBox" popover><div class="clockMount"></div></div>
 <div class="sheet" id="moreBox" popover>
  <button id="preferences">Settings</button><button id="displays">Displays</button><button id="about">About SELA</button>
+ <button id="releaseEntry" hidden></button>
  <section id="recording" hidden>
   <strong id="recordingTitle">Mode rekam</strong>
   <div role="group" aria-labelledby="recordingTitle" aria-describedby="recordingHelp">
@@ -169,8 +170,13 @@ header{flex-wrap:wrap;gap:7px;padding:14px 3vw}header button{font-size:13px;padd
  </div>
 </footer>
 <div id="feedback" hidden role="status"></div>
+<div id="releaseAlert" hidden>
+ <img src="mark.svg" width="32" height="32" alt="">
+ <div role="status"><strong id="releaseTitle"></strong><span id="releaseTag"></span></div>
+ <button id="releaseShow"></button><button id="releaseHide">×</button>
+</div>
 <dialog id="options" aria-labelledby="settingsTitle">
- <aside id="prefRail"><div class="railBrand"><img src="mark.svg" alt=""><div><b>sela</b><small>Lyrics · 1.0.1</small></div></div><nav id="prefTabs"></nav></aside>
+ <aside id="prefRail"><div class="railBrand"><img src="mark.svg" alt=""><div><b>sela</b><small id="buildVersion" data-fallback="1.0.1">Lyrics</small></div></div><nav id="prefTabs"></nav></aside>
  <div class="prefPage"><div class="prefHead"><b id="settingsTitle">Settings</b><button id="closeOptions" aria-label="Close"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><div id="prefBody"></div></div>
 </dialog>
 <dialog id="library"><div class="row"><h2>Jelajah musik</h2><button data-action="close" aria-label="Tutup">×</button></div>

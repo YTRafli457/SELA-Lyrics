@@ -152,3 +152,24 @@
  .railBrand{display:none}
  #options .prefHead{padding:6px 12px}
 }
+
+#options .aboutHero .installedVersion{font-size:14px;color:#e1d5ff;font-weight:600;letter-spacing:.01em}
+#options #aboutUpdates{padding:7px 13px;background:#c5acff18;color:#decdff;font-size:13px;font-weight:650;border:1px solid #d7baff22}
+#options #aboutUpdates:hover,#moreBox #releaseEntry:hover{background:#c4abff30}
+#moreBox #releaseEntry{color:#d4c2ff;background:#c5adff14;font-weight:700;overflow-wrap:anywhere}
+#options .updateNotice{overflow-wrap:anywhere}
+#options .updateNotice>span{color:#bff5da;font-weight:650}
+#releaseAlert{
+ position:fixed;top:clamp(54px,12vh,102px);right:4vw;z-index:45;display:flex;align-items:center;gap:10px;
+ max-width:min(92vw,420px);padding:12px 10px 12px 15px;border-radius:18px;
+ background:#211f30;color:white;border:1px solid #d5bdff3b;box-shadow:0 10px 44px #0a071e48;
+ font:14px/1.35 'DM Sans',sans-serif;cursor:auto
+}
+#releaseAlert[hidden],body.output #releaseAlert{display:none}
+#releaseAlert img{border-radius:9px}
+#releaseAlert>div{min-width:0;overflow-wrap:anywhere}
+#releaseTag{display:block;color:#c3bcd8;font-size:12px;margin-top:2px}
+#releaseAlert button{font:700 13px 'DM Sans',sans-serif;padding:8px 12px;background:#d1bcff;color:#211532;border:none}
+#releaseAlert #releaseHide{color:#d0c3e6;background:none;font-size:20px;padding:3px 6px}
+#releaseAlert button:hover{filter:brightness(1.12)}
+@media(max-width:450px){#releaseAlert img{display:none}#releaseAlert{font-size:13px;gap:7px}}

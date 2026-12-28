@@ -64,7 +64,7 @@ const Preferences=(()=>{
   logo.src='mark.svg';logo.alt=''
   item(hero,'strong','SELA Lyrics')
   item(hero,'div',t('Your music. Your lyrics. Your vibe.','Musikmu. Lirikmu. Suasanamu.'),'aboutTag')
-  item(hero,'small','1.0.1  /  Windows x64')
+  SelaUpdates.about(hero,item)
   const rows=item(root,'div','','infoRows')
   function row(key,label,value,url){
    const el=item(rows,url?'a':'div','','infoRow')

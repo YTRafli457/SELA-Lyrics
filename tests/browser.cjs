@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
  await require('./release.cjs')(browser)
+ await require('./update-alerts.cjs')(browser)
  await require('./templates.cjs')(browser)
  const p=await browser.newPage()
  let errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})

@@ -58,12 +58,13 @@ module.exports=async (context,control,checkLine)=>{
   const mark=value=>setting('Mark',value,'watermark')
   const corner=value=>setting('Corner',value,'corner')
   const snapshot=async (name,ms)=>{
-   await capture.evaluate(at=>{
-    for(const a of document.querySelector('header').getAnimations({subtree:true})){
-     if(a.animationName?.startsWith('cap')){a.pause();a.currentTime=at}
-    }
-   },ms)
-   await capture.screenshot({path:'shots/recording-'+name+'.png'})
+   // CSS keeps ownership of the animations when reduced motion is toggled.
+   const freeze=await capture.addStyleTag({content:
+    'header * {animation-play-state:paused!important;animation-delay:-'+ms+'ms!important}'})
+   try{
+    await capture.screenshot({path:'shots/recording-'+name+'.png'})
+    if(name==='living')assert(await capture.evaluate(()=>+getComputedStyle(document.querySelector('#palm')).opacity>.9))
+   }finally{await freeze.evaluate(el=>el.remove())}
   }
   const fits=()=>capture.evaluate(()=>{
    const rect=s=>document.querySelector(s).getBoundingClientRect()
@@ -80,7 +81,6 @@ module.exports=async (context,control,checkLine)=>{
   assert.equal(await capture.locator('footer').isVisible(),false)
   assert(await capture.evaluate(()=>document.querySelector('#palm').getAnimations().some(a=>a.animationName==='capWave')))
   await snapshot('living',3750)
-  assert(await capture.evaluate(()=>+getComputedStyle(document.querySelector('#palm')).opacity>.9))
   await look('mini')
   await capture.waitForSelector('footer:visible')
   assert.equal(await capture.getAttribute('body','data-corner'),'tr')
@@ -124,7 +124,9 @@ module.exports=async (context,control,checkLine)=>{
   await line('Kota menyalakan lampu')
   await snapshot('mini',1200)
   await mark('signature')
-  await capture.waitForSelector('.captureByline:visible')
+  assert.equal(await capture.locator('header .wordmark').textContent(),'sela')
+  assert.doesNotMatch(await capture.locator('header').textContent(),/rafli studio/i)
+  assert(await capture.evaluate(()=>document.querySelector('#spectrum').getAnimations().some(a=>a.animationName==='capWrite')))
   await snapshot('signature',2300)
   await look('full')
   await control.screenshot({path:'shots/recording-options.png'})
@@ -137,7 +139,7 @@ module.exports=async (context,control,checkLine)=>{
   }
   await capture.emulateMedia({reducedMotion:'reduce'})
   await capture.waitForFunction(()=>!document.querySelector('header').getAnimations({subtree:true}).some(a=>a.animationName?.startsWith('cap')))
-  assert(await capture.locator('.captureByline').isVisible())
+  assert(await capture.locator('header .wordmark').isVisible())
   await control.evaluate(()=>$('play').click())
   await symbol('pause')
   assert.equal(await capture.locator('#play').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('player')).length),0)
@@ -153,6 +155,40 @@ module.exports=async (context,control,checkLine)=>{
   await control.keyboard.press('Escape')
   await checkLine(['Kota','menyalakan','lampu'])
   console.log('Capture overlays: live corners, art, player, animated marks, reduced motion and restore passed')
+  // Drop the slow periodic clock. A paused seek must still deliver text,
+  // theme and effect from the same rendered frame in either aspect ratio.
+  await control.evaluate(()=>{
+   window.initialLayout={backgrounds:[...FocusView.settings.backgrounds],effects:[...FocusView.settings.effects]}
+   Director.select('backgrounds',['rain','editorial','dark'])
+   Director.select('effects',['electric','dreamy','cinema'])
+  })
+  const synced=(seek,theme,look)=>capture.waitForFunction(([at,bg,fx])=>{
+   const stage=$('focusStage').dataset
+   const i=SelaTiming.locate(rows,at)
+   return !running&&Math.abs(time-at)<.01&&stage.theme===bg&&stage.look===fx&&$('phrase').textContent===(fx==='electric'?'ujung':rows[i][1])
+  },[seek,theme,look])
+  await synced(10.2,'dark','cinema')
+  await control.evaluate(()=>{
+   const send=BroadcastChannel.prototype.postMessage
+   window.resumeClock=()=>{BroadcastChannel.prototype.postMessage=send}
+   BroadcastChannel.prototype.postMessage=function(data){
+    if(data.type!=='time')return send.call(this,data)
+   }
+  })
+  try{
+   for(const [width,height,seek,bg,fx] of [[720,720,1,'rain','electric'],[540,960,5,'editorial','dreamy'],[540,960,10.2,'dark','cinema']]){
+    await capture.setViewportSize({width,height})
+    await control.evaluate(v=>jump(v),seek)
+    await synced(seek,bg,fx)
+   }
+  }finally{
+   await control.evaluate(()=>{
+    resumeClock()
+    for(const k of ['backgrounds','effects'])Director.select(k,initialLayout[k])
+    jump(10.2)
+   })
+  }
+  console.log('Recording: synchronized lyrics, backgrounds and effects without polling passed')
   await capture.mouse.click(230,340)
   await capture.keyboard.press('Escape')
   assert.deepEqual(await capture.evaluate(()=>actions.map(([cmd,ratio])=>[cmd,ratio||''])),[

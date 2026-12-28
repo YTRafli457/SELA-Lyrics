@@ -1,6 +1,6 @@
 const Experience=(()=>{
  const body=document.body,out=Number.isInteger(window.__SELA_OUTPUT)
- const defaults={lang:'en',startup:'fullscreen',autoUpdate:false,channel:'stable',gap:'blank',chime:true,skip:'',welcome:true,living:true,expression:'auto',pulse:true,breakStyle:'pulse',bratBlur:.6,spectrum:true,remind:0,adText:'',pure:false,vocal:true,echoSize:1,echoBlur:0,echoAlpha:.19,echoGap:1.1,echoMotion:true,echoColor:'',fonts:{},intensity:.75,speed:1,sensitivity:1,bass:1,palette:true,font:false,motion:true,effect:true,flash:false}
+ const defaults={lang:'en',startup:'fullscreen',releaseAlerts:true,channel:'stable',gap:'blank',chime:true,skip:'',welcome:true,living:true,expression:'auto',pulse:true,breakStyle:'pulse',bratBlur:.6,spectrum:true,remind:0,adText:'',pure:false,vocal:true,echoSize:1,echoBlur:0,echoAlpha:.19,echoGap:1.1,echoMotion:true,echoColor:'',fonts:{},intensity:.75,speed:1,sensitivity:1,bass:1,palette:true,font:false,motion:true,effect:true,flash:false}
  let p=structuredClone(defaults),activeTheme='aura',lastScene,echoAt=Infinity,tab='general',lastGreeting=false,ad=false,toastId,first=true,bootTimer
  try{
   const saved=JSON.parse(localStorage.getItem('sela.experience.1'))
@@ -130,6 +130,7 @@ const Experience=(()=>{
   const id=p.lang==='id'
   document.documentElement.lang=id?'id':'en'
   body.classList.toggle('staticLogo',!p.living)
+  window.SelaUpdates?.labels()
   body.classList.toggle('showNote',p.gap==='note')
   body.classList.toggle('pure',p.pure)
   $('pure').checked=p.pure;$('vocal').checked=p.vocal
@@ -447,16 +448,7 @@ const Experience=(()=>{
    window.Displays?.panel(root)
   }else if(tab==='updates'){
    heading(t('Software updates','Pembaruan aplikasi'),true)
-   hint('SELA Lyrics · 1.0.1')
-   field(t('Release channel','Kanal rilis'),'select',p.channel,v=>{p.channel=v;save()},{beta:'Beta',stable:'Stable'})
-   option(t('Check GitHub at startup','Periksa GitHub saat dibuka'),'autoUpdate')
-   const check=item(root,'button',t('Check for updates','Periksa pembaruan'))
-   const status=item(root,'div','','updateNotice')
-   check.onclick=async()=>{
-    check.disabled=true
-    status.textContent=t('Checking GitHub…','Memeriksa GitHub…')
-    await updates(status);check.disabled=false
-   }
+   SelaUpdates.panel(root,field,item)
   }else if(tab==='about'){
    Preferences.about(panel,t,item)
    heading(t('Privacy & credits','Privasi dan kredit'))
@@ -465,35 +457,6 @@ const Experience=(()=>{
   }
   panel.scrollTop=0
  }
- async function updates(status){
-  try{
-   const response=await fetch('https://api.github.com/repos/YTRafli457/SELA-Lyrics/releases?per_page=25',{signal:AbortSignal.timeout(9000)})
-   if(!response.ok)throw Error()
-   const candidates=(await response.json()).filter(x=>!x.draft&&(p.channel==='beta'||!x.prerelease&&!x.tag_name.includes('-'))&&/^v?\d+\.\d+\.\d+(-[\w.-]+)?$/.test(x.tag_name)&&x.assets?.some(a=>a.state==='uploaded'&&a.name.endsWith('.exe')))
-   const version=x=>x.replace(/^v/,'').split('-')[0].split('.').map(Number)
-   const compare=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]
-   const latest=candidates.sort((a,b)=>compare(version(b.tag_name),version(a.tag_name)))[0]
-   if(!latest){if(status)status.textContent=t('No published installer on this channel.','Belum ada installer di kanal ini.');return}
-   const tag=latest.tag_name
-   const newer=compare(version(tag),[1,0,1])>0
-   if(status){
-    status.replaceChildren()
-    const info=item(status,'span',t('Latest public release','Rilis publik terbaru')+' · '+tag)
-    if(newer){
-     item(status,'p',(latest.body||'').slice(0,400))
-     const a=item(status,'a','GitHub Releases ↗')
-     a.href='https://github.com/YTRafli457/SELA-Lyrics/releases/tag/'+tag;a.target='_blank';a.rel='noreferrer'
-     window.SelaUpdates?.offer(status,latest,item)
-     item(status,'button',t('Remind tomorrow','Ingatkan besok')).onclick=()=>{p.remind=Date.now()+864e5;save();status.textContent=t('Reminder set.','Pengingat tersimpan.')}
-     item(status,'button',t('Skip this release','Lewati versi ini')).onclick=()=>{p.skip=tag;save();status.textContent=t('Skipped','Dilewati')+' · '+tag}
-    }
-   }else if(newer&&Date.now()>p.remind&&p.skip!==tag&&!body.classList.contains('zen')&&!body.classList.contains('inShow')){
-    $('moreMenu').classList.add('available')
-    notice(t('Update available in About SELA','Pembaruan tersedia di Tentang SELA')+' · '+tag)
-   }
-  }catch{if(status)status.textContent=t('GitHub could not be reached.','GitHub tidak dapat dijangkau.')}
- }
  bind()
- if(!out&&p.autoUpdate)updates()
  return {get prefs(){return p},get scene(){return lastScene},get out(){return out},get pure(){return p.pure},get tab(){return tab},t,ready,labels,save,refresh,notice,fillScenes,describeBackgrounds,sceneName,effectNames,selectionLabels,appearance,rowFor,motion,show}
 })()

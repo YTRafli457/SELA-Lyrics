@@ -36,6 +36,10 @@ Jika masih memakai 1.0.0, tutup SELA dan jalankan installer 1.0.1 tanpa menghapu
 - **Volume di kanan bawah.** Perhatikan label di atas penggeser. **SELA** mengatur audio lokal dan streaming. **Windows** mengatur volume keluaran utama untuk semua aplikasi.
 - **Pembaruan.** Kanal stabil menjadi pilihan awal. Versi yang sudah terpasang tidak ditawarkan lagi.
 
+## Versi dan notifikasi (build pengembangan Windows)
+
+Buka **Tentang SELA** untuk melihat versi terpasang dan memeriksa pembaruan. SELA memeriksa GitHub saat dibuka dan setiap 30 menit ketika jendela utama terlihat. Notifikasi muncul di jendela utama saja. Pilih **Lihat** untuk membuka informasi rilis, mengatur pengingat besok atau melewati versi tersebut. Ubah kanal atau matikan notifikasi di **Pengaturan → Pembaruan**. Pemasangan memerlukan persetujuanmu.
+
 ## Mode rekam (build pengembangan Windows)
 
 Buka **⋯ → Mode rekam** dan pilih **1:1** (persegi) atau **9:16** (vertikal). Jendela **SELA Capture** awalnya menampilkan lirik dan visual tanpa panel pemutar. Seret jendela untuk memindahkannya. Kontrol musik dan tema tetap ada di jendela utama. Jika lirik dibagi ke beberapa monitor, jendela rekam tetap menampilkan baris utuh.
@@ -43,9 +47,11 @@ Buka **⋯ → Mode rekam** dan pilih **1:1** (persegi) atau **9:16** (vertikal)
 Atur dua pilihan di **⋯ → Mode rekam** sebelum atau saat merekam. Perubahan langsung terlihat di SELA Capture.
 
 - **Tampilan rekam** menyediakan **Lirik saja**, **Pemutar mini** dengan sampul dan progres lagu, serta **UI SELA** dengan logo, ikon menu, dan panel pemutar. Gunakan jendela utama untuk mengontrol musik.
-- **Watermark** menyediakan **Nonaktif**, **Living Logo** dengan kedipan dan lambaian, serta **Signature** dengan garis spektrum dan tulisan *by Rafli Studio*. Pilih satu dari empat sudut pada Lirik saja atau dua sudut atas pada Pemutar mini. UI SELA memakai posisi logo asli di kiri atas. Aktifkan **Kurangi gerak** untuk menampilkan logo diam.
+- **Watermark** menyediakan **Nonaktif**, **Living Logo** dengan kedipan dan lambaian, serta **Signature** dengan animasi garis spektrum dan nama *sela*. Pilih satu dari empat sudut pada Lirik saja atau dua sudut atas pada Pemutar mini. UI SELA memakai posisi logo asli di kiri atas. Aktifkan **Kurangi gerak** untuk menampilkan logo diam.
 
 Saat musik berjalan, tombol jeda berbentuk dua batang membulat yang berkedip sebentar. Saat musik dijeda, garis spektrum berubah menjadi tombol putar. **Kurangi gerak** menonaktifkan animasi ini.
+
+SELA Capture mengikuti waktu pemutaran, baris lirik dan pilihan efek dari jendela utama saat berganti, termasuk ketika lagu dijeda lalu digeser.
 
 Tampilan awal tetap **Lirik saja** tanpa watermark. SELA mengingat pilihan tampilan untuk rekaman berikutnya tanpa membuka jendela rekam saat aplikasi dimulai.
 

@@ -30,6 +30,31 @@ window.Displays=(()=>{
   box.style.transform=wide||tall?'translate('+(wide?-slot*(100+bezel):0)+'%,'+(tall?-slot*(100+bezel):0)+'%) scale('+(wide?count:1)+','+(tall?count:1)+')':''
   window.FocusView.refresh()
  }
+ // The 250 ms state sync is a recovery path. Send a small, atomic lyric +
+ // effect cue at the controller's render boundary, including paused seeks.
+ let source=null,captured=null
+ function present(ts,index,frame){
+  if(out||!targets.has(captureId)||!window.Director)return
+  const offset=Number($('offset').value)
+  const expected=source&&source.time+(running?(ts-source.ts)/1000:0)
+  if(source&&source.frame===frame&&source.index===index&&source.running===running&&
+     source.offset===offset&&source.rows===rows&&source.ad===window.selaAd&&
+     Math.abs(time-expected)<(running?.035:1e-6))return
+  const refresh=!source||snapshotRows!==rows||source.generation!==generation||
+   source.revision!==Director.revision||vizRev!==window.Templates?.revision
+  source={ts,index,frame,time,running,offset,rows,generation,revision:Director.revision,ad:window.selaAd}
+  if(refresh)send()
+  else publishTime('cue')
+ }
+ function publishTime(type){
+  const frame=window.Director?.frame
+  // 'last' timestamps the actual playback sample, not the end of DOM work.
+  // timeOrigin lets webviews with different navigation times share a clock.
+  const current=source&&source.frame===frame&&source.rows===rows&&FocusView.enabled
+  channel.postMessage({type,frame,clock:window.StageArt?.clock,at:performance.timeOrigin+last,
+   index:current?source.index:null,change:current?performance.timeOrigin+source.ts:null,
+   time,running,duration,offset:Number($('offset').value),ad:window.selaAd})
+ }
  function send(){
   if(out||!channel)return
   const list=arrange()
@@ -46,7 +71,7 @@ window.Displays=(()=>{
    channel.postMessage({type:'scene',state,rows})
    lastSettings=fingerprint;snapshotRows=rows;dirty=false
   }
-  channel.postMessage({type:'time',frame:window.Director?.frame,clock:window.StageArt?.clock,at:Date.now(),time,running,duration,offset:Number($('offset').value),ad:window.selaAd})
+  publishTime('time')
  }
  function refreshPanel(){
   if($('options').open&&Experience.tab==='screens')Experience.show('screens')
@@ -57,6 +82,7 @@ window.Displays=(()=>{
  }
  function recordingClosed(){
   selectRatio('default')
+  source=null
   if(targets.delete(captureId)){dirty=true;send()}
  }
  if(!out&&invoke&&channel){
@@ -128,10 +154,11 @@ window.Displays=(()=>{
    lyricKind=s.kind;rows=data.rows;FocusView.refresh()
    document.body.classList.remove('blankOutput')
   }
-  if(data.type==='time'){
+  if(data.type==='time'||data.type==='cue'&&id===captureId){
    window.Director?.follow(data.frame,data.clock)
-   time=Math.max(0,data.time+(data.running?(Date.now()-data.at)/1000:0)+(assignment.delay||0))
-   duration=data.duration;running=data.running;last=performance.now()
+   if(id===captureId)captured=data
+   time=Math.max(0,data.time+(assignment.delay||0))
+   duration=data.duration;running=data.running;last=data.at-performance.timeOrigin
    $('offset').value=String(data.offset);window.selaAd=!!data.ad
    document.body.classList.toggle('onBreak',!!data.ad&&Experience.prefs.pulse)
    $('breakView').hidden=!(data.ad&&Experience.prefs.pulse)
@@ -160,7 +187,10 @@ window.Displays=(()=>{
   setInterval(()=>{if(targets.size)send()},250)
   document.addEventListener('visibilitychange',()=>{dirty=true;send()})
  }
- function line(i){
+ function line(i,ts){
+  // Do not briefly render the next line with the previous effect while the
+  // main webview finishes its frame. Resume local timing if it stops drawing.
+  if(captured?.index!=null&&performance.timeOrigin+ts-captured.at<450)return captured.index
   const {layout,slot,count}=assignment
   return layout==='sequence'&&i>=0?i+slot-Math.floor(count/2):i
  }
@@ -255,5 +285,9 @@ window.Displays=(()=>{
    range(card,t('Offset (s)','Selisih (d)'),entry,'delay',-2,2,.05)
   })
  }
- return {line,transform,panel,sendLevels:frame=>channel?.postMessage({type:'vizFrame',frame}),get projecting(){return targets.size>0}}
+ function entranceDelay(ts,i){
+  if(captured?.index!==i||captured.change==null)return 0
+  return Math.max(0,performance.timeOrigin+ts-captured.change)
+ }
+ return {line,transform,panel,present,entranceDelay,sendLevels:frame=>channel?.postMessage({type:'vizFrame',frame}),get projecting(){return targets.size>0}}
 })()

@@ -121,7 +121,7 @@ window.FocusView=(()=>{
   which=style.mode
   stage.dataset.look=style.name
   stage.dataset.typeMotion=style.motion
-  entrance?.cancel()
+  entrance?.cancel();entrance=null
   stage.dataset.effect=which
   phrase.style.removeProperty('transform');phrase.style.removeProperty('opacity')
   if(!calm&&row){
@@ -188,9 +188,10 @@ window.FocusView=(()=>{
   const safe=settings.reduce||reduced.matches||o.safe||o.reduce||['background','static'].includes(window.Director?.opt.motion)
   const paused=lastTS===t&&stamp&&cache===rows&&track===generation&&safe===calm&&o.wordShift===trackShift
   const index=locate(rows,t)
-  const i=window.Displays?.line(index)??index
+  const i=window.Displays?.line(index,ts)??index
   const row=window.Displays?.transform(rows[i],i)??rows[i],until=rows[i+1]?.[0]??(duration||t+5)
   const activeMix=window.Director?.update(ts,i,row,until,t)
+  window.Displays?.present(ts,index,activeMix)
   newTheme(i)
   weather(['lyrics','static'].includes(window.Director?.opt.motion)?0:t)
   const progress=(duration?Math.min(100,Math.max(0,time/duration*100)):0).toFixed(2)+'%'
@@ -207,6 +208,8 @@ window.FocusView=(()=>{
   if(stamp!==signature||track!==generation||rows!==cache){
    stamp=signature;track=generation;cache=rows
    renderRow(missing?null:row,i,until)
+   // Compensate for the time the cue spent in transit to SELA Capture.
+   if(entrance&&body.classList.contains('recording'))entrance.currentTime=Displays.entranceDelay(ts,i)
   }
   Experience.motion(t,calm)
   lastTS=t

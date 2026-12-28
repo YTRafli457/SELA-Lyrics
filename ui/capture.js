@@ -58,10 +58,6 @@ const CaptureView=(()=>{
   // Reuse SELA's actual header, playback clock, transport and Living Logo.
   // Inert chrome keeps popovers, tab focus and commands out of the recording.
   for(const el of document.querySelectorAll('header,footer'))el.inert=true
-  const byline=document.createElement('span')
-  byline.className='captureByline'
-  byline.textContent='by Rafli Studio'
-  document.querySelector('header b').append(byline)
   $('spectrum').setAttribute('pathLength','100')
   const pulse=$('spectrum').cloneNode()
   pulse.removeAttribute('id')

@@ -77,8 +77,8 @@ window.Director=(()=>{
   const token=rev+'|'+generation+'|'+cap()+'|'+keys.map(k=>times[k]).join('/')
   if(token!==lastToken){
    lastToken=token
-   picks=engine.run(cfg,times,cap(),opt.min,opt.max)
-   if(out&&remote)picks={...picks,...remote}
+   // A mirrored frame already contains every group, including random picks.
+   picks=out&&remote?remote:engine.run(cfg,times,cap(),opt.min,opt.max)
    if((!out||isolated)&&cfg.templates.order!=='off'&&picks.templates!==requested){
     requested=picks.templates
     const id=requested
@@ -114,5 +114,5 @@ window.Director=(()=>{
   save()
  }
  sync();save(false);FocusView.refresh()
- return {save,select,receive,follow,update,sync,snapshot,reset,available,cap,linked,get cfg(){return cfg},get opt(){return opt},get art(){return art},get picks(){return picks},get frame(){return localFrame},get audio(){return needs()||($('options').open&&Experience.tab==='art')},next:()=>{manual++;lastToken=''}}
+ return {save,select,receive,follow,update,sync,snapshot,reset,available,cap,linked,get revision(){return rev},get cfg(){return cfg},get opt(){return opt},get art(){return art},get picks(){return picks},get frame(){return localFrame},get audio(){return needs()||($('options').open&&Experience.tab==='art')},next:()=>{manual++;lastToken=''}}
 })()
