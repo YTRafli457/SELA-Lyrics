@@ -1,22 +1,9 @@
-name: SELA Microsoft Store MSIX (preview)
+name: SELA Microsoft Store MSIX (candidate)
 on:
   push:
     branches: ['dev/msix-store']
     paths: ['.github/workflows/windows-msix.yml']
   workflow_dispatch:
-    inputs:
-      identity_name:
-        description: 'Partner Center Package/Identity/Name (blank = preview only)'
-        type: string
-        required: false
-      publisher:
-        description: 'Partner Center Package/Identity/Publisher (exact value)'
-        type: string
-        required: false
-      publisher_display_name:
-        description: 'Partner Center Properties/PublisherDisplayName (exact value)'
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -26,9 +13,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     env:
-      STORE_NAME: ${{ inputs.identity_name }}
-      STORE_PUBLISHER: ${{ inputs.publisher }}
-      STORE_DISPLAY: ${{ inputs.publisher_display_name }}
+      STORE_NAME: 'RafliStudio.SELALyrics'
+      STORE_PUBLISHER: 'CN=67DC32D7-ACE5-44A1-B541-353FE622D152'
+      STORE_DISPLAY: 'Rafli Studio'
       SELA_UPDATER_PUBLIC_KEY: ''
     steps:
       - uses: actions/checkout@v4
@@ -67,15 +54,6 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $values = @($env:STORE_NAME, $env:STORE_PUBLISHER, $env:STORE_DISPLAY)
-          $provided = @($values | Where-Object { ![string]::IsNullOrWhiteSpace($_) }).Count
-          if ($provided -ne 0 -and $provided -ne 3) { throw 'Provide all three exact Partner Center identity values or none.' }
-          $preview = $provided -eq 0
-          if ($preview) {
-            $env:STORE_NAME = 'RafliStudio.SELALyrics.Preview'
-            $env:STORE_PUBLISHER = 'CN=SELA Preview'
-            $env:STORE_DISPLAY = 'SELA Preview'
-          }
           if ($env:STORE_NAME -notmatch '^[A-Za-z0-9.-]{3,50}$') { throw 'Invalid package identity name.' }
           if ($env:STORE_PUBLISHER -notmatch '^CN=') { throw 'Use exact Partner Center publisher beginning CN=.' }
           $identity = [System.Security.SecurityElement]::Escape($env:STORE_NAME)
@@ -138,7 +116,7 @@ jobs:
           $makeappx = Get-ChildItem -Path (Join-Path $sdk '*\x64\makeappx.exe') -File |
             Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
           if (!$makeappx) { throw 'Windows SDK MakeAppx.exe not found.' }
-          $kind = if ($preview) { 'PREVIEW-NOT-FOR-STORE' } else { 'CANDIDATE-UNSIGNED' }
+          $kind = 'CANDIDATE-UNSIGNED'
           $package = Join-Path (Resolve-Path 'msix-output').Path "SELA-Lyrics-$version-x64-$kind.msix"
           & $makeappx.FullName pack /d $root /p $package /o
           if ($LASTEXITCODE -or !(Test-Path -LiteralPath $package)) { throw 'MakeAppx pack failed.' }
@@ -146,18 +124,21 @@ jobs:
           & $makeappx.FullName unpack /p $package /d $unpacked /o
           if ($LASTEXITCODE) { throw 'MakeAppx unpack failed.' }
           [xml]$manifest = Get-Content -LiteralPath (Join-Path $unpacked 'AppxManifest.xml') -Raw
-          if ($manifest.Package.Identity.Name -ne $env:STORE_NAME -or
-              $manifest.Package.Identity.Publisher -ne $env:STORE_PUBLISHER -or
+          if ($manifest.Package.Identity.Name -cne $env:STORE_NAME -or
+              $manifest.Package.Identity.Publisher -cne $env:STORE_PUBLISHER -or
+              $manifest.Package.Properties.PublisherDisplayName -cne $env:STORE_DISPLAY -or
               $manifest.Package.Identity.Version -ne $msixVersion -or
               $manifest.Package.Identity.ProcessorArchitecture -ne 'x64') { throw 'Package identity mismatch.' }
           if ((Get-FileHash (Join-Path $root 'SELA.exe')).Hash -ne (Get-FileHash (Join-Path $unpacked 'SELA.exe')).Hash) { throw 'Executable changed during packaging.' }
           if (Test-Path (Join-Path $unpacked 'AppxSignature.p7x')) { throw 'Unexpected package signature.' }
           $hash = (Get-FileHash $package -Algorithm SHA256).Hash
           "$hash  $(Split-Path $package -Leaf)" | Set-Content msix-output/SHA256SUMS.txt
+          Copy-Item -LiteralPath (Join-Path $unpacked 'AppxManifest.xml') -Destination msix-output/AppxManifest.xml
+          "SHA-256 (MSIX): $hash" >> $env:GITHUB_STEP_SUMMARY
           "MSIX pack/unpack checks passed: $kind. This is unsigned; not installed or certified. Windows 11 x64 only pending clean-device testing." >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: SELA-MSIX-unsigned
+          name: SELA-MSIX-Store-candidate
           path: msix-output/
           if-no-files-found: error
           retention-days: 7
