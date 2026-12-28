@@ -291,7 +291,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    check.onclick=()=>{
     if(provider!==stalledService){clearRoute();query.value=''}
     provider=stalledService
-    home();goto('search');query.blur()
+    if(request?.provider!==provider)request=Handoff.begin(provider,'app',null,'',Date.now())
+    checkedAt=0;home();goto('search');query.blur()
    }
   }
   if(own&&(awaited===own.localId||changed&&own.playing)){
@@ -478,7 +479,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   inspect()
   const current=data?.app===Handoff.services[provider]?data:null
   const task=request?.provider===provider?request:null
-  if(task&&received)task.status=Handoff.observe(task,data,env,now)
+  if(task&&(received||current?.buffering||!current?.playing))task.status=Handoff.observe(task,data,env,now)
   const state=task?.status||(current?.buffering?'buffering':current?.playing?'active':current?'paused':
    env.installed===false?'missing':env.access===false?'access':env.state==='error'?'error':'')
   const silent=env.muted||env.volume===0
@@ -497,7 +498,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(caption)box.append(el('div','reply',caption))
   if(current){
    const open=btn('Lihat lirik','',hideHub,'item',true)
-   open.append(description(current.title,current.artist||name),icon('arrow'))
+   open.append(description(current.title,current.artist||providers[provider]),icon('arrow'))
    box.append(open)
    if(!current.playing&&!current.buffering&&current.remote?.toggle){
     box.append(btn('Lanjutkan lagu ini','play',()=>remote('play',0,current.generation),'wide'))
