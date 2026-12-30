@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
+const fs=require('node:fs')
+;(async()=>{
+ fs.mkdirSync('web-shots',{recursive:true})
+ const browser=await chromium.launch({channel:'msedge',headless:true})
+ try{
+  const page=await browser.newPage()
+  page.setDefaultTimeout(8000)
+  const errors=[]
+  page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+  await page.route(/^https?:/,r=>r.abort())
+  await page.goto(pathToFileURL(resolve('web/dist/index.html')).href)
+  for(const [width,height] of [[1366,768],[390,844],[320,640]]){
+   await page.setViewportSize({width,height})
+   for(const key of ['tidal','bloom','scarlet','encore']){
+    await page.selectOption('#pack',key)
+    await page.waitForSelector('#focusStage[data-look='+key+'] .composition')
+    await page.evaluate(async()=>{await document.fonts.ready;fitVideo()})
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width)
+    const bounds=await page.locator('.composition').boundingBox(),stage=await page.locator('#focusStage').boundingBox()
+    assert(bounds.width>0&&bounds.x>=stage.x-1&&bounds.x+bounds.width<=stage.x+stage.width+1,key+' '+width)
+    if(width!==320)await page.screenshot({path:'web-shots/'+key+'-'+width+'.png',fullPage:true})
+   }
+  }
+  await page.click('#classic')
+  await page.waitForSelector('#lines .on:visible')
+  await page.click('#kinetic')
+  await page.waitForSelector('#stage .piece')
+  await page.click('#edits')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.evaluate(()=>{render(parse('[00:00]<00:00>Da<00:00.40>un <00:01>biru\n[00:04]\n[00:06]Sore'),'LRC');jump(1)})
+  await page.waitForFunction(()=>document.querySelector('.composition')?.getAttribute('aria-label')==='Daun biru')
+  await page.evaluate(()=>jump(5))
+  await page.waitForFunction(()=>!document.querySelector('.composition'))
+  await page.evaluate(()=>jump(6.5))
+  await page.waitForFunction(()=>document.querySelector('.composition')?.textContent==='Sore')
+  await page.click('#browse')
+  await page.waitForSelector('#library[open]')
+  await page.keyboard.press('Escape')
+  assert.deepEqual(errors,[])
+  console.log('Web player checks passed for all presets, sizes, timed lyrics, seeking, motion and classic modes.')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

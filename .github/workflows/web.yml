@@ -1,0 +1,27 @@
+name: SELA web player
+on:
+  push:
+    paths: ['web/**', '.github/workflows/web.yml', 'ui/lyric-edits.*', 'ui/design.js', 'ui/timing.js', 'ui/fonts/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node web/build.mjs
+      - run: npm install --no-save playwright
+      - run: node web/check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SELA-Web-Checks
+          path: web-shots/*.png
+          retention-days: 7
