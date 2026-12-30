@@ -6,10 +6,21 @@ import dev.brahmkshatriya.echo.common.models.Feed.Companion.toFeed
 import dev.brahmkshatriya.echo.common.settings.*
 
 /** Only packaged in the instrumentation APK. Uses silent WebM and M4A fixtures. */
-class SilenceExtension(private val url: String) : ExtensionClient, HomeFeedClient, SearchFeedClient, TrackClient {
+class SilenceExtension(private val url: String) : ExtensionClient, HomeFeedClient, SearchFeedClient, TrackClient, RadioClient, AlbumClient, PlaylistClient {
     private val tracks = listOf("Hening", "Senja").map {
         Track(it,it,artists=listOf(Artist("studio","Rafli Studio")),duration=6000L)
     }
+    override suspend fun radio(item: EchoMediaItem,context: EchoMediaItem?) = Radio("silent","Radio")
+    override suspend fun loadRadio(radio: Radio) = radio
+    override suspend fun loadTracks(radio: Radio) = (tracks+listOf("New","Other","Third").map {
+        Track(it,it,artists=listOf(Artist(it,it)),duration=6000L)
+    }).toFeed()
+    override suspend fun loadPlaylist(playlist: Playlist) = playlist
+    override suspend fun loadTracks(playlist: Playlist) = tracks.toFeed()
+    override suspend fun loadFeed(playlist: Playlist): Feed<Shelf>? = null
+    override suspend fun loadAlbum(album: Album) = album
+    override suspend fun loadTracks(album: Album) = tracks.toFeed()
+    override suspend fun loadFeed(album: Album): Feed<Shelf>? = null
     override fun setSettings(settings: Settings) {}
     override suspend fun getSettingItems() = emptyList<Setting>()
     override suspend fun loadHomeFeed() = listOf<Shelf>(Shelf.Lists.Tracks("s","Pilihan",tracks)).toFeed()

@@ -72,14 +72,14 @@ object Host {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedMedia>?) = size > 2000
     }
     private fun key(source: String, item: EchoMediaItem): String {
-        val kind = when (item) { is Track -> "track"; is Album -> "album"; else -> "playlist" }
+        val kind = when (item) { is Track -> "track"; is Album -> "album"; is Artist -> "artist"; else -> "playlist" }
         return UUID.nameUUIDFromBytes("$source:$kind:${item.id}".toByteArray()).toString()
     }
     private fun publicItem(source: String, item: EchoMediaItem): JSONObject {
         val id = key(source, item)
         synchronized(recent) { recent[id] = CachedMedia(source, item) }
         val artist = if (item is Track) item.artists.joinToString(", ") { it.name } else item.subtitle.orEmpty()
-        val kind = when (item) { is Track -> "track"; is Album -> "album"; else -> "playlist" }
+        val kind = when (item) { is Track -> "track"; is Album -> "album"; is Artist -> "artist"; else -> "playlist" }
         return JSONObject().put("id",id).put("kind",kind).put("extension",source)
             .put("artist",artist.take(180)).put("title",item.title.take(180))
             .put("duration",(item as? Track)?.duration ?: 0L)
@@ -134,27 +134,37 @@ object Host {
             var remaining = 300
             fun section(label: String, media: List<EchoMediaItem>) {
                 val items = JSONArray()
-                for (item in media.distinctBy { it.id }) {
+                for (item in media.distinctBy { key(source,it) }) {
                     if (remaining <= 0) break
-                    if (item !is Track && item !is Album && item !is Playlist) continue
+                    if (item !is Track && item !is Album && item !is Playlist && item !is Artist) continue
                     items.put(publicItem(source,item))
                     remaining--
                 }
                 if (items.length() > 0) sections.put(JSONObject().put("title",label.take(100)).put("items",items))
             }
+            fun shelvesOf(shelves: List<Shelf>, heading: String, kind: String? = null) {
+                fun matches(m: EchoMediaItem) = when (kind) {
+                    "songs", "videos" -> m is Track
+                    "artists" -> m is Artist
+                    "albums" -> m is Album
+                    "playlists" -> m is Playlist
+                    else -> true
+                }
+                for (shelf in shelves) when (shelf) {
+                    is Shelf.Item -> if (matches(shelf.media)) single.add(shelf.media)
+                    is Shelf.Lists<*> -> section(shelf.title,shelf.list.filterIsInstance<EchoMediaItem>().filter(::matches).take(60))
+                    else -> Unit
+                }
+                section(heading,single)
+            }
             when (mode) {
-                "home", "search" -> {
+                "home", "search", "songs", "playlists", "albums", "artists", "videos" -> {
                     val feed = if (mode == "home") (client as HomeFeedClient).loadHomeFeed()
                         else (client as SearchFeedClient).loadSearchFeed(value)
-                    val shelves = feed.firstPage()
-                    for (shelf in shelves) {
-                        when (shelf) {
-                            is Shelf.Item -> single.add(shelf.media)
-                            is Shelf.Lists<*> -> section(shelf.title,shelf.list.filterIsInstance<EchoMediaItem>().take(36))
-                            else -> Unit
-                        }
-                    }
-                    section(if (mode == "search") "Hasil pencarian" else "Pilihan lagu",single)
+                    val kind = mode.takeUnless { it == "home" || it == "search" }
+                    val tab = feed.tabs.firstOrNull { it.id == kind } ?: feed.tabs.firstOrNull { !it.isSort }
+                    val shelves = feed.getPagedData(tab).pagedData.loadPage(null).data
+                    shelvesOf(shelves,if(mode == "home") "Pilihan lagu" else "Hasil pencarian",kind)
                 }
                 "item","playlist","album" -> {
                     val item = when (mode) {
@@ -163,6 +173,10 @@ object Host {
                         else -> entry(value)?.takeIf { it.source == source }?.item
                     }
                     when (item) {
+                        is Artist -> (client as ArtistClient).let {
+                            val artist = it.loadArtist(item)
+                            shelvesOf(it.loadFeed(artist)?.firstPage().orEmpty(),artist.name)
+                        }
                         is Album -> (client as AlbumClient).let {
                             val album = it.loadAlbum(item)
                             section(album.title,it.loadTracks(album)?.songs(300).orEmpty())
@@ -184,9 +198,23 @@ object Host {
         }
     }
 
+    // Same opt-in client as the player. Never use a search result page as a radio feed.
+    @JvmStatic fun radio(id: String): JSONArray = runBlocking {
+        withTimeout(14000) {
+            val seed = requireNotNull(entry(id))
+            require(seed.source == "ytmusic")
+            val track = seed.item as Track
+            val radio = clients.getValue(seed.source) as RadioClient
+            val result = radio.loadTracks(radio.radio(track, null)).songs(48)
+            val rows = JSONArray()
+            result.distinctBy { it.id }.filter { it.id != track.id }.forEach { rows.put(publicItem(seed.source,it)) }
+            JSONArray().put(JSONObject().put("title","Radio").put("items",rows))
+        }
+    }
+
     // A protected provider can supply catalogue items without participating in playback.
     // Only standard, unencrypted, audio-only HTTPS sources are handed to MediaPlayer.
-    class Choice(val label: String, val request: NetworkRequest, val rank: Int)
+    class Choice(val label: String, val request: NetworkRequest, val rank: Int, val bitrate: Int)
 
     // Keep all compatible renditions from one server. Never expose request URLs to the UI.
     private fun candidate(http: Streamable.Source.Http): Choice? {
@@ -215,7 +243,7 @@ object Host {
             format == "M4A" -> 2
             else -> 3
         }
-        return Choice(label,NetworkRequest(uri.toASCIIString(),headers),rank)
+        return Choice(label,NetworkRequest(uri.toASCIIString(),headers),rank,kbps)
     }
 
     @JvmStatic fun resolve(id: String): List<Choice> = runBlocking {
@@ -231,7 +259,7 @@ object Host {
                 } catch (e: CancellationException) { throw e }
                   catch (e: Exception) { last=e; continue }
                 val choices = media?.sources?.filterIsInstance<Streamable.Source.Http>()
-                    ?.mapNotNull(::candidate)?.distinctBy { it.request.url }?.sortedBy { it.rank }?.take(6).orEmpty()
+                    ?.mapNotNull(::candidate)?.distinctBy { it.request.url }?.sortedBy { it.rank }?.take(24).orEmpty()
                 if (choices.isNotEmpty()) return@withTimeout choices
             }
             last?.let { throw it }

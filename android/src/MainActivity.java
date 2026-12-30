@@ -21,7 +21,7 @@ public final class MainActivity extends Activity {
     private WebView view;
     private android.widget.FrameLayout frame;
     private Future<?> catalogRequest;
-    private boolean live, ready;
+    private boolean live, ready, firstCollection=true;
     private SessionSource source;
     private int importId, photoId;
     private String trackId="";
@@ -161,7 +161,11 @@ public final class MainActivity extends Activity {
         io.execute(()->{
             try{
                 JSONObject data=new JSONObject().put("songs",Catalog.get(this).all()).put("message",message);
-                main.post(()->send("collection",data));
+                JSONObject saved=firstCollection?QueueStore.read(this):null;
+                main.post(()->{
+                    if(firstCollection&&Playback.current==null&&saved!=null)try{data.put("saved",saved);}catch(Exception ignored){}
+                    firstCollection=false;send("collection",data);
+                });
             }catch(Exception e){notifyUI("musicEvent","Koleksi tidak dapat dibaca.",null);}
         });
     }
@@ -171,6 +175,8 @@ public final class MainActivity extends Activity {
         Intent intent=new Intent(folder?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
         intent.putExtra(Intent.EXTRA_LOCAL_ONLY,!"cloud".equals(kind)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         if(!extension)intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        if("downloads".equals(kind))intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+            android.provider.DocumentsContract.buildRootUri("com.android.providers.downloads.documents","downloads"));
         if(!folder)intent.addCategory(Intent.CATEGORY_OPENABLE).setType(extension?"*/*":"audio/*")
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,!extension);
         try{startActivityForResult(intent,folder?FOLDER:extension?EXTENSION:SONGS);}
@@ -208,6 +214,56 @@ public final class MainActivity extends Activity {
         });
     }
     private final class Bridge {
+        @JavascriptInterface public String playerSettings(){return new PlayerSettings(MainActivity.this).json();}
+        @JavascriptInterface public void preference(String key,String value){
+            if(key==null||key.length()>26||value==null||value.length()>20)return;
+            new PlayerSettings(MainActivity.this).update(key,value);
+            main.post(()->{
+                if("remember".equals(key)&&!"true".equals(value))QueueStore.clear(MainActivity.this);
+                if(Playback.current!=null)Playback.current.preference(key);
+                refresh();
+            });
+        }
+        @JavascriptInterface public void resumeQueue(){main.post(()->{
+            if(!live||Playback.current!=null)return;
+            io.execute(()->{
+                JSONObject saved=QueueStore.read(MainActivity.this);
+                main.post(()->{
+                    if(!live||Playback.current!=null)return;
+                    if(saved==null){notifyUI("musicEvent","Antrean tidak tersedia lagi.",null);return;}
+                    Playback.beginSaved(MainActivity.this,saved);
+                });
+            });
+        });}
+        @JavascriptInterface public void retainList(int token,String raw){
+            if(raw==null||raw.length()>18000)return;
+            additions.execute(()->{
+                JSONObject reply=new JSONObject();
+                try{
+                    reply.put("token",token).put("ok",Catalog.get(MainActivity.this).rememberAll(new org.json.JSONArray(raw)));
+                }catch(Exception ignored){}
+                main.post(()->send("playlistResult",reply));
+            });
+        }
+        @JavascriptInterface public void equalizer(){main.post(()->{
+            if(!live)return;
+            if(Playback.current==null){notifyUI("musicEvent","Putar lagu di SELA terlebih dahulu.",null);return;}
+            int id=Playback.current.sessionId();
+            if(id<=0){notifyUI("musicEvent","Tunggu sampai audio siap.",null);return;}
+            try{
+                startActivity(new Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+                    .putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION,id)
+                    .putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME,getPackageName())
+                    .putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE,android.media.audiofx.AudioEffect.CONTENT_TYPE_MUSIC));
+            }catch(RuntimeException e){notifyUI("musicEvent","Panel equaliser sistem tidak tersedia di HP ini.",null);}
+        });}
+        @JavascriptInterface public void aboutLink(String key){main.post(()->{
+            if(!live)return;
+            String address="donation".equals(key)?"https://trakteer.id/rafli_firdaus11":
+                "source".equals(key)?"https://github.com/YTRafli457/SELA-Lyrics/tree/dev/android-motion-0.7/android":null;
+            if(address!=null)try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)));}
+                catch(RuntimeException e){notifyUI("musicEvent","Tautan tidak bisa dibuka.",null);}
+        });}
         @JavascriptInterface public boolean installed(String key){
             return key!=null&&ExtensionInfo.installed(MainActivity.this,key);
         }
@@ -277,7 +333,8 @@ public final class MainActivity extends Activity {
             refresh();
         });}
         @JavascriptInterface public void queue(){main.post(()->{
-            try{if(live&&Playback.current!=null)send("musicQueue",new JSONObject().put("ids",Playback.current.queue()));}
+            try{if(live&&Playback.current!=null)send("musicQueue",new JSONObject().put("ids",Playback.current.queue())
+                .put("items",Catalog.get(MainActivity.this).describe(Playback.current.queue())));}
             catch(Exception ignored){}
         });}
         @JavascriptInterface public void removeSong(String id){main.post(()->{

@@ -84,6 +84,10 @@ public final class Probe extends Instrumentation {
         try{
             JSONArray result=Host.browse("ytmusic","search","Hening");
             check(result.getJSONObject(0).getJSONArray("items").length()==1,"Extension query");
+            for(String kind:new String[]{"playlist","album"}){
+                JSONArray set=Host.browse("ytmusic",kind,"test-collection");
+                check(set.getJSONObject(0).getJSONArray("items").length()==2,"Open "+kind);
+            }
             check("true".equals(js("Sela.installed('ytmusic')")),"Installed extension bridge");
             runOnMainSync(()->{ ViewGroup root=screen.findViewById(android.R.id.content); ((WebView)((ViewGroup)root.getChildAt(0)).getChildAt(0)).reload(); });
             Thread.sleep(2000);
@@ -118,6 +122,11 @@ public final class Probe extends Instrumentation {
             check(saved.contains(id)&&!saved.contains("silence.eapk")&&!saved.contains("streamables"),"Saved extension reference");
             advance("next",0,1100);
             check("Senja".equals(state.optString("title")),"Next extension track");
+            advance("shuffle",0,500);
+            for(int retries=0;retries<20&&!"ready".equals(state.optString("radio"));retries++)advance(null,0,100);
+            check("ready".equals(state.optString("radio")),"Radio recommendations");
+            advance("next",0,700);
+            check(java.util.Arrays.asList("New","Third","Other").contains(state.optString("title")),"Radio excludes seed and recently heard");
             advance("stop",0,500);
         }finally{
             map.put("ytmusic",original);
@@ -176,6 +185,14 @@ public final class Probe extends Instrumentation {
             check(Math.abs(state.getInt("position")-8700)<500,"Seek");
             advance("play",0,900);
             check(state.getInt("position")>9000,"Resume");
+            js("Sela.preference('speed','80');Sela.preference('linkPitch','true')");
+            advance(null,0,400);
+            check(Math.abs(state.getDouble("speed")-.8)<.02&&Math.abs(state.getDouble("pitch")-.8)<.02,"Slowed and pitch linked");
+            js("Sela.preference('linkPitch','false');Sela.preference('speed','125')");
+            advance(null,0,400);
+            check(Math.abs(state.getDouble("speed")-1.25)<.02&&Math.abs(state.getDouble("pitch")-1)<.02,"Faster with original pitch");
+            js("Sela.preference('resetAudio','1')");
+            advance(null,0,300);
             advance("next",0,1500);
             check(other.equals(state.optString("localId"))&&state.optBoolean("playing"),"Queue next");
             advance("prev",0,1200);
@@ -183,6 +200,8 @@ public final class Probe extends Instrumentation {
             advance("shuffle",0,60);advance("repeat",0,60);advance("sleep",15,60);
             check(state.optBoolean("shuffle")&&state.optInt("repeat")==1&&state.optLong("sleep")>850000,"Shuffle repeat timer");
             advance("stop",0,450);
+            JSONObject restored=QueueStore.read(ctx);
+            check(restored!=null&&restored.getJSONArray("ids").length()==2&&restored.getBoolean("shuffle")&&!restored.toString().contains("content://"),"Restorable private queue");
             check("undefined".equals(js("typeof Sela.listen").replace("\"","")),"No web playback bridge");
             check(Streaming.request("spotify","play","Langit & Malam").getPackage().equals(Streaming.SP),"Spotify intent");
             check(Streaming.request("ytmusic","search","A & B").getData().getQueryParameter("q").equals("A & B"),"Music search");

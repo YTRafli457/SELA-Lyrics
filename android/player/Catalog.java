@@ -80,6 +80,29 @@ final class Catalog {
     synchronized JSONObject find(String id){
         return items.containsKey(id)?items.get(id):results.get(id);
     }
+    synchronized JSONObject temporary(String id){
+        if(items.containsKey(id)||!results.containsKey(id))return null;
+        try{return Host.record(id);}catch(Exception ignored){return null;}
+    }
+    synchronized void restoreTemporary(JSONObject ref){
+        try{
+            if(items.containsKey(ref.getString("id")))return;
+            Host.restore(ref);
+            results.put(ref.getString("id"),ref);
+        }catch(Exception ignored){}
+    }
+    synchronized boolean rememberAll(JSONArray ids){
+        if(ids.length()<1||ids.length()>BATCH)return false;
+        Map<String,JSONObject> add=new LinkedHashMap<>();
+        for(int i=0;i<ids.length();i++){
+            String id=ids.optString(i);
+            if(items.containsKey(id)||add.containsKey(id))continue;
+            JSONObject ref=temporary(id);
+            if(ref==null||ref.toString().length()>16384||items.size()+add.size()>=LIMIT)return false;
+            add.put(id,ref);
+        }
+        items.putAll(add);save();return true;
+    }
     synchronized boolean remember(String id){
         if(items.containsKey(id))return true;
         if(!results.containsKey(id)||items.size()>=LIMIT)return false;
@@ -101,12 +124,17 @@ final class Catalog {
         return null;
     }
     synchronized void restore(String id) {
-        JSONObject item=items.get(id);
+        JSONObject item=find(id);
         if(item!=null&&item.has("reference"))Host.restore(item);
     }
     synchronized JSONArray all() throws JSONException {
+        return describe(new JSONArray(items.keySet()));
+    }
+    synchronized JSONArray describe(JSONArray ids) throws JSONException {
         JSONArray list=new JSONArray();
-        for(JSONObject song:items.values()){
+        for(int i=0;i<ids.length();i++){
+            JSONObject song=find(ids.optString(i));
+            if(song==null)continue;
             JSONObject publicData=new JSONObject();
             for(String name:new String[]{"id","title","artist","album","duration","hasCover","paired","stream","extension","kind"})
                 publicData.put(name,song.opt(name));

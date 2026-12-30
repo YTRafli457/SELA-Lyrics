@@ -24,6 +24,8 @@ jobs:
           java -ea -cp /tmp/clock studio.rafli.sela.android.ClockTest
           javac -d /tmp/clock android/player/PrivacyFilter.java android/test/PrivacyTest.java
           java -ea -cp /tmp/clock studio.rafli.sela.android.PrivacyTest
+          javac -d /tmp/clock android/player/Listening.java android/test/ListeningTest.java
+          java -ea -cp /tmp/clock studio.rafli.sela.android.ListeningTest
       - name: Build and verify test APK
         run: |
           node android/test/lyrics.cjs

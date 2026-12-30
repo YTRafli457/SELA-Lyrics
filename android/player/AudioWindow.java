@@ -10,7 +10,13 @@ import javax.net.ssl.SSLException;
 // One small, transient window per active source. Only the host's validated HTTPS GETs.
 final class AudioWindow extends MediaDataSource {
     private final NetworkRequest request;
-    private final byte[] data=new byte[128*1024];
+    private final byte[] data;
+    private static final class Block {
+        final long start;
+        final byte[] bytes;
+        Block(long start,byte[] bytes){this.start=start;this.bytes=bytes;}
+    }
+    private final java.util.ArrayDeque<Block> previous=new java.util.ArrayDeque<>();
     private long start;
     private int count;
     private volatile long length=-1;
@@ -18,7 +24,7 @@ final class AudioWindow extends MediaDataSource {
     private volatile boolean closed;
     volatile String problem="";
     volatile String phase="koneksi";
-    AudioWindow(NetworkRequest r){request=r;}
+    AudioWindow(NetworkRequest r,boolean extra){request=r;data=new byte[(extra?384:128)*1024];}
     @Override public long getSize(){return length;}
     @Override public void close(){
         closed=true;
@@ -72,7 +78,18 @@ final class AudioWindow extends MediaDataSource {
         if(closed||pos<0)throw new IOException();
         if(size==0)return 0;
         if(length>=0&&pos>=length)return -1;
-        if(pos<start||pos>=start+count)fill(pos);
+        if(pos<start||pos>=start+count){
+            for(Block block:previous)if(pos>=block.start&&pos<block.start+block.bytes.length){
+                int at=(int)(pos-block.start),n=Math.min(size,block.bytes.length-at);
+                System.arraycopy(block.bytes,at,dst,offset,n);
+                return n;
+            }
+            if(count>0){
+                if(previous.size()>=3)previous.removeFirst();
+                previous.addLast(new Block(start,java.util.Arrays.copyOf(data,count)));
+            }
+            fill(pos);
+        }
         int from=(int)(pos-start),n=Math.min(size,count-from);
         System.arraycopy(data,from,dst,offset,n);
         return n;

@@ -33,14 +33,14 @@ if [[ $output == SELA-Lyrics-Player-* ]]; then
   "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$work/manifest"
   cat "$work/manifest"
   grep -q 'android.permission.INTERNET' "$work/manifest"
-  [[ $(grep -c 'E: uses-permission' "$work/manifest") = 3 ]]
+  [[ $(grep -c 'E: uses-permission' "$work/manifest") = 5 ]]
   if grep -Ei 'NOTIFICATION_LISTENER|READ_SMS|RECEIVE_SMS|ACCESSIBILITY' "$work/manifest"; then exit 1; fi
   if unzip -p "$apk" 'classes*.dex' | strings | grep -iE 'NotificationListenerService|MediaAccess;|MediaSessionManager'; then exit 1; fi
 else
   "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$work/manifest"
   grep -F 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE' "$work/manifest"
   grep -F 'android.service.notification.NotificationListenerService' "$work/manifest"
-  [[ $(grep -c 'E: uses-permission' "$work/manifest") = 3 ]]
+  [[ $(grep -c 'E: uses-permission' "$work/manifest") = 5 ]]
   grep -F 'android.permission.INTERNET' "$work/manifest"
 fi
 sha256sum "$apk"
