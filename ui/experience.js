@@ -10,7 +10,7 @@ const Experience=(()=>{
  const t=(en,id)=>p.lang==='id'?id:en
  const notice=msg=>{clearTimeout(toastId);$('feedback').textContent=msg;$('feedback').hidden=false;toastId=setTimeout(()=>$('feedback').hidden=true,3500)}
  const save=()=>{if(!out)try{localStorage.setItem('sela.experience.1',JSON.stringify(p))}catch{notice(t('Only saved until you close SELA.','Tersimpan sampai SELA ditutup.'))}}
- const names=['Video 1 · Original','Video 2 · Electric','Video 3 · Editorial','Video 4 · Cinematic','Video 5 · Acid','Video 6 · Aurora','Video 7 · Brutalist','Video 8 · Dreamy','Strawberry Milk','Midnight Rose','Lavender Dream','Cherry Blossom','Cotton Candy','Peach Sunset','Blush Pink','Bubble Pop','Coquette','Rose','Bold Pink','Pastel','Original','Pink','Inverted','Blue','Cream','Purple','Dynamic','Beat','Random','Brat Paper','Brat Mono','Brat Stack','RGB Rave','Pink Rave','Cyberpunk','Laser Party','Neon Bass','Hardstyle','Smart Random']
+ const names=['Video 1 · Original','Video 2 · Electric','Video 3 · Editorial','Video 4 · Cinematic','Video 5 · Acid','Video 6 · Aurora','Video 7 · Brutalist','Video 8 · Dreamy',...Object.values(Design.edits).map((name,i)=>'Video '+(i+9)+' · '+name),'Strawberry Milk','Midnight Rose','Lavender Dream','Cherry Blossom','Cotton Candy','Peach Sunset','Blush Pink','Bubble Pop','Coquette','Rose','Bold Pink','Pastel','Original','Pink','Inverted','Blue','Cream','Purple','Dynamic','Beat','Random','Brat Paper','Brat Mono','Brat Stack','RGB Rave','Pink Rave','Cyberpunk','Laser Party','Neon Bass','Hardstyle','Smart Random']
  function families(){
   return [[t('Classic','Klasik'),Design.basics],['Video',Design.video],['Pastel',Design.themes],['Brat',Design.brat],['DJ & Rave',Design.dj]]
  }
@@ -80,7 +80,7 @@ const Experience=(()=>{
  }
  function effectNames(){
   return {marker:t('Marker','Stabilo'),solo:t('Solo','Per kata'),echo:t('Echo','Gema'),paper:t('Paper','Halaman'),still:t('Still','Tenang'),
-   electric:'Electric',editorial:'Editorial',cinema:'Cinematic',acid:'Acid',aurora:'Aurora',brutal:'Brutalist',dreamy:'Dreamy',bratPaper:'Brat Paper',bratMono:'Brat Mono',bratStack:'Brat Stack'}
+   electric:'Electric',editorial:'Editorial',cinema:'Cinematic',acid:'Acid',aurora:'Aurora',brutal:'Brutalist',dreamy:'Dreamy',bratPaper:'Brat Paper',bratMono:'Brat Mono',bratStack:'Brat Stack',...Design.edits}
  }
  function selectionLabels(count){
   $('allEffects').textContent=count===(window.Director?.available('effects',Design.looks).length??Design.looks.length)?t('Clear','Kosongkan'):t('Select all','Pilih semua')
@@ -137,6 +137,7 @@ const Experience=(()=>{
   $('greetTitle').textContent=t('Welcome to SELA Lyrics.','Selamat datang di SELA Lyrics.')
   $('tagline').textContent=t('Your music. Your lyrics. Your vibe.','Musikmu. Lirikmu. Suasanamu.')
   $('waitMusic').textContent=t('Waiting for your music…','Menunggu musik diputar…')
+  $('editTitle').textContent=t('Video presets · lyrics + background','Preset video · lirik + latar')
   $('quickVisual').textContent=t('Effects & motion','Efek & gerak')
   $('styleSettings').title=t('Settings','Pengaturan')
   $('styleSettings').setAttribute('aria-label',$('styleSettings').title)
@@ -316,11 +317,24 @@ const Experience=(()=>{
   stage.classList.toggle('accentBeat',p.flash&&!calm&&!Studio.config.noFlash)
  }
  function bind(){
+  const checks=document.createElement('div');checks.className='editChecks'
   for(const [key,name] of Object.entries(effectNames())){
    const label=document.createElement('label'),box=document.createElement('input')
    box.type='checkbox';box.dataset.look=key
    label.append(box,name)
-   $('looks').append(label)
+   const group=Object.hasOwn(Design.edits,key)?checks:$('looks')
+   group.append(label)
+  }
+  $('looks').append(checks)
+  for(const [key,name] of Object.entries(Design.edits)){
+   const button=item($('editChoices'),'button',name)
+   button.dataset.pack=key
+   button.dataset.keep=''
+   button.title=sceneName(key)
+   button.onclick=()=>{
+    MixPresets.apply(MixPresets.built(name))
+    if(!FocusView.enabled)FocusView.show()
+   }
   }
   addSizeControl($('quickSize'))
   labels()
@@ -453,7 +467,7 @@ const Experience=(()=>{
    Preferences.about(panel,t,item)
    heading(t('Privacy & credits','Privasi dan kredit'))
    hint(t('Windows supplies media information. SELA automatically sends the title, artist, and available album and duration to LRCLIB when no matching local lyrics are loaded. Local analysis stays on this device.','Windows menyediakan informasi media. Tanpa lirik lokal yang cocok, SELA otomatis mengirim judul, artis, serta album dan durasi yang tersedia ke LRCLIB. Analisis lokal tetap di perangkat.'))
-   hint('Tauri · WebView2 · Space Grotesk · DM Sans · LRCLIB · Wikimedia Commons')
+   hint('Tauri · WebView2 · Space Grotesk · DM Sans · Barlow Condensed · Bodoni Moda · Bebas Neue · Caveat · LRCLIB · Wikimedia Commons')
   }
   panel.scrollTop=0
  }

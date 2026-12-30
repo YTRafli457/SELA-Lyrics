@@ -1,0 +1,120 @@
+@font-face{font-family:"Barlow Condensed";src:url(fonts/BarlowCondensed_700Bold.woff);font-weight:700}
+@font-face{font-family:"Bodoni Moda";src:url(fonts/BodoniModa_700Bold.woff);font-weight:700}
+@font-face{font-family:"Bebas Neue";src:url(fonts/BebasNeue_400Regular.woff);font-weight:400}
+@font-face{font-family:Caveat;src:url(fonts/Caveat_400Regular.woff);font-weight:400}
+
+#editPacks{padding-top:9px;border-top:1px solid var(--edge);margin-top:6px}
+#lookBox #editTitle{font-size:13px}
+#editChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:8px}
+#lookBox #editChoices button{
+ position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+ padding:0;width:100%;height:43px;border-radius:9px;letter-spacing:-.035em
+}
+#editChoices button:is([aria-pressed=true],:focus-visible){outline:2px solid #d6c5ff;outline-offset:1px}
+#editChoices button[aria-pressed=true]:after{content:none}
+#editChoices button:disabled{opacity:.45}
+#editChoices button:hover{filter:brightness(1.12)}
+#editChoices [data-pack=tidal]{background:#326878;color:#f2e8e4;font:700 23px "Barlow Condensed",sans-serif}
+#editChoices [data-pack=bloom]{background:#f4dfe7;color:#551b3b;font:700 17px "Bodoni Moda",serif}
+#editChoices [data-pack=bloom]:before{content:"✿";font:45px/1 serif;position:absolute;right:-10px;bottom:-10px;opacity:.12;z-index:-1}
+#editChoices [data-pack=scarlet]{background:#ccdaed;color:#ab1e17;font:400 22px Caveat,cursive}
+#editChoices [data-pack=encore]{background:#172951;color:#fbfbef;font:400 23px "Bebas Neue",sans-serif}
+#looks .editChecks{display:grid;grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:5px}
+#lookBox #looks .editChecks label{padding-inline:5px;gap:4px;justify-content:center}
+@media(max-width:365px){#looks .editChecks{grid-template-columns:repeat(2,1fr)}}
+
+/* Flip both surfaces on the same frame. Crossfading opposite colors loses contrast. */
+body.focus:has(#focusStage:is([data-theme=tidal],[data-theme=bloom],[data-theme=scarlet],[data-theme=encore])){transition:none}
+#focusStage[data-effect=edit] #verse{
+ width:100%;min-width:0;line-height:1;letter-spacing:calc(-.045em + var(--space,0em));
+ text-align:center;text-transform:none;overflow-wrap:normal
+}
+#focusStage[data-effect=edit] #phrase{display:flex;align-items:center;justify-content:center}
+.composition{
+ --red:var(--mark);--display:var(--face);--block:var(--face);--slim:var(--face);
+ position:relative;display:flex;flex-direction:column;align-items:center;flex:none;width:max-content;
+ font-family:var(--face);font-weight:var(--weight);white-space:nowrap
+}
+[data-face=Default] .composition{
+ --display:"Bodoni Moda",Georgia,serif;--block:"Bebas Neue",Impact,sans-serif;
+ --slim:"Barlow Condensed","Arial Narrow",sans-serif;font-family:"DM Sans",sans-serif
+}
+[data-theme=bloom] .composition,[data-theme=scarlet] .composition,[data-theme=encore] .composition{--red:#b22219}
+#focusStage.darkEdit .composition{--red:#ff6954}
+#focusStage:is(.colorSurface,.usingTemplate) .composition{--red:#ffab97}
+.editBand{display:flex;align-items:baseline;justify-content:center;column-gap:calc(.21em + var(--word,0em))}
+.editWord{position:relative;white-space:pre;line-height:1.07}
+#phrase .editWord span{display:inline;white-space:pre;overflow-wrap:normal}
+.composition :is(.hand,.impact):after,.halves:after,.halves:before,.shine .lead:before{
+ content:attr(data-text);position:absolute;inset:0;white-space:pre;pointer-events:none
+}
+
+/* Tidal: an asymmetrical word cluster with soft cropped echoes at both edges. */
+.mosaic{font-family:var(--slim);letter-spacing:calc(-.03em + var(--space,0em))}
+.mosaic .editWord{line-height:.88}
+.mosaic .editBand:nth-child(3n+1){align-self:flex-start}
+.mosaic .editBand:nth-child(3n+2){align-self:flex-end}
+.mosaic .editBand:nth-child(even) .editWord:first-child{font-style:italic}
+#focusStage[data-look=tidal] #copies{
+ width:100%;height:100%;opacity:.54;line-height:1;letter-spacing:-.035em;
+ font:700 .85em/1 "Barlow Condensed",sans-serif;mask-image:none
+}
+#copies .drift{position:absolute;inset:auto 0 100%;text-align:center;filter:blur(.078em);transform:translate(-7%,-.2em)}
+#copies .drift:last-child{inset:100% 0 auto;transform:translate(10%,.2em)}
+
+/* Bloom: flower silhouettes, handwritten finish and an opening headline. */
+#focusStage[data-theme=bloom]:after,#focusStage[data-look=bloom] .bouquet:before{
+ content:"";position:absolute;inset:auto -7vmin -14vmin auto;width:58vmin;aspect-ratio:1;
+ background:currentColor;mask:url(flower.svg) center / contain no-repeat;opacity:.115;rotate:18deg;z-index:-1
+}
+#focusStage[data-look=bloom] .bouquet:before{width:3.1em;inset:50% auto auto 50%;translate:-50% -50%;rotate:-11deg;opacity:.08}
+.bouquet,.poster{font-family:var(--display);letter-spacing:calc(-.055em + var(--space,0em))}
+.bouquet .editWord,.poster .editWord{line-height:.87}
+.bouquet .editBand,.poster .editBand{column-gap:calc(.19em + var(--word,0em))}
+.composition .hand,.signature .impact:after{
+ font:400 1.42em/.89 Caveat,cursive;color:var(--red);letter-spacing:-.055em;
+ rotate:-7deg;clip-path:inset(-35% calc(100% - var(--reveal,100%) - .08em) -35% -.28em)
+}
+.bouquet .hand{margin-top:-.12em}
+.split{display:grid;place-items:center;min-height:1.51em}
+.split .prefix,.split .halves{grid-area:1/1}
+.split .prefix{font-size:.29em;letter-spacing:-.04em;z-index:1}
+.split .halves{
+ font-family:var(--display);text-transform:uppercase;color:transparent;
+ text-shadow:none;line-height:1;letter-spacing:-.04em;-webkit-text-stroke:0
+}
+.split .halves:before,.split .halves:after{color:var(--ink)}
+.split .halves:before{clip-path:inset(-20% -10% 52%);transform:translateY(calc((var(--lift,0) - 1)*var(--opening)))}
+.split .halves:after{clip-path:inset(48% -10% -20%);transform:translateY(calc((1 - var(--lift,0))*var(--opening)))}
+.shine .editWord span:not(.lit){opacity:.42}
+.shine .lead:before{opacity:calc(var(--lift,0)*.72);transform:scale(calc(1.12 + (1 - var(--lift,0))*.59))}
+.shine,.type,.outline{letter-spacing:calc(-.065em + var(--space,0em))}
+
+/* Scarlet and Encore: overprinted ink, paper cuts and outline karaoke. */
+.poster .red{color:var(--red)}
+.poster .caption{
+ position:relative;background:var(--ink);color:var(--paper);padding:.38em .85em .42em;margin-top:.28em;
+ font:italic 700 .46em/1 "DM Sans",sans-serif;letter-spacing:-.045em;align-items:center
+}
+.poster .caption:before{content:"";position:absolute;inset:0 -100vw;background:inherit;z-index:-1}
+.poster .caption .editWord:last-child,.outline span:not(.lit){-webkit-text-stroke:.034em currentColor;-webkit-text-fill-color:transparent}
+.type,.outline,[data-look=scarlet] .shine{font-style:italic}
+.signature,.punch{display:grid;place-items:center}
+.composition .impact{
+ grid-area:1/1;font-family:var(--block);font-weight:400;letter-spacing:0;line-height:1;
+ text-transform:uppercase
+}
+.signature .impact:after{
+ font-size:.84em;line-height:1.15;text-transform:lowercase;display:flex;justify-content:center;align-items:center
+}
+#phrase .signature .impact span{
+ background:linear-gradient(170deg,currentColor 8%,color-mix(in srgb,currentColor 26%,transparent));
+ background-clip:text;-webkit-text-fill-color:transparent
+}
+.punch .impact:after{content:none}
+.impact:before,[data-look=scarlet] .type .lead:before,[data-look=encore] .outline .lead:before{
+ content:"";position:absolute;inset:-8% 0 0;background:var(--paper);opacity:.8;
+ clip-path:polygon(18% 0,18.4% 30%,17.7% 45%,18.4% 53%,18.1% 74%,18.8% 95%,17.7% 75%,18% 54%,17.3% 44%,18% 29%,18% 0,82% 0,81.5% 17%,82.3% 50%,81.3% 66%,82% 100%,81% 66%,82% 49%,81% 17%,82% 0);
+ z-index:1
+}
+#focusStage:is(.colorSurface,.usingTemplate) .halves:before,#focusStage:is(.colorSurface,.usingTemplate) .halves:after{color:white}

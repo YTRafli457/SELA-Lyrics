@@ -47,11 +47,12 @@ window.FocusView=(()=>{
   settings.reduce=prefs.reduce===true
  }catch{}
  let trackShift=0,enabled=false,zen=false,timer,stamp='',track,cache,seq=[],active=-1,which='',lastTS=-1,rainT=-1,themeKey='',rainDirty=true,calm=false,hot=null
- let entrance
+ let entrance,edit
  function newTheme(i){
   const mix=window.Director?.picks
   const theme=mix?(mix.backgrounds||'neutral'):Design.backgroundFor(settings.backgrounds,i)
-  const id=theme+':'+mix?.themes+':'+mix?.fonts+':'+meanCover+':'+generation+':'+i
+  const still=settings.reduce||reduced.matches||Studio.config.safe||Studio.config.reduce||['lyrics','static'].includes(window.Director?.opt.motion)
+  const id=still+':'+Studio.config.noFlash+':'+theme+':'+mix?.themes+':'+mix?.fonts+':'+meanCover+':'+generation+':'+i
   if(id===themeKey)return
   themeKey=id;stage.dataset.theme=theme
   const root=document.documentElement.style
@@ -62,6 +63,8 @@ window.FocusView=(()=>{
   }
   const tone=mix?.themes||scene.tone
   let colors=tone==='neutral'?['#14131b','#fff','#dccaff','#171424']:Design.colors[tone]||FocusPalette.palette(tone,meanCover,i)
+  if(!mix?.themes)colors=LyricEdits.palette(tone,colors,rows[i]?.[0]||0,Math.max(0,i),still)
+  stage.classList.toggle('darkEdit',Object.hasOwn(Design.edits,tone)&&['#551b3b','#09173c','#172951'].includes(colors[0]))
   ;['--paper','--ink','--mark','--on-mark'].forEach((v,j)=>root.setProperty(v,colors[j]))
   root.setProperty('--average',meanCover?'rgb('+meanCover.join(',')+')':'#a28dff')
   rain.hidden=theme!=='rain'
@@ -92,6 +95,7 @@ window.FocusView=(()=>{
   const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight
   const capture=body.classList.contains('recording')
   const room=capture?CaptureView.room(w,h):zen?.79:h<490?.45:w<=810?.46:.61
+  if(edit)return edit.fit(w,h,room,Experience.scene?.size||1)
   let size=Math.min(h*(mode==='solo'?.37:mode==='echo'?.135:.159),w*(mode==='solo'?.23:mode==='paper'?.064:mode==='echo'?.119:.087))
   if(mode==='bratPaper')size=Math.min(w*.132,h*.145)
   if(mode==='bratMono')size=Math.min(w*.06,h*.072)
@@ -129,11 +133,15 @@ window.FocusView=(()=>{
    const m=style.motion
    if(styles[m]&&Experience.prefs.intensity>0)entrance=$('verse').animate({transform:styles[m],opacity:[.45,1],filter:['blur('+(m==='cinema'?12:3)*Experience.prefs.intensity+'px)','blur(0px)']},{duration:Math.min(Math.max(80,(until-row[0])*470),({cinema:950,electric:180,brutal:140,acid:230}[m]||530)/Experience.prefs.speed),easing:'cubic-bezier(.2,.75,.2,1)'})
   }
-  active=-2;hot=null;copies.replaceChildren();phrase.replaceChildren()
+  edit=null;active=-2;hot=null;copies.replaceChildren();phrase.replaceChildren()
   const status=lyricKind==='status'?rows[0]?.[1]||'':''
   $('notice').textContent=status
   stage.classList.toggle('lyricGap',!row&&!status)
   if(!row)return
+  if(which==='edit'){
+   edit=LyricEdits.mount(style.name,i,seq,until,calm)
+   fit();return
+  }
   if(which.startsWith('brat')){
    if(calm)phrase.textContent=row[1]
    fit();return
@@ -214,6 +222,7 @@ window.FocusView=(()=>{
   Experience.motion(t,calm)
   lastTS=t
   const k=locate(seq,t+o.wordShift)
+  if(edit){edit.sample(k,t+o.wordShift);return}
   if(k!==active)lightWord(k)
   if(hot&&k>=0){
    const elapsed=t+o.wordShift-seq[k][0],span=Math.max(.04,(seq[k+1]?.[0]??until)-seq[k][0])
@@ -311,6 +320,7 @@ window.FocusView=(()=>{
  // Refit without reselecting effects or restarting the current lyric.
  new ResizeObserver(()=>{if(enabled&&phrase.childNodes.length)fit()}).observe(stage)
  document.addEventListener('fullscreenchange',()=>{if(!invoke&&zen&&!document.fullscreenElement)fullscreen(false)})
+ document.fonts.addEventListener('loadingdone',()=>{if(edit)fit()})
  document.fonts.ready.then(()=>{stamp='';idx=-2})
  window.addEventListener('focus',()=>{if(zen)peek()})
  window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(recordState,240);stamp='';rainDirty=true})

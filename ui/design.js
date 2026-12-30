@@ -1,6 +1,9 @@
 // Scene selection and lyric transforms are deterministic, so the same cue can be sought or projected.
 const Design=(()=>{
+ const edits={tidal:'Tidal',bloom:'Bloom',scarlet:'Scarlet',encore:'Encore'}
  const colors={
+  tidal:['#326878','#f2e8e4','#f2e8e4','#214c59'],bloom:['#f4dfe7','#551b3b','#9f1932','#fff5ef'],
+  scarlet:['#ccdaed','#09173c','#b01e12','#fffaf2'],encore:['#172951','#fbfbef','#ffb397','#41152b'],
   bubble:['#ff4da2','#29031a','#4c0828','#fff2fb'],coquette:['#fff1ea','#582432','#98264d','#fff4ee'],petal:['#ffbcce','#56152a','#651939','#ffe5f1'],pop:['#ff508e','#260721','#290522','#ffd1e9'],lilac:['#dbf8ff','#141833','#474170','#fff3fb'],
   bass:['#190826','#ffeeff','#f065fb','#160418'],hard:['#160902','#fffaff','#ff7527','#260c01'],
   electric:['#241ce5','#ffffff','#e9ff55','#17152d'],editorial:['#ffd7eb','#39122c','#a80c50','#fff5fa'],
@@ -18,7 +21,7 @@ const Design=(()=>{
   rave:['#090827','#e6fcff','#77fff4','#11162e'],neon:['#10071d','#ffffff','#fd8ce7','#270922'],
   cyber:['#09192b','#ecffb9','#c8ff42','#14210f'],laser:['#18112d','#f5e9ff','#c9a6ff','#1b0b34']
  }
- const video=['ref','electric','editorial','cinema','acid','aurora','brutal','dreamy']
+ const video=['ref','electric','editorial','cinema','acid','aurora','brutal','dreamy',...Object.keys(edits)]
  const themes=['strawberry','rose','lavender','cherry','candy','peach','blush','bubble','coquette','petal','pop','lilac']
  const brat=['brat','bratPink','bratBlack','bratBlue','bratCream','bratPurple','bratDynamic','bratBeat','bratRandom','bratPaper','bratMono','bratStack']
  const dj=['rave','neon','cyber','laser','bass','hard']
@@ -34,7 +37,8 @@ const Design=(()=>{
  }
  // Cue numbers (not a timer) keep a custom rotation in sync on seek and on remote screens.
  const styles={marker:'marker',solo:'solo',echo:'echo',paper:'paper',still:'still',
-  electric:'solo',editorial:'marker',cinema:'still',acid:'solo',aurora:'marker',brutal:'marker',dreamy:'marker',bratPaper:'bratPaper',bratMono:'bratMono',bratStack:'bratStack'}
+  electric:'solo',editorial:'marker',cinema:'still',acid:'solo',aurora:'marker',brutal:'marker',dreamy:'marker',bratPaper:'bratPaper',bratMono:'bratMono',bratStack:'bratStack',
+  ...Object.fromEntries(Object.keys(edits).map(key=>[key,'edit']))}
  const looks=Object.keys(styles)
  function selection(prefs){
   const values=Array.isArray(prefs?.effects)?prefs.effects:[prefs?.look]
@@ -90,6 +94,6 @@ const Design=(()=>{
   const face=random&&opts.font?pick(['DM Sans','Space Grotesk','Georgia','Arial Black'],'f'):'Default'
   return {family,motion,tone,face,effect}
  }
- return {backgrounds,selectionOfBackgrounds,backgroundFor,basics,looks,selection,effectFor,colors,video,themes,brat,dj,scenes,typefaces,echo,projectRow,scene}
+ return {edits,backgrounds,selectionOfBackgrounds,backgroundFor,basics,looks,selection,effectFor,colors,video,themes,brat,dj,scenes,typefaces,echo,projectRow,scene}
 })()
 if(typeof module!=='undefined')module.exports=Design

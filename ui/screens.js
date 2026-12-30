@@ -62,7 +62,8 @@ window.Displays=(()=>{
   if(!targets.size)return
   if(targets.has(captureId))CaptureView.send(channel)
   for(const v of list)if(v.preset){const saved=window.MixPresets?.entries.find(e=>e.id===v.preset);if(saved)v.localMix=MixPresets.valid(saved.value)}
-  const state={list,mix:window.Director?.snapshot(),viz:window.Templates?.policy(),theme:FocusView.settings,mean:meanCover,title:$('song').textContent,kind:lyricKind,version:generation,settings:Experience.prefs,wordShift:Studio.config.wordShift}
+  const state={list,mix:window.Director?.snapshot(),viz:window.Templates?.policy(),theme:FocusView.settings,mean:meanCover,title:$('song').textContent,kind:lyricKind,version:generation,settings:Experience.prefs,wordShift:Studio.config.wordShift,
+   comfort:{safe:Studio.config.safe,reduce:Studio.config.reduce,noCamera:Studio.config.noCamera,noFlash:Studio.config.noFlash}}
   if(window.Templates&&Templates.revision!==vizRev){
    channel.postMessage({type:'template',value:Templates.snapshot()});vizRev=Templates.revision
   }
@@ -150,6 +151,7 @@ window.Displays=(()=>{
    }
    window.Director?.receive(view.localMix||s.mix,view.localMix||view.theme||view.look||view.face,!!view.localMix)
    Studio.config.wordShift=s.wordShift
+   if(s.comfort)for(const key of ['safe','reduce','noCamera','noFlash'])Studio.config[key]=!!s.comfort[key]
    meanCover=s.mean;$('song').textContent=s.title;generation=s.version
    lyricKind=s.kind;rows=data.rows;FocusView.refresh()
    document.body.classList.remove('blankOutput')

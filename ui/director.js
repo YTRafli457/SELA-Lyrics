@@ -25,6 +25,13 @@ window.Director=(()=>{
  function sync(){
   for(const k of ['effects','backgrounds'])cfg[k].items=focus[k]=available(k,focus[k])
   for(const input of document.querySelectorAll('#looks input'))input.parentElement.hidden=cfg.effects.hidden.includes(input.dataset.look)
+  for(const button of $('editChoices').children){
+   const id=button.dataset.pack
+   button.hidden=['effects','backgrounds'].some(k=>cfg[k].hidden.includes(id))
+   button.disabled=['effects','backgrounds'].some(k=>M.weight(cfg[k],id)===0)
+   button.setAttribute('aria-pressed',String(['effects','backgrounds'].every(k=>cfg[k].order!=='off'&&cfg[k].items.length===1&&cfg[k].items[0]===id)))
+  }
+  $('editPacks').hidden=!$('editChoices').querySelector('button:not([hidden])')
   for(const option of $('faceList').options)option.hidden=cfg.fonts.hidden.includes(option.value)
   $('autoEffects').textContent=t('Clear','Kosongkan')
   focus.theme=focus.backgrounds[0]||'aura'

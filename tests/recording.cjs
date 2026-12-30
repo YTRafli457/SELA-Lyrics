@@ -181,6 +181,18 @@ module.exports=async (context,control,checkLine)=>{
     await control.evaluate(v=>jump(v),seek)
     await synced(seek,bg,fx)
    }
+   for(const [width,height,fx] of [[720,720,'tidal'],[540,960,'bloom'],[720,720,'scarlet'],[540,960,'encore']]){
+    await capture.setViewportSize({width,height})
+    await control.evaluate(fx=>{
+     Director.select('backgrounds',[fx])
+     Director.select('effects',[fx])
+     jump(3.7)
+    },fx)
+    await capture.waitForFunction(fx=>Math.abs(time-3.7)<.01&&$('focusStage').dataset.look===fx&&$('focusStage').dataset.theme===fx&&document.querySelector('.composition .lit'),fx)
+    const box=await capture.locator('.composition').boundingBox()
+    assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1)
+    await capture.screenshot({path:'shots/edits-capture-'+fx+'.png'})
+   }
   }finally{
    await control.evaluate(()=>{
     resumeClock()

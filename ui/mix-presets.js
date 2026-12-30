@@ -1,6 +1,7 @@
 window.MixPresets=(()=>{
  const M=SmartMix,D=Director,t=Experience.t,keyName='sela.mix.presets.1',schema='sela.mix'
  const builtin={
+  ...Object.fromEntries(Object.entries(Design.edits).map(([key,name])=>[name,[key,key]])),
   Galau:['still','rain','Aurora Gradient','Rainy Glass','Midnight'],
   Romance:['dreamy','rose','Dreamy Gradient','Dream Blur','Cherry Blossom'],
   'DJ & Rave':['electric','rave','Neon Rave Gradient','Bloom','RGB Rave',0],
@@ -23,6 +24,8 @@ window.MixPresets=(()=>{
  function built(name){
   const [e,b,g,f,p,id]=builtin[name],cfg={}
   for(const [k,v] of Object.entries({effects:e,backgrounds:b,gradients:g,filters:f,templates:id==null?null:'built-'+id}))cfg[k]={items:v?[v]:[],order:v?'fixed':'off'}
+  // Start in line order so checking a second effect immediately adds it to the mix.
+  if(Object.hasOwn(Design.edits,e))cfg.effects.order=cfg.backgrounds.order='sequential'
   return {schema,version:1,cfg,art:{gradient:{palette:p||'Aurora'}},opt:{motion:name==='Pure Lyrics'?'static':name==='Gentle'?'background':'both'},play:id!=null?'hybrid':'off'}
  }
  const idok=v=>typeof v==='string'&&(/^built-\d{1,2}$/.test(v)&&Object.hasOwn(Patterns.names,v)||/^[a-f0-9-]{36}$/.test(v))
