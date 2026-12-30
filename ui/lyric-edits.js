@@ -97,7 +97,7 @@ const LyricEdits=(()=>{
    for(const w of list)add(wrap,w,'impact')
   }else if(split){
    const prefix=make(wrap,'prefix'),count=Math.ceil((n-1)/5)
-   wrap.style.setProperty('--opening',(.055+count*.16)+'em')
+   wrap.style.setProperty('--opening',(.024+count*.16)+'em')
    wrap.style.minHeight=(1.1+.32*count)+'em'
    for(const a of lines(list.slice(0,-1),count))row(a,'',prefix)
    add(wrap,last,'halves')
@@ -106,12 +106,12 @@ const LyricEdits=(()=>{
    for(const r of lines(a,Math.min(a.length,3)))row(r)
    add(wrap,last,'hand')
   }else if(stack){
-   const foot=look==='scarlet'&&n>=5?Math.min(4,Math.floor(n*.37)):0
+   const foot=look==='scarlet'&&n>=5?Math.min(4,Math.round(n*.37)):0
    const a=list.slice(0,n-foot),rows=lines(a,Math.min(a.length,5))
    rows.forEach((r,j)=>row(r,j===Math.floor(rows.length*.62)?'red':''))
    if(foot)row(list.slice(-foot),'caption')
   }else{
-   const count=tiled?Math.min(n,Math.ceil(Math.sqrt(n*1.4))):Math.ceil(n/5)
+   const count=tiled?Math.ceil(Math.sqrt(n)):Math.ceil(n/5)
    for(const a of lines(list,count))row(a)
   }
   // Do not measure moving nodes in the animation loop.
@@ -124,6 +124,7 @@ const LyricEdits=(()=>{
    const size=Math.min(desired*multiplier,100*maxW/Math.max(1,width),100*maxH/Math.max(1,height))
    verse.style.fontSize=size+'px'
   }
+  const flower=bloom&&look==='bloom'&&!calm&&Director.opt.motion==='both'
   let previous=-2,current
   function sample(k,t){
    const point=map[k],word=point?.w
@@ -154,6 +155,7 @@ const LyricEdits=(()=>{
     current=word?.el
    }
    if(!level||!point)return
+   if(flower)wrap.style.setProperty('--petalAngle',(-11+Math.min(5,t-seq[0][0])*9*level)+'deg')
    const at=seq[k][0],duration=Math.max(.05,(seq[k+1]?.[0]??until)-at)
    const u=Math.min(1,Math.max(0,(t-at)/Math.min(.36/prefs.speed,.8*duration)))
    const tail=(1-u)**3*level

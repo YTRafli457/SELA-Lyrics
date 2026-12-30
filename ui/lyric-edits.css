@@ -50,29 +50,30 @@ body.focus:has(#focusStage:is([data-theme=tidal],[data-theme=bloom],[data-theme=
 }
 
 /* Tidal: an asymmetrical word cluster with soft cropped echoes at both edges. */
-.mosaic{font-family:var(--slim);letter-spacing:calc(-.03em + var(--space,0em))}
-.mosaic .editWord{line-height:.88}
+.composition.mosaic{font-family:var(--slim);letter-spacing:calc(-.03em + var(--space,0em))}
+.mosaic .editWord{line-height:.93}
 .mosaic .editBand:nth-child(3n+1){align-self:flex-start}
 .mosaic .editBand:nth-child(3n+2){align-self:flex-end}
 .mosaic .editBand:nth-child(even) .editWord:first-child{font-style:italic}
 #focusStage[data-look=tidal] #copies{
- width:100%;height:100%;opacity:.54;line-height:1;letter-spacing:-.035em;
- font:700 .85em/1 "Barlow Condensed",sans-serif;mask-image:none
+ position:fixed;inset:0;transform:none;width:100%;height:100%;opacity:.45;line-height:1;letter-spacing:-.035em;
+ font:700 min(10vw,16vh)/1 "Barlow Condensed",sans-serif;mask-image:none
 }
-#copies .drift{position:absolute;inset:auto 0 100%;text-align:center;filter:blur(.078em);transform:translate(-7%,-.2em)}
-#copies .drift:last-child{inset:100% 0 auto;transform:translate(10%,.2em)}
+#copies .drift{position:absolute;inset:0 0 auto;text-align:center;filter:blur(.078em);transform:translate(-7%,-.59em)}
+#copies .drift:last-child{inset:auto 0 0;transform:translate(10%,.64em)}
 
 /* Bloom: flower silhouettes, handwritten finish and an opening headline. */
 #focusStage[data-theme=bloom]:after,#focusStage[data-look=bloom] .bouquet:before{
  content:"";position:absolute;inset:auto -7vmin -14vmin auto;width:58vmin;aspect-ratio:1;
- background:currentColor;mask:url(flower.svg) center / contain no-repeat;opacity:.115;rotate:18deg;z-index:-1
+ --flower:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'%3E%3Cpath transform='rotate(0)' d='M0 9C-8-12-35-31-34-58C-32-103 32-103 34-58C35-31 8-12 0 9Z'/%3E%3Cpath transform='rotate(72)' d='M0 9C-8-12-35-31-34-58C-32-103 32-103 34-58C35-31 8-12 0 9Z'/%3E%3Cpath transform='rotate(144)' d='M0 9C-8-12-35-31-34-58C-32-103 32-103 34-58C35-31 8-12 0 9Z'/%3E%3Cpath transform='rotate(216)' d='M0 9C-8-12-35-31-34-58C-32-103 32-103 34-58C35-31 8-12 0 9Z'/%3E%3Cpath transform='rotate(288)' d='M0 9C-8-12-35-31-34-58C-32-103 32-103 34-58C35-31 8-12 0 9Z'/%3E%3C/svg%3E");
+ background:currentColor;mask:var(--flower) center / contain no-repeat;opacity:.115;rotate:18deg;z-index:-1
 }
-#focusStage[data-look=bloom] .bouquet:before{width:3.1em;inset:50% auto auto 50%;translate:-50% -50%;rotate:-11deg;opacity:.08}
-.bouquet,.poster{font-family:var(--display);letter-spacing:calc(-.055em + var(--space,0em))}
-.bouquet .editWord,.poster .editWord{line-height:.87}
+#focusStage[data-look=bloom] .bouquet:before{width:3.35em;inset:50% auto auto 50%;translate:-50% -50%;rotate:var(--petalAngle,-11deg);opacity:.082}
+.composition.bouquet,.composition.poster{font-family:var(--display);letter-spacing:calc(-.055em + var(--space,0em))}
+.bouquet .editWord,.poster .editWord{line-height:.92}
 .bouquet .editBand,.poster .editBand{column-gap:calc(.19em + var(--word,0em))}
 .composition .hand,.signature .impact:after{
- font:400 1.42em/.89 Caveat,cursive;color:var(--red);letter-spacing:-.055em;
+ font:400 1.42em/.89 Caveat,cursive;text-shadow:none;color:var(--red);letter-spacing:-.055em;
  rotate:-7deg;clip-path:inset(-35% calc(100% - var(--reveal,100%) - .08em) -35% -.28em)
 }
 .bouquet .hand{margin-top:-.12em}
@@ -94,10 +95,10 @@ body.focus:has(#focusStage:is([data-theme=tidal],[data-theme=bloom],[data-theme=
 .poster .red{color:var(--red)}
 .poster .caption{
  position:relative;background:var(--ink);color:var(--paper);padding:.38em .85em .42em;margin-top:.28em;
- font:italic 700 .46em/1 "DM Sans",sans-serif;letter-spacing:-.045em;align-items:center
+ font:italic 700 .52em/1 "DM Sans",sans-serif;letter-spacing:-.045em;align-items:center
 }
 .poster .caption:before{content:"";position:absolute;inset:0 -100vw;background:inherit;z-index:-1}
-.poster .caption .editWord:last-child,.outline span:not(.lit){-webkit-text-stroke:.034em currentColor;-webkit-text-fill-color:transparent}
+.poster .caption .editWord:last-child,.outline span:not(.lit){text-shadow:none;-webkit-text-stroke:.032em currentColor;-webkit-text-fill-color:transparent}
 .type,.outline,[data-look=scarlet] .shine{font-style:italic}
 .signature,.punch{display:grid;place-items:center}
 .composition .impact{
@@ -105,11 +106,11 @@ body.focus:has(#focusStage:is([data-theme=tidal],[data-theme=bloom],[data-theme=
  text-transform:uppercase
 }
 .signature .impact:after{
- font-size:.84em;line-height:1.15;text-transform:lowercase;display:flex;justify-content:center;align-items:center
+ font-size:.78em;line-height:1.15;translate:0 -.055em;text-transform:lowercase;display:flex;justify-content:center;align-items:center
 }
 #phrase .signature .impact span{
  background:linear-gradient(170deg,currentColor 8%,color-mix(in srgb,currentColor 26%,transparent));
- background-clip:text;-webkit-text-fill-color:transparent
+ text-shadow:none;background-clip:text;-webkit-text-fill-color:transparent
 }
 .punch .impact:after{content:none}
 .impact:before,[data-look=scarlet] .type .lead:before,[data-look=encore] .outline .lead:before{

@@ -43,7 +43,7 @@ window.Displays=(()=>{
   const refresh=!source||snapshotRows!==rows||source.generation!==generation||
    source.revision!==Director.revision||vizRev!==window.Templates?.revision
   source={ts,index,frame,time,running,offset,rows,generation,revision:Director.revision,ad:window.selaAd}
-  if(refresh)send()
+  if(refresh)send(true)
   else publishTime('cue')
  }
  function publishTime(type){
@@ -55,7 +55,7 @@ window.Displays=(()=>{
    index:current?source.index:null,change:current?performance.timeOrigin+source.ts:null,
    time,running,duration,offset:Number($('offset').value),ad:window.selaAd})
  }
- function send(){
+ function send(atRender=false){
   if(out||!channel)return
   const list=arrange()
   assign(list.find(s=>s.id===-1))
@@ -72,7 +72,9 @@ window.Displays=(()=>{
    channel.postMessage({type:'scene',state,rows})
    lastSettings=fingerprint;snapshotRows=rows;dirty=false
   }
-  publishTime('time')
+  // A preset change can coincide with a paused seek. Publish that frame
+  // immediately after its settings, even if the recovery clock is delayed.
+  publishTime(atRender===true?'sceneCue':'time')
  }
  function refreshPanel(){
   if($('options').open&&Experience.tab==='screens')Experience.show('screens')
@@ -156,7 +158,7 @@ window.Displays=(()=>{
    lyricKind=s.kind;rows=data.rows;FocusView.refresh()
    document.body.classList.remove('blankOutput')
   }
-  if(data.type==='time'||data.type==='cue'&&id===captureId){
+  if(data.type==='time'||data.type==='sceneCue'||data.type==='cue'&&id===captureId){
    window.Director?.follow(data.frame,data.clock)
    if(id===captureId)captured=data
    time=Math.max(0,data.time+(assignment.delay||0))

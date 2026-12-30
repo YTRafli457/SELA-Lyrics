@@ -34,7 +34,7 @@ module.exports=async browser=>{
     await jumpTo(at)
     const bounds=await page.locator('.composition').boundingBox()
     assert(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=1081&&bounds.y+bounds.height<=641,key+' '+at)
-    if(idx<3||idx===5&&key==='scarlet')await page.screenshot({path:'shots/edits-'+key+'-'+idx+'.png'})
+    if(idx<3||idx===5&&key==='scarlet'||idx===4&&key==='scarlet')await page.screenshot({path:'shots/edits-'+key+'-'+idx+'.png'})
    }
    await jumpTo(22)
    assert.equal(await page.locator('.composition').count(),0)
@@ -44,6 +44,7 @@ module.exports=async browser=>{
    await jumpTo(at)
    assert.equal(await page.locator('.outline .lit').textContent(),part)
   }
+  assert.equal(await page.locator('.outline span:not(.lit)').first().evaluate(el=>getComputedStyle(el).textShadow),'none')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.waitForSelector('body.calm')
   assert.equal(await page.locator('.editWord span:visible').count(),4)
