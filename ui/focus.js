@@ -46,7 +46,7 @@ window.FocusView=(()=>{
   settings.effects=('effects'in prefs||prefs.look)?Design.selection(prefs):['marker']
   settings.reduce=prefs.reduce===true
  }catch{}
- let trackShift=0,enabled=false,zen=false,timer,stamp='',track,cache,seq=[],active=-1,which='',lastTS=-1,rainT=-1,themeKey='',rainDirty=true,calm=false,hot=null
+ let trackShift=0,enabled=false,zen=false,timer,stamp='',track,cache,seq=[],active=-1,which='',lastTS=-1,lastLine=-1,rainT=-1,themeKey='',rainDirty=true,calm=false,hot=null
  let entrance,edit
  function newTheme(i){
   const mix=window.Director?.picks
@@ -204,7 +204,9 @@ window.FocusView=(()=>{
   weather(['lyrics','static'].includes(window.Director?.opt.motion)?0:t)
   const progress=(duration?Math.min(100,Math.max(0,time/duration*100)):0).toFixed(2)+'%'
   if($('seek').style.getPropertyValue('--progress')!==progress)$('seek').style.setProperty('--progress',progress)
-  if(paused&&stage.dataset.look===(activeMix?.effects||"none")){if(!running&&stage.dataset.beat==='audio')Experience.motion(t,calm);return}
+  // A capture cue can correct the line after the paused clock has arrived.
+  // Reuse the previous frame only when its line still matches the controller.
+  if(paused&&lastLine===i&&stage.dataset.look===(activeMix?.effects||"none")){if(!running&&stage.dataset.beat==='audio')Experience.motion(t,calm);return}
   const demo=$('trackInfo').querySelector('.demoHint')
   if(mode==='demo'&&!demo){
    const tag=document.createElement('span');tag.className='demoHint';tag.textContent=Experience.t('Silent demo','Demo tanpa audio');$('artist').after(tag)
@@ -220,7 +222,7 @@ window.FocusView=(()=>{
    if(entrance&&body.classList.contains('recording'))entrance.currentTime=Displays.entranceDelay(ts,i)
   }
   Experience.motion(t,calm)
-  lastTS=t
+  lastTS=t;lastLine=i
   const k=locate(seq,t+o.wordShift)
   if(edit){edit.sample(k,t+o.wordShift);return}
   if(k!==active)lightWord(k)

@@ -43,7 +43,20 @@ module.exports=async (context,control,checkLine)=>{
   await menu.click()
   await choose('9:16')
   await capture.setViewportSize({width:540,height:960})
+  // Simulate the periodic playback sample arriving one frame before the
+  // controller corrects its line. Keep the clock paused at the new time.
+  await capture.evaluate(()=>{
+   const read=Displays.line
+   window.resumeCues=()=>{Displays.line=read}
+   Displays.line=()=>2
+  })
   await control.evaluate(()=>jump(1))
+  await capture.waitForFunction(()=>!running&&time===1)
+  await capture.evaluate(async()=>{
+   await new Promise(requestAnimationFrame)
+   await new Promise(requestAnimationFrame)
+   resumeCues()
+  })
   await line('Di ujung jalan')
   await checkLine(['Di','ujung','jalan'])
   await frame(540,960,'portrait')
