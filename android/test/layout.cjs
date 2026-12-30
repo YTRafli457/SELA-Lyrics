@@ -156,6 +156,7 @@ fs.writeFileSync(root+'/palette.js',fs.readFileSync('ui/focus.js','utf8').split(
  }
  console.log('Default Brat and explicit overrides passed')
  await require('./music.cjs')(browser,pathToFileURL(root+'/index.html').href)
+ await require('./motion.cjs')(browser,pathToFileURL(root+'/index.html').href)
  assert.deepEqual(errors,[])
  console.log('All layout, poster, timer, fullscreen, selection and persistence checks passed',sizes,effects)
  }finally{await browser.close();fs.rmSync(root,{recursive:true,force:true})}

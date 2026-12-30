@@ -3,7 +3,7 @@ const el=()=>({hidden:false,classList:{toggle(){},remove(){},add(){}},children:[
 const nodes={}, get=id=>nodes[id]??=el()
 const document={getElementById:get,querySelector:get,querySelectorAll:()=>[],body:el()}
 let now=0,call,timer,request
-const context={document,innerHeight:750,performance:{now:()=>now},localStorage:{},setTimeout:f=>{timer=f},clearTimeout:()=>{timer=null},setInterval(){},Poster:{start:()=>({show(){},sync(){},init(){}})},
+const context={document,innerHeight:750,performance:{now:()=>now},localStorage:{},setTimeout:f=>{timer=f},clearTimeout:()=>{timer=null},setInterval(){},requestAnimationFrame(){},Poster:{start:()=>({show(){},sync(){},init(){}})},
  Visual:{start:()=>({init(){},background(){},tick(){},render(rows,i,status){get('line').textContent=status||rows[i]?.[1]||'♪'}})},
  Sela:{broadcastOnly:()=>true,fullscreen(){},lookup:(id,title,artist)=>{call={id,title,artist}},open:id=>{request=id}}}
 context.window=context

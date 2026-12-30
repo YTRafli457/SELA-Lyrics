@@ -156,6 +156,8 @@ module.exports=async(browser,url)=>{
  assert.deepEqual(await p.evaluate(()=>calls.at(-1)),[81,'pause',0])
  await click('#goHome')
  await tab('home');await click('#tools [aria-label=Pengaturan]')
+ await snap('settings')
+ await button('Tampilan dan nuansa')
  assert(await p.isVisible('#sheet'))
  await click('#close')
  assert(await p.isVisible('#hub'))

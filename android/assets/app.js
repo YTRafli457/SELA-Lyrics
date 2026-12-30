@@ -228,7 +228,12 @@ $('seek').oninput=e=>{
 function clock(ms){return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')}
 function repaint(){shown='';paint()}
 function previewing(){return opened&&tab!=='lyrics'&&tab!=='permission'&&(!track||!lines.length||track.position<0)}
-function paint(){
+let lastClockDraw=-Infinity
+function paint(frame=false){
+ if(frame&&window.Music?.browsing()){
+  if(track?.localId)window.Music?.progress(position())
+  return
+ }
  const preview=previewing()
  poster.show(!!track||preview,opened,immersive);hide('preview',!preview);hide('welcome',!!track||preview);hide('stage',!track&&!preview)
  if(!track&&!preview){
@@ -239,7 +244,8 @@ function paint(){
  const duration=data.duration
  const pos=preview?performance.now()%duration:position()
  const known=pos>=0
- if(!preview){
+ if(!preview&&(!frame||performance.now()-lastClockDraw>60)){
+  lastClockDraw=performance.now()
   if(manual){
    $('seek').value=pos
    if(pos>=duration&&track.playing){
@@ -258,9 +264,21 @@ function paint(){
  const id=String(preview)+'|'+i+'|'+status
  if(shown!==id){
   shown=id
-  visual.render(list,i,status,list[i+1]?.[0]||(duration?duration/1000:t+5),data.playing)
+  visual.render(list,i,status,list[i+1]?.[0]||(duration?duration/1000:t+5),data.playing,data.speed)
  }
  visual.tick(t,data.playing)
 }
 apply(null);visual.init();poster.init()
-setInterval(()=>{if(!document.hidden&&!window.Music?.browsing()&&(track?.playing||previewing()))paint()},80)
+let lastFrame=0
+function frame(now){
+ if(!document.hidden&&(track?.playing||previewing())){
+  const background=window.Music?.browsing()
+  if(now-lastFrame>=(background?50:0)){
+   lastFrame=now
+   if(background)paint(true)
+   else if(lines.length||previewing()||now-lastClockDraw>60)paint(true)
+  }
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)

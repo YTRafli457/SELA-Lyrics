@@ -79,6 +79,7 @@ const Visual=(()=>{
    root.dataset.mode=v.mode
    root.dataset.face=v.face
    root.classList.toggle('calm',calm())
+   document.body.classList.toggle('lowMotion',calm())
    put(root,'--beat',String(100/v.speed))
    mark(get('video'),v.mode==='video')
    buttons('modes',b=>mark(b,v.mode===b.dataset.mode))
@@ -157,7 +158,17 @@ const Visual=(()=>{
   }
   new ResizeObserver(fit).observe(stage)
   document.fonts.ready.then(fit)
-  function render(lines,i,placeholder,end,playing){
+  let until=0,entrance=null,lastCue=null,playingBefore=false
+  const moves={electric:'translateY(15%) scale(1.17) skew(-6deg)',editorial:'translateX(-5%)',
+   cinema:'scale(1.07)',acid:'skew(-12deg) scale(.92)',aurora:'translateY(10%)',
+   brutal:'translateX(6%)',dreamy:'translateY(12%) scale(.95)',echo:'translateY(8%)',paper:'rotate(-2deg)'}
+  const motionTime={cinema:950,electric:180,brutal:140,acid:230}
+  function render(lines,i,placeholder,end,playing,rate=1){
+   until=end
+   entrance?.cancel();entrance=null
+   line.style.removeProperty('transform');line.style.removeProperty('opacity')
+   const consecutive=lastCue!==null&&i===lastCue+1
+   lastCue=i
    hot=-1;words=[];solid=false
    const row=lines[i]
    const status=!!placeholder
@@ -181,6 +192,7 @@ const Visual=(()=>{
     for(let j=0;j<count;j++){
      const el=create('div')
      el.textContent=repeat.slice(0,160)
+     el.style.setProperty('--delay',Math.abs(j-(count-1)/2)*46+'ms')
      if(j===count/2-1)el.className='above'
      copies.append(el)
     }
@@ -203,30 +215,57 @@ const Visual=(()=>{
     }
    }
    if(!solid)fit()
-   line.classList.remove('enter')
-   if(playing&&!calm()&&active!=='none'&&active!=='still'){
-    void line.offsetWidth;line.classList.add('enter')
+   if(playing&&!calm()&&active!=='none'&&active!=='still'&&row){
+    const enter=moves[active]||(consecutive&&v.mode==='classic'?'translateY(.55em)':'translateY(.19em) scale(.98)')
+    const length=Math.min(Math.max(80,(end-row[0])*470),(motionTime[active]||410)*100/v.speed)
+    entrance=get('verse').animate([{transform:enter,opacity:.46},{transform:'none',opacity:1}],
+     {duration:length/Math.max(.5,rate||1),easing:'cubic-bezier(.2,.75,.2,1)'})
    }
   }
   function tick(t,playing){
+   if(playing!==playingBefore&&entrance){
+    if(!playing)entrance.pause()
+    else if(entrance.playState==='paused')entrance.play()
+   }
+   playingBefore=playing
    root.classList.toggle('paused',!playing)
    copies.classList.toggle('pending',t<backAt)
    if(!words.length)return
    const j=Math.max(0,SelaTiming.locate(words,t))
-   if(hot===j)return
-   if(solid){
-    line.textContent=words[j][1].trim()
-    fit()
-    line.classList.remove('enter')
-    if(playing&&!calm()){void line.offsetWidth;line.classList.add('enter')}
-   }else{
-    if(hot>=0)line.children[hot].classList.remove('hot')
-    line.children[j].classList.add('hot')
-    if(active==='bratPaper'||active==='bratStack'){
-     for(let k=0;k<words.length;k++)line.children[k].classList.toggle('future',k>j)
+   if(hot!==j){
+    if(solid){
+     line.textContent=words[j][1].trim();fit()
+    }else{
+     if(hot>=0){
+      const old=line.children[hot]
+      old.classList.remove('hot')
+      old.style.removeProperty('transform');old.style.removeProperty('opacity')
+     }
+     line.children[j].classList.add('hot')
+     if(active==='bratPaper'||active==='bratStack'||stage.dataset.style==='marker'){
+      for(let k=0;k<words.length;k++){
+       line.children[k].classList.toggle('future',k>j&&active.startsWith('brat'))
+       line.children[k].classList.toggle('upcoming',k>j&&!active.startsWith('brat')&&!calm())
+      }
+     }
     }
+    hot=j
    }
-   hot=j
+   if(calm())return
+   // Use the Windows envelope in media time. Pauses, seeks and changed tempo don't
+   // accumulate wall-clock delays. Only the currently sung word needs a transform.
+   const target=solid?line:line.children[j]
+   const elapsed=Math.max(0,t-words[j][0])*v.speed/100
+   const span=Math.max(.04,(words[j+1]?.[0]??until)-words[j][0])
+   const tail=(1-Math.min(1,elapsed/Math.min(.22,span*.55)))**3
+   if(!tail){
+    if(target.style.opacity){target.style.removeProperty('transform');target.style.removeProperty('opacity')}
+    return
+   }
+   const kick=active==='electric'?Math.sin(elapsed*72)*tail:0
+   target.style.transform=kick?'translate('+kick*.05+'em,'+kick*.11+'em) rotate('+kick*3+'deg) scale('+(1+.24*tail)+')':
+    solid?'translateY('+tail*.13+'em) scale('+(1-.13*tail)+')':'translateY('+tail*.08+'em) scale('+(1+.07*tail)+')'
+   target.style.opacity=1-.48*tail
   }
   return {render,tick,background,tint,fit,init:()=>update(false)}
  }
