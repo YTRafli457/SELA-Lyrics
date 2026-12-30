@@ -1,0 +1,160 @@
+name: Publish SELA 1.0.2 and update the Android guide
+on:
+  push:
+    branches: ['release/1.0.2']
+    paths: ['.github/workflows/publish-102.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency: sela-102
+jobs:
+  publish:
+    if: github.repository == 'YTRafli457/SELA-Lyrics' && github.ref == 'refs/heads/release/1.0.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: YTRafli457/SELA-Lyrics
+      SOURCE: 'bb77640ea1c8441e094ab86279fa34cd39f01063'
+      BUILT: 'e502eb0e74f8e642d124a71c0b6cf276cc1d2161'
+      PREVIOUS: 'c471468ebd025cba2e221107dd92bb369c7c95e1'
+      ANDROID: '6591c09a2e565c5aec58c7c36b37cbbc230e9abe'
+      WINDOWS_TAG: v1.0.2
+      ANDROID_TAG: android-v0.7.0-alpha
+    steps:
+      - name: Check release history, source revisions and test results
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$SOURCE"
+          gh api "repos/$GH_REPO/compare/$BUILT...$SOURCE" | jq -e '
+            .status == "ahead" and .ahead_by == 1 and
+            ([.files[].filename]|sort) == ["CHANGELOG.md","README.md","SIGNING.md"]'
+          check_run() {
+            gh api "repos/$GH_REPO/actions/runs/$1" | jq -e --arg sha "$BUILT" --arg path ".github/workflows/$2" '
+              .head_sha == $sha and .conclusion == "success" and .path == $path'
+          }
+          check_run 52855751632 windows.yml
+          check_run 52855751724 windows-msix.yml
+          check_run 52855751771 web.yml
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$WINDOWS_TAG" | jq -e --arg tag "refs/tags/$WINDOWS_TAG" 'all(.[]; .ref != $tag)'
+          gh api "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$WINDOWS_TAG" 'all(.[]; .tag_name != $tag)'
+          test "$(gh api "repos/$GH_REPO/commits/v1.1.0" --jq .sha)" = "$PREVIOUS"
+          test "$(gh api "repos/$GH_REPO/commits/$ANDROID_TAG" --jq .sha)" = "$ANDROID"
+          gh api "repos/$GH_REPO/releases/tags/v1.1.0" > previous.json
+          gh api "repos/$GH_REPO/releases/tags/$ANDROID_TAG" > alpha.json
+          jq -e '(.draft|not) and (.prerelease|not) and any(.assets[];
+            .name=="SELA-Lyrics-1.1.0-x64-Setup.exe" and .digest=="sha256:c6fd0a1ab5c3fa21ba2f466d755ab2a92718a5b0e9858f9776fc92954a0ccdc6")' previous.json
+          jq -e '(.draft|not) and .prerelease and any(.assets[];
+            .name=="SELA-Lyrics-Player-0.7.0-Alpha.apk" and .digest=="sha256:b088654d08990c581ae6f714ba358ce0e7702c3b61ff86bf3ed39649c0e85f38")' alpha.json
+      - name: Check archived build provenance, byte sizes and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          get_zip() {
+            gh api "repos/$GH_REPO/actions/artifacts/$1" | jq -e --arg sha "$2" --arg name "$3" --argjson run "$4" '
+              .workflow_run.id == $run and .workflow_run.head_sha == $sha and .name == $name and .expired == false'
+            gh api "repos/$GH_REPO/actions/artifacts/$1/zip" > "$1.zip"
+            echo "$5  $1.zip" | sha256sum -c -
+          }
+          get_zip 18284087188 "$BUILT" SELA-Windows-x64 52855751632 5e2d50a5668e66f41be77a8e3f61dab3f048db0a84d4b717012d55a65b9427b7
+          mkdir win
+          unzip -p 18284087188.zip 'nsis/SELA Lyrics_1.0.2_x64-setup.exe' > win/SELA-Lyrics-1.0.2-x64-Setup.exe
+          test "$(stat -c %s win/*.exe)" = 3647590
+          echo '66881d192b12755dc67a8d12421efe8dfd3a37f897091c785104756c011f4613  SELA-Lyrics-1.0.2-x64-Setup.exe' > win/SHA256SUMS.txt
+          (cd win && sha256sum -c SHA256SUMS.txt)
+      - name: Publish 1.0.2, retain older downloads and update the Android instructions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > win.md <<'NOTES'
+          SELA Lyrics 1.0.2 menghadirkan empat preset video lirik, jendela SELA Capture untuk OBS, dan notifikasi versi baru di Windows.
+
+          - **Empat preset video.** Tekan **Q → Preset video**, lalu pilih Tidal, Bloom, Scarlet, atau Encore. Lirik mengikuti waktu per suku kata jika tersedia di file LRC. Simpan kombinasi Smart Mix milikmu sebelum memilih preset.
+          - **Tampilan untuk OBS.** Buka **⋯ → Mode rekam** dan pilih 1:1 atau 9:16. Di OBS pilih **Window Capture → SELA Capture**. Tampilkan lirik saja, pemutar mini, atau antarmuka lengkap. Logo pojok bersifat opsional. Mulai dan hentikan perekaman di OBS.
+          - **Sinkronisasi.** Perubahan posisi lagu saat jeda ikut memperbarui baris lirik dan efek di jendela rekam.
+          - **Pembaruan.** Edisi EXE memberi pilihan untuk melihat rilis baru, melewati satu versi, atau meminta pengingat besok. Edisi Store mengikuti pembaruan Microsoft Store.
+
+          ### Memperbarui SELA
+
+          Gunakan Windows 11 x64 dengan Edge WebView2. Tutup SELA dan periksa [SHA-256](https://github.com/YTRafli457/SELA-Lyrics/blob/v1.0.2/SIGNING.md) sebelum menjalankan installer **SELA-Lyrics-1.0.2-x64-Setup.exe**. EXE belum ditandatangani secara digital. Biarkan proteksi Windows aktif. Jika hash berbeda, hentikan pemasangan. Edisi Microsoft Store diperbarui melalui Store dan bisa menyusul.
+
+          Jika kamu sudah memasang edisi EXE yang sempat bernomor 1.1.0, unduh dan jalankan installer 1.0.2 secara manual. Pemeriksa versi otomatis tidak menawarkan nomor yang lebih rendah.
+
+          **SHA-256** · 3.647.590 byte
+
+          ```text
+          66881d192b12755dc67a8d12421efe8dfd3a37f897091c785104756c011f4613
+          ```
+
+          [Panduan dan unduhan](https://rafli.studio/sela) · [Pemutar web](https://sela-lyrics-rafli.vercel.app/) · [SELA Player dan ekstensi YouTube Music](https://rafli.studio/sela#android) · [Uji Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52855751632)
+          NOTES
+          cat > android.md <<'NOTES'
+          SELA Lyrics 0.7.0 Alpha untuk Android 10 ke atas membawa gerakan lirik baru, navigasi usap, pengaturan tempo dan nada, serta pilihan untuk melanjutkan antrean.
+
+          [SELA Player · APK · 2,89 MiB](https://github.com/YTRafli457/SELA-Lyrics/releases/download/android-v0.7.0-alpha/SELA-Lyrics-Player-0.7.0-Alpha.apk) dan [Ekstensi YouTube Music · EAPK · 5,04 MiB](https://github.com/Abhishek890/Eco-Youtube_Music/releases/download/vba0fa73/Youtube_music-ba0fa73.eapk)
+
+          ### Cara pasang di Android
+
+          1. Unduh dan pasang **SELA Player**. Untuk memutar musik lokal dan membaca file LRC, cukup pasang APK ini.
+          2. Untuk YouTube Music, unduh ekstensi dari tautan di atas. Di SELA Player, buka **Ekstensi → Impor .eapk**. Pilih **Youtube_music-ba0fa73.eapk** di folder **Unduhan**.
+          3. Ketuk **Impor dan aktifkan YouTube Music**. Buka **Cari → YouTube Music** lalu ketik judul lagu.
+
+          Ekstensi pihak ketiga dari Abhishek890 memerlukan koneksi internet. Pertahankan format **.eapk** dan impor dari dalam SELA Player. Gunakan hanya berkas dari sumber yang kamu percaya.
+
+          ### Menggunakan pemutar
+
+          - Usap pemutar mini ke atas untuk membuka pemutar penuh. Usap sampul ke atas untuk melihat lirik. Buka **Pengaturan → Pemutar** untuk mengatur suara dan penyimpanan antrean.
+          - APK SELA Lyrics Android yang juga ada di arsip rilis ini digunakan untuk mengikuti sesi media lain dengan izin akses notifikasi. Untuk panduan di atas cukup gunakan SELA Player.
+
+          **Khusus pengujian.** Kedua APK ditandatangani dengan kunci uji sementara. Versi ini dipasang terpisah dari 0.6.2. Koleksi dan pengaturan lama tidak berpindah otomatis. Jika ada build uji dengan ID sama dan kunci berbeda, pembaruan langsung bisa gagal. Cadangkan data sebelum mengganti instalasi. Uji otomatis menggunakan emulator Android 15 dan data simulasi. Hasil di HP fisik bisa berbeda.
+
+          [Panduan dan izin](https://github.com/YTRafli457/SELA-Lyrics/blob/android-v0.7.0-alpha/android/README.md) · [Uji Android](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52801678534)
+
+          ### SHA-256
+
+          Hash ekstensi mengacu pada file dari rilis vba0fa73 milik Abhishek890.
+
+          ```text
+          a30c7d132c21a43e30dd37f0d2649974453bbf4a9a5c020b1326a74f99bb6da8  SELA-Lyrics-Android-0.7.0-Alpha.apk
+          a12efb320cbf09d33348699b14748a66ca614f360a3d6c2ea69de87c831ccdda  Youtube_music-ba0fa73.eapk
+          b088654d08990c581ae6f714ba358ce0e7702c3b61ff86bf3ed39649c0e85f38  SELA-Lyrics-Player-0.7.0-Alpha.apk
+          ```
+          NOTES
+          assets_ok() {
+            local id=$1 folder=$2 file
+            gh api "repos/$GH_REPO/releases/$id/assets" > "$folder.json"
+            jq -e --argjson n "$(find "$folder" -type f | wc -l)" 'length == $n and all(.[]; .state == "uploaded")' "$folder.json"
+            for file in "$folder"/*; do
+              jq -e --arg name "$(basename "$file")" --arg hash "sha256:$(sha256sum "$file" | cut -d' ' -f1)" --argjson size "$(stat -c %s "$file")" '
+                any(.[]; .name == $name and .size == $size and .digest == $hash)' "$folder.json"
+            done
+          }
+          draft_id() {
+            gh api "repos/$GH_REPO/releases?per_page=100" | jq -er --arg tag "$1" --arg sha "$2" '
+              [.[]|select(.draft and .tag_name == $tag and .target_commitish == $sha)] |
+              if length == 1 then .[0].id else error("Expected one matching draft") end'
+          }
+          gh release create "$WINDOWS_TAG" win/*.exe win/SHA256SUMS.txt --draft --target "$SOURCE" --title 'SELA Lyrics 1.0.2' --notes-file win.md
+          wid=$(draft_id "$WINDOWS_TAG" "$SOURCE")
+          aid=$(jq -er .id alpha.json)
+          old=$(jq -er .id previous.json)
+          assets_ok "$wid" win
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$SOURCE"
+          gh api --method PATCH "repos/$GH_REPO/releases/$wid" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+          jq '{name:"SELA Lyrics 1.1.0 (arsip, nomor versi dikoreksi)",prerelease:true,make_latest:"false",body:("**Arsip.** Nomor versi rilis ini keliru. Gunakan [SELA Lyrics 1.0.2](https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.0.2). Jika sudah memasang EXE 1.1.0, jalankan installer 1.0.2 secara manual.\n\n"+.body)}' previous.json > archive.json
+          gh api --method PATCH "repos/$GH_REPO/releases/$old" --input archive.json --jq .html_url
+          jq -Rs '{body:.}' android.md > guide.json
+          gh api --method PATCH "repos/$GH_REPO/releases/$aid" --input guide.json --jq .html_url
+          assets_ok "$wid" win
+          gh api "repos/$GH_REPO/releases/latest" | jq -e --arg tag "$WINDOWS_TAG" '.tag_name == $tag and (.draft|not) and (.prerelease|not)'
+          test "$(gh api "repos/$GH_REPO/commits/$WINDOWS_TAG" --jq .sha)" = "$SOURCE"
+          gh api "repos/$GH_REPO/releases/tags/v1.1.0" | jq -e --slurpfile before previous.json '.prerelease and ([.assets[].id]|sort)==([$before[0].assets[].id]|sort)'
+          gh api "repos/$GH_REPO/releases/tags/$ANDROID_TAG" | jq -e --slurpfile before alpha.json '
+            .prerelease and (.body|contains("Youtube_music-ba0fa73.eapk")) and (.body|contains("Cara pasang di Android")) and ([.assets[].id]|sort)==([$before[0].assets[].id]|sort)'
+          for id in "$aid" "$wid"; do
+            gh api "repos/$GH_REPO/releases/$id/assets" --jq '.[] | [.name, .size, .digest, .browser_download_url] | @tsv'
+          done
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 90 --max-filesize 5000000 "https://github.com/$GH_REPO/releases/download/$WINDOWS_TAG/SELA-Lyrics-1.0.2-x64-Setup.exe" -o public.exe
+          cmp public.exe win/*.exe
+          echo 'Verified public installer, 1.0.2 latest, previous build archived, Android assets preserved.'
