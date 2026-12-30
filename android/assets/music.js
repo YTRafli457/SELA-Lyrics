@@ -112,6 +112,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function goto(next,list=null){
   const dir=dest.indexOf(next)<dest.indexOf(page)?-1:1
+  if(next==='search'&&page==='home'&&enabled[hub.dataset.source])provider=hub.dataset.source
   if(next!=='search')filter='search'
   trail=[];auto=false;close();hide('notice',true);group=list;page=next;nested=null;clearTimeout(lookupTimer)
   if(next!=='search')query.value=''
@@ -212,6 +213,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  function userQueue(){Sela.queue()}
  function playAudio(item,tracks){
   if(!item)return
+  savedQueue=null;$('resumeQueue')?.remove()
   savedScroll=$('browse').scrollTop;close();auto=false
   demo=false;manual=false;importing=null
   awaited=item.id
@@ -327,6 +329,10 @@ if(typeof Sela.library==='function')window.Music=(()=>{
  }
  function queueMenu(ids){
   modal('Antrean · '+ids.length)
+  if(own?.radio){
+   const status=el('small','queueHint',({loading:'Mencari rekomendasi lagu…',local:'Acak · Artis dan album terkait',ready:'Radio · Rekomendasi lagu terkait',empty:'Rekomendasi belum tersedia.'})[own.radio])
+   status.setAttribute('role','status');card.append(status)
+  }
   rows(card,lookupIds(ids),true);highlight()
   card.querySelector('.isCurrent')?.scrollIntoView({block:'nearest'})
  }
@@ -421,7 +427,13 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(!now.hidden)Motion.up(hub,'-16px')
   now.hidden=true;hub.inert=false;npDragging=false
  }
- function showLyrics(){minimize();savedScroll=$('browse').scrollTop;hideHub()}
+ function showLyrics(){
+  if(page==='prefs'&&returnPage){
+   const saved=returnPage;returnPage=null;page=saved.page;group=saved.group;nested=saved.nested
+   render();$('browse').scrollTop=saved.scroll||0
+  }
+  minimize();savedScroll=$('browse').scrollTop;hideHub()
+ }
  function expandTrack(){
   if(!own)return showLyrics()
   now.hidden=false;hub.inert=true;drawNow()
@@ -456,6 +468,8 @@ if(typeof Sela.library==='function')window.Music=(()=>{
    Motion.up(npTitleBox)
    npTitle.textContent=own.title;npArtist.textContent=own.artist||'Artis tidak diketahui'
   }
+  const artist=[own.artist||'Artis tidak diketahui',own.radio==='ready'?'Radio':own.radio==='loading'?'Menyiapkan radio…':'',own.speed&&Math.abs(own.speed-1)>.001?Number(own.speed.toFixed(2))+'×':''].filter(Boolean).join(' · ')
+  if(npArtist.textContent!==artist)npArtist.textContent=artist
   const format=own.qualities?.[own.quality]
   npName.disabled=!format
   npName.textContent=format?((own.loading||own.buffering?'Memuat · ':'')+format+' ⌄'):(own.loading?'Mencari sumber…':sourceLabel(own))
@@ -477,6 +491,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   if(own){savedQueue=null;$('resumeQueue')?.remove()}
   if((own?.radio||'')!==radioMessage){
    radioMessage=own?.radio||''
+   if(!pop.hidden&&card.querySelector('.queueHint'))userQueue()
    if(radioMessage==='local')notify('Radio memakai lagu dari artis atau album terkait.')
    if(radioMessage==='empty')notify('Rekomendasi belum tersedia. Coba radio lagi atau matikan Acak.')
    if(radioMessage==='ready')notify('Radio lagu aktif · rekomendasi sudah diacak')
@@ -863,14 +878,20 @@ if(typeof Sela.library==='function')window.Music=(()=>{
     button.dataset.kind=kind;press(button,kind===filter);types.append(button)
     if(kind===filter)selected=button
    }
-   body.append(types);types.scrollLeft=selected.offsetLeft-types.offsetLeft-18
+   body.append(types);types.scrollLeft=Math.max(0,selected.offsetLeft-(types.clientWidth-selected.offsetWidth)/2)
   }
   if(!term)return filter==='search'?load(provider,'home'):empty('Ketik judul atau nama artis untuk mencari.')
 
   if(item){
    const code=item.id.split(':').pop()
    if(item.provider!==provider){empty('Pilih tab '+providers[item.provider]+' untuk tautan ini.');return}
-   if(item.kind==='video')return load(provider,'track',code)
+   if(item.kind==='video'){
+    const list=new URL(term).searchParams.get('list')
+    if(list&&/^[a-zA-Z0-9_-]{8,100}$/.test(list))body.append(btn('Buka playlist dari tautan','queue',()=>{
+     query.value='https://music.youtube.com/playlist?list='+list;query.blur();searchNow()
+    },'wide cta'))
+    return load(provider,'track',code)
+   }
    if(item.kind==='playlist'||item.kind==='album')return load(provider,item.kind,code)
    empty('Cari berdasarkan judul dan artis untuk sumber ini.');return
   }
@@ -966,7 +987,7 @@ if(typeof Sela.library==='function')window.Music=(()=>{
   songs=items.slice().reverse()
   rebuild();cleanLists()
   if(message){notify(message);if(!hub.hidden&&page!=='library')goto('library')}
-  if(!hub.hidden)render()
+  if(!hub.hidden&&page!=='prefs')render()
  }
  function render(){
   hub.classList.toggle('prefs',page==='prefs')

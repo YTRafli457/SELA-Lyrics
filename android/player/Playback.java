@@ -47,7 +47,7 @@ public final class Playback extends Service {
     };
     private void remember(){
         if(current!=this||!prefs.remember||song==null)return;
-        QueueStore.save(this,order,original,id(),ready?position():restoreMs,shuffled,repeat);
+        QueueStore.save(this,order,original,id(),finished?0:ready?position():restoreMs,shuffled,repeat);
     }
     private void cancelRadio(){
         generation++;
@@ -451,6 +451,7 @@ public final class Playback extends Service {
     }
     private void play(){
         if(current!=this)return;
+        if(finished)waitingNext=false;
         if(!ready){resume=true;return;}
         if(running)return;
         if(!foreground)startForeground(45,notification());
@@ -481,6 +482,7 @@ public final class Playback extends Service {
     private void step(int dir,boolean completed){
         if(completed&&repeat==2){player.seekTo(0);player.start();running=true;watchProgress();publish();return;}
         int next=index+dir;
+        if(dir<0&&index==0&&usesRadio()){command("seek",0);return;}
         if(dir>0&&next>=order.size()&&usesRadio()&&repeat==0){
             askRadio();
             if(fetching!=null){
@@ -508,7 +510,7 @@ public final class Playback extends Service {
         switch(action){
             case "quality":
                 if(value>=0&&value<choices.size()&&value!=selected){
-                    if(ready)restoreMs=position();
+                    if(ready)restoreMs=position();lastMs=0;
                     tried.clear();problems.clear();attempt(value,running||resume);
                 }
                 break;
@@ -519,6 +521,7 @@ public final class Playback extends Service {
             case "prev": if(position()>3500)command("seek",0);else step(-1,false);break;
             case "next": step(1,false);break;
             case "seek":
+                waitingNext=false;
                 if(ready){finished=false;player.seekTo(Math.max(0,Math.min(value,player.getDuration())),MediaPlayer.SEEK_CLOSEST);
                     main.postDelayed(()->{if(ready&&current==this)publish();},180);}
                 break;

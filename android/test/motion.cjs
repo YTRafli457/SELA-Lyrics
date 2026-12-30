@@ -16,7 +16,7 @@ module.exports=async(browser,url)=>{
     else prefs[key]=v==='true'||v==='false'||!isNaN(v)?JSON.parse(v):v
     localStorage.opts=JSON.stringify(prefs)
    },
-   equalizer:()=>log.push('eq'),control:(action,v)=>log.push(action),choose:x=>log.push(x),
+   resumeQueue:()=>log.push('resume'),equalizer:()=>log.push('eq'),control:(action,v)=>log.push(action),choose:x=>log.push(x),
    retain:()=>true,retainList:(token,s)=>{log.push(JSON.parse(s));setTimeout(()=>playlistResult({token,ok:true}),20)},
    feed:(token,source,mode,value)=>{
     log.push(mode)
@@ -39,10 +39,19 @@ module.exports=async(browser,url)=>{
  try{
  await p.goto(url)
  await p.waitForTimeout(850)
+ await p.evaluate(()=>window.collection({songs:[],saved:{id:'seed',ids:['seed'],items:[{id:'seed',title:'Uji antrean'}],position:2000}}))
+ await button('Lanjutkan antrean')
+ assert.equal(await p.evaluate(()=>log.at(-1)),'resume')
+ await p.evaluate(()=>document.getElementById('resumeQueue')?.remove())
  await click('#tools [aria-label=Pengaturan]')
  await shot('settings')
  await button('Pemutar')
  await shot('player')
+ assert(await p.evaluate(()=>{
+  const knob=document.getElementById('pref-remember')
+  const style=getComputedStyle(knob,'::before')
+  return knob.checked&&style.transform==='none'&&parseFloat(style.translate)+parseFloat(style.width)<=knob.clientWidth-6
+ }))
  await p.selectOption('#pref-quality','high')
  await p.selectOption('#pref-wifi','medium')
  await click('#pref-skipSilence');await click('#pref-extraBuffer');await click('#pref-autoRadio')

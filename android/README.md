@@ -1,14 +1,23 @@
 # SELA Lyrics · Android 0.7.0 Alpha
 
-Versi uji Android 10 ke atas dengan Android System WebView terkini. Putar lagu di perangkat dengan lirik dan poster atau ikuti pemutar eksternal yang kompatibel. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
+Versi uji untuk Android 10 ke atas dengan Android System WebView terkini. Dua APK memakai ID baru dan kunci uji sementara agar bisa dipasang berdampingan dengan 0.6.2. Impor ulang ekstensi tepercaya, file lokal, dan playlist yang ingin dipakai. Data dan izin 0.6.2 tetap di aplikasi lama.
 
-## Kualitas audio 0.7.0
+## Perubahan di 0.7.0
 
-Sumber ekstensi dibaca melalui jendela memori 128 KiB. Batas persiapan 16 detik per sumber. Bila semua gagal, pesan merangkum jenis kegagalan tanpa alamat atau kredensial.
+- **Navigasi.** Geser halaman utama ke kiri atau kanan, usap pemutar mini ke atas, atau ketuk sampul kecil. Geser sampul besar ke kiri atau kanan untuk mengganti lagu, ke atas untuk membuka lirik dan ke bawah untuk mengecilkan pemutar. Tekan tombol untuk melihat respons sentuh. Proses memuat katalog memiliki indikator bergerak.
+- **Lirik.** Transisi baris, sorotan kata, gema, dan hentakan Electric mengikuti waktu audio. Gerak baris dan kata mengadaptasi versi Windows. **Tampilan dan nuansa → Tampilan → Kurangi gerak** menghentikan animasi dekoratif. Waktu lirik tetap berjalan.
+- **Pengaturan → Pemutar → Efek suara.** Ubah tempo 0,50–2,00×, pilih Slowed, Normal, atau Speed up. Aktifkan **Nada mengikuti tempo** untuk menghubungkan nada dan kecepatan. Matikan dan pilih 0 st untuk menjaga nada asli atau geser hingga ±12 semiton. Ikon atur ulang mengembalikan tempo, pitch, dan bass. Efek berlaku pada lagu yang diputar SELA. Bass dan panel equaliser sistem bergantung pada HP dan sesi audio aktif.
+- **Pemutar → Kebiasaan.** Aktifkan simpan antrean untuk melihat **Lanjutkan** di Beranda setelah membuka kembali aplikasi. SELA menyimpan posisi secara berkala dan saat dijeda. Musik dilanjutkan setelah diketuk. Opsi berhenti saat ditutup merespons penghapusan SELA dari daftar aplikasi terbaru. **Lewati hening** mendeteksi jeda lebih dari satu detik pada file lokal dan stream ekstensi yang dapat didekode. Opsi ini menggunakan dekoder tambahan dan bisa meningkatkan penggunaan daya. Tautan HTTPS pribadi diputar tanpa pemindaian jeda.
+- **Cari → YouTube Music.** Cari semua hasil, lagu, playlist, album, artis, atau video musik. Sumber yang dapat diputar tetap audio. Buka playlist atau album, pilih **Simpan sebagai playlist**, periksa judul lalu simpan. Salinan lokal berisi daftar lagu yang berhasil dimuat, hingga 300 per daftar dan 1.200 di koleksi. Playlist tidak tersinkron otomatis dengan akun YouTube. Pemutaran daring memerlukan ekstensi dan jaringan. **Unduhan** membuka pemilih file audio di HP.
+- **Acak dan radio.** Ketuk Acak saat mendengarkan YouTube Music untuk mengambil rekomendasi berdasarkan lagu yang sedang diputar. SELA mengacak hingga delapan lagu per putaran, menyaring unggahan ganda, mengurangi pengulangan artis dan mengecualikan riwayat 30 lagu terakhir. Saat layanan tak menyediakan rekomendasi, SELA mencoba artis atau album terkait dalam antrean atau koleksi. Ketuk lagi untuk memulihkan urutan awal. **Radio otomatis** melanjutkan antrean YouTube Music biasa saat hampir habis. Pemutar lokal mengacak isi antrean sendiri.
 
-Di pemutar besar, ketuk nama format di atas sampul atau buka **••• → Kualitas audio**. Pilih sumber yang tersedia untuk lagu ini. SELA memprioritaskan WebM sekitar 70 kbps, kemudian M4A sekitar 128 kbps jika tersedia. Saat persiapan gagal atau posisi pemutaran tidak bergerak selama sekitar 10 detik, SELA mencoba sumber lain. Perubahan kualitas bersifat per lagu. Jika ekstensi tidak mengirim sumber yang sesuai, menu tidak tersedia.
+## Kualitas streaming
 
-Uji emulator memakai enam detik audio senyap stereo 48 kHz yang dihasilkan dengan FFmpeg (libopus dan AAC) dan satu sumber sengaja tidak valid untuk menguji peralihan otomatis. Pengujian ini tidak mengukur ketersediaan lagu dari layanan.
+**Pengaturan → Pemutar** menyediakan Otomatis, Terendah, Sedang, dan Tertinggi. Pilih pengaturan tambahan untuk jaringan yang Android tandai tanpa batas kuota. SELA menerapkannya saat membuka sumber atau saat pilihan diubah. Terendah dan Tertinggi memakai bitrate minimum dan maksimum yang dilaporkan. Sedang mengambil nilai tengah bawah. Otomatis mengutamakan WebM sekitar 70 kbps lalu M4A sekitar 128 kbps. Jika informasi bitrate tidak tersedia, urutan bawaan berlaku.
+
+Ketuk nama format di atas sampul atau **••• → Kualitas audio** untuk memilih sumber khusus lagu itu. Jika sumber gagal disiapkan atau pemutaran macet, SELA mencoba pilihan lain. Buffer normal memakai blok 128 KiB. **Buffer lebih besar** memakai blok 384 KiB mulai lagu berikutnya. Data berada sementara di memori.
+
+**Privasi.** Izin status jaringan membedakan koneksi berkuota. Izin pengaturan audio mendukung efek sesi. Pemindaian hening membaca audio yang diputar tanpa meminta mikrofon. Riwayat radio dan referensi antrean tersimpan di perangkat. Menonaktifkan simpan antrean membuang antrean tersimpan.
 
 ## Memulai
 
@@ -54,7 +63,7 @@ Versi ini belum memuat login layanan, pemutaran streaming Spotify, dukungan DRM,
 
 APK SELA-Lyrics-Android-0.7.0-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
 
-Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4, 0.5 dan 0.6. Edisi lengkap memakai paket `studio.rafli.sela.android.motion070`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
+Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4, 0.5 dan 0.6.x. Edisi lengkap memakai paket `studio.rafli.sela.android.motion070`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
 
 Font Default mengikuti Windows untuk Brat Paper, Mono dan Stack menggunakan Arial 400 atau sans-serif bawaan jika Arial tidak tersedia. Pilihan font manual diutamakan.
 
@@ -81,6 +90,8 @@ Gunakan Linux, JDK 17, Gradle 8.14.3, Android SDK Platform 35, Build Tools 35.0.
 ```sh
 node android/test/lyrics.cjs
 node android/test/online.cjs
+javac -d android/out/tests android/player/Listening.java android/test/ListeningTest.java
+java -ea -cp android/out/tests studio.rafli.sela.android.ListeningTest
 javac -d android/out/tests android/player/PrivacyFilter.java android/test/PrivacyTest.java
 java -ea -cp android/out/tests studio.rafli.sela.android.PrivacyTest
 javac -d android/out/tests android/src/SessionClock.java android/stage/SpotifyClock.java android/test/ClockTest.java

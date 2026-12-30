@@ -13,6 +13,7 @@ function PlayerMenus({el,icon,btn,glyph,head,body,open,back,appearance,go,notify
  const quality=()=>({auto:t('Otomatis','Auto'),low:t('Terendah','Lowest'),medium:t('Sedang','Medium'),high:t('Tertinggi','Highest')})
  function update(key,value){
   options[key]=value
+  if(key==='remember'&&!value)document.getElementById('resumeQueue')?.remove()
   Sela.preference?.(key,String(value))
  }
  const group=title=>{

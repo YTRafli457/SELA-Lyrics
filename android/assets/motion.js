@@ -32,6 +32,7 @@ const Motion=(()=>{
     point=null
    }
    node.addEventListener('pointerdown',e=>{
+    if(point)reset()
     if(!e.isPrimary||e.button!==0||e.target.closest('input,select,label,.rail,.tabs,.types,.prefRow,.prefBlock,textarea'))return
     if(kind==='browse'&&!change(0)||kind==='face'&&!track())return
     point={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,el:node}

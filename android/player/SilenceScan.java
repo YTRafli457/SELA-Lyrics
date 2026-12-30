@@ -80,6 +80,7 @@ final class SilenceScan implements AutoCloseable {
             }
             if(format==null)return;
             int rate=format.getInteger(MediaFormat.KEY_SAMPLE_RATE),channels=format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+            if(rate<=0||channels<=0||channels>32)return;
             boolean raw="audio/raw".equals(mime);
             if(raw&&format.getInteger(MediaFormat.KEY_PCM_ENCODING,2)!=AudioFormat.ENCODING_PCM_16BIT)return;
             ByteBuffer buffer=raw?ByteBuffer.allocateDirect(256*1024):null;
@@ -89,15 +90,15 @@ final class SilenceScan implements AutoCloseable {
             }
             MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
             boolean end=false;
-            int idle=0;
+            int idle=0,lastSeek=-1;
             while(!closed&&idle<250){
                 if(until>head+16000){Thread.sleep(130);continue;}
-                if(input.getSampleTime()>=0&&input.getSampleTime()/1000<head-2500){
+                if(head-lastSeek>2300&&input.getSampleTime()>=0&&input.getSampleTime()/1000<head-2500){
+                    lastSeek=head;
                     input.seekTo(head*1000L,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
                     if(codec!=null)codec.flush();
                     start=-1;until=head;end=false;
-                    // Sparse sync tables may land far behind the seek. Decode forward from there.
-                    if(input.getSampleTime()/1000<head-2500)input.seekTo(head*1000L,MediaExtractor.SEEK_TO_NEXT_SYNC);
+
                 }
                 if(raw){
                     buffer.clear();
@@ -122,6 +123,7 @@ final class SilenceScan implements AutoCloseable {
                     MediaFormat f=codec.getOutputFormat();
                     if(f.getInteger(MediaFormat.KEY_PCM_ENCODING,2)!=AudioFormat.ENCODING_PCM_16BIT)return;
                     rate=f.getInteger(MediaFormat.KEY_SAMPLE_RATE);channels=f.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    if(rate<=0||channels<=0||channels>32)return;
                 }else if(out>=0){
                     if(info.size>0)inspect(codec.getOutputBuffer(out),(int)(info.presentationTimeUs/1000),rate,channels);
                     codec.releaseOutputBuffer(out,false);idle=0;

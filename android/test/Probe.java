@@ -122,9 +122,22 @@ public final class Probe extends Instrumentation {
             check(saved.contains(id)&&!saved.contains("silence.eapk")&&!saved.contains("streamables"),"Saved extension reference");
             advance("next",0,1100);
             check("Senja".equals(state.optString("title")),"Next extension track");
+            js("Sela.preference('quality','high')");
+            for(int i=0;i<45;i++){
+                advance(null,0,200);
+                if(state.optInt("quality")==2&&state.optBoolean("playing"))break;
+            }
+            check(state.optInt("quality")==2&&state.optBoolean("playing"),"Highest selects 160 kbps");
+            js("Sela.preference('quality','medium')");
+            for(int i=0;i<45;i++){
+                advance(null,0,200);
+                if(state.optInt("quality")==1&&state.optBoolean("playing"))break;
+            }
+            check(state.optInt("quality")==1&&state.optBoolean("playing"),"Medium selects 128 kbps");
             advance("shuffle",0,500);
             for(int retries=0;retries<20&&!"ready".equals(state.optString("radio"));retries++)advance(null,0,100);
             check("ready".equals(state.optString("radio")),"Radio recommendations");
+            check(!state.getString("localId").isEmpty(),"Active radio seed");
             advance("next",0,700);
             check(java.util.Arrays.asList("New","Third","Other").contains(state.optString("title")),"Radio excludes seed and recently heard");
             advance("stop",0,500);
@@ -181,6 +194,10 @@ public final class Probe extends Instrumentation {
             int at=state.getInt("position");
             advance(null,0,400);
             check(!state.getBoolean("playing")&&Math.abs(state.getInt("position")-at)<120,"Pause");
+            js("Sela.preference('speed','75')");
+            advance(null,0,350);
+            check(!state.optBoolean("playing")&&Math.abs(state.getInt("position")-at)<120,"Tempo edit keeps pause");
+            js("Sela.preference('resetAudio','1')");
             advance("seek",8700,1000);
             check(Math.abs(state.getInt("position")-8700)<500,"Seek");
             advance("play",0,900);
@@ -202,6 +219,10 @@ public final class Probe extends Instrumentation {
             advance("stop",0,450);
             JSONObject restored=QueueStore.read(ctx);
             check(restored!=null&&restored.getJSONArray("ids").length()==2&&restored.getBoolean("shuffle")&&!restored.toString().contains("content://"),"Restorable private queue");
+            js("Sela.resumeQueue()");
+            advance(null,0,1300);
+            check(id.equals(state.optString("localId"))&&state.optBoolean("playing")&&state.optBoolean("shuffle"),"Queue resumes on request");
+            advance("stop",0,550);
             check("undefined".equals(js("typeof Sela.listen").replace("\"","")),"No web playback bridge");
             check(Streaming.request("spotify","play","Langit & Malam").getPackage().equals(Streaming.SP),"Spotify intent");
             check(Streaming.request("ytmusic","search","A & B").getData().getQueryParameter("q").equals("A & B"),"Music search");
@@ -237,6 +258,11 @@ public final class Probe extends Instrumentation {
                     try{
                         JSONArray sections=Host.browse(provider,"search","instrumental");
                         notes.append("Live catalogue sections ").append(sections.length()).append("\n");
+                        // Metadata only. Availability is reported independently of deterministic fixtures.
+                        for(String filter:new String[]{"playlists","albums","artists"}){
+                            JSONArray filtered=Host.browse(provider,filter,"instrumental");
+                            notes.append("Live ").append(filter).append(" sections ").append(filtered.length()).append("\n");
+                        }
                     }catch(Exception|LinkageError e){
                         notes.append("Provider unavailable in CI: ").append(e.getClass().getSimpleName()).append("\n");
                         for(StackTraceElement frame:e.getStackTrace()){

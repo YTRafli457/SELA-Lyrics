@@ -33,7 +33,17 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
-          gradle -p android/host --no-daemon --console plain prepareHost probeModule
+          set -o pipefail
+          # A runner can get a temporary rate limit while resolving Kotlin.
+          for attempt in 1 2 3; do
+            if gradle -p android/host --no-daemon --console plain prepareHost probeModule 2>&1 | tee "$RUNNER_TEMP/sela-gradle.log"; then
+              break
+            fi
+            if [[ $attempt == 3 ]] || ! grep -Eq 'status code (429|50[0234])|timed out' "$RUNNER_TEMP/sela-gradle.log"; then
+              exit 1
+            fi
+            sleep $((attempt * 25))
+          done
           bash android/build.sh stage
           bash android/build.sh full
       - uses: actions/upload-artifact@v4
