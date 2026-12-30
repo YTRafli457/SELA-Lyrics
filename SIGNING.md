@@ -2,20 +2,20 @@
 
 SELA • Rafli Studio • Windows x64
 
-**Status saat ini** — SELA Lyrics 1.0.1 dari [build 52116999814](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52116999814) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
+**Status saat ini** — SELA Lyrics 1.1.0 dari [build 52827920343](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52827920343) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
 
-## Memeriksa installer 1.0.1
+## Memeriksa installer 1.1.0
 
-Ukuran file acuan 3.359.091 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
+Ukuran file acuan 3.648.316 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
 
 ```text
-755dc8eea113ebd3946b44dde1856254b5c66668c3ec45eb863512109a7a8be5
+c6fd0a1ab5c3fa21ba2f466d755ab2a92718a5b0e9858f9776fc92954a0ccdc6
 ```
 
 Jika berkas sudah ada di PC, buka PowerShell di folder unduhan dan periksa tanpa menjalankan EXE.
 
 ```powershell
-$file = '.\SELA-Lyrics-1.0.1-x64-Setup.exe'
+$file = '.\SELA-Lyrics-1.1.0-x64-Setup.exe'
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
@@ -23,6 +23,15 @@ Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, SignerCertifi
 Untuk build ini, hasil yang diharapkan pada pemeriksaan tanda tangan adalah **NotSigned**. Kecocokan hash hanya membandingkan isi dengan artefak acuan. Jika ragu, hash berbeda atau ada peringatan dari perangkat keamanan, jangan jalankan file. Biarkan SmartScreen dan antivirus aktif.
 
 [Microsoft menjelaskan reputasi unduhan](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). File baru bisa memicu peringatan sekalipun sudah memiliki tanda tangan valid. Kunci updater Tauri memverifikasi paket di dalam aplikasi. Windows dan Edge memakai pemeriksaan tersendiri.
+
+## Android 0.7.0 Alpha
+
+Kedua APK hanya untuk pengujian dan memakai kunci uji sementara. Gunakan nilai khusus untuk setiap berkas. Hash installer EXE di atas hanya berlaku untuk Windows.
+
+```text
+a30c7d132c21a43e30dd37f0d2649974453bbf4a9a5c020b1326a74f99bb6da8  SELA-Lyrics-Android-0.7.0-Alpha.apk
+b088654d08990c581ae6f714ba358ce0e7702c3b61ff86bf3ed39649c0e85f38  SELA-Lyrics-Player-0.7.0-Alpha.apk
+```
 
 ## Proses yang disiapkan untuk pengelola
 
@@ -42,5 +51,5 @@ Untuk build ini, hasil yang diharapkan pada pemeriksaan tanda tangan adalah **No
 - SELA membaca metadata sesi media Windows dan menganalisis audio lokal di perangkat. Tidak ada unggahan audio lokal untuk pemeriksaan file atau penandatanganan.
 - SELA Lyrics otomatis mencari lirik untuk sesi Windows dan audio lokal yang memiliki judul dan artis. Pencarian otomatis dan manual mengirim metadata lagu ke [LRCLIB](https://lrclib.net/). Pilih audio bersama .lrc untuk memakai file lokal sejak awal.
 - Pencarian katalog dan pemutaran konten pilihan pengguna menghubungi [Wikimedia Commons](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy).
-- Pemeriksaan pembaruan manual dan otomatis menghubungi [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Dalam build pengembangan, pemeriksaan otomatis aktif secara bawaan saat aplikasi dibuka, secara berkala dan saat pengguna kembali ke aplikasi atau terhubung kembali. Matikan di **Pengaturan → Pembaruan**. Tautan situs dan donasi dibuka atas pilihan pengguna.
+- Pemeriksaan pembaruan manual dan otomatis menghubungi [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Dalam edisi EXE, pemeriksaan otomatis aktif secara bawaan saat aplikasi dibuka, secara berkala dan saat pengguna kembali ke aplikasi atau terhubung kembali. Matikan di **Pengaturan → Pembaruan**. Untuk edisi Store, Microsoft Store mengelola pembaruan. Tautan situs dan donasi dibuka atas pilihan pengguna.
 - Penghapusan aplikasi tersedia melalui daftar aplikasi terpasang Windows. Simpan cadangan preset yang diinginkan sebelum menghapusnya.
