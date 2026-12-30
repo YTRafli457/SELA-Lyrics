@@ -1,5 +1,5 @@
 {
- "productName":"SELA Lyrics","version":"1.1.0","identifier":"studio.rafli.sela.lyrics",
+ "productName":"SELA Lyrics","version":"1.0.2","identifier":"studio.rafli.sela.lyrics",
  "build":{"frontendDist":"../ui"},
  "app":{"withGlobalTauri":true,"windows":[{"title":"SELA Lyrics","width":1130,"height":780,"dragDropEnabled":false,"minWidth":360,"minHeight":260}],
  "security":{"csp":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' blob:; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost https://lrclib.net https://api.github.com https://commons.wikimedia.org; media-src 'self' blob: https://upload.wikimedia.org; object-src 'none'; frame-src 'none'; base-uri 'none'","capabilities":[{"identifier":"main-window","windows":["main"],"permissions":["core:default"]}]}},

@@ -1,7 +1,7 @@
 name: SELA Microsoft Store MSIX (candidate)
 on:
   push:
-    branches: ['dev/windows-1.1.0']
+    branches: ['dev/windows-1.0.2']
     paths: ['.github/workflows/windows-msix.yml', 'store/**', 'src-tauri/**', 'ui/**']
   workflow_dispatch:
 

@@ -1,4 +1,4 @@
-# Preset video lirik di SELA Lyrics 1.1.0 untuk Windows
+# Preset video lirik di SELA Lyrics 1.0.2 untuk Windows
 
 Tekan **Q** di tampilan utama. Di **Tema → Preset video**, pilih satu kartu untuk menerapkan pasangan lirik dan latar. Preset mengganti pilihan Smart Mix yang aktif. Simpan kombinasi pribadimu dulu jika ingin membukanya kembali.
 

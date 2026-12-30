@@ -142,7 +142,10 @@ window.SelaUpdates=(()=>{
   const response=await fetch('https://api.github.com/repos/YTRafli457/SELA-Lyrics/releases?per_page=25',
    {signal:AbortSignal.timeout(9000),cache:'no-cache',credentials:'omit'})
   if(!response.ok)throw Error('GitHub unavailable')
+  // The original 1.1.0 installer was misnumbered. Ignore that asset even
+  // when a cached feed still presents it as stable, including on the beta channel.
   return (await response.json()).filter(x=>!x.draft&&valid.test(x.tag_name)&&
+   !(x.tag_name==='v1.1.0'&&x.assets?.some(a=>a.name==='SELA-Lyrics-1.1.0-x64-Setup.exe'))&&
    x.assets?.some(a=>a.state==='uploaded'&&/\.exe$/i.test(a.name)))
  }
  async function check(status,item){
