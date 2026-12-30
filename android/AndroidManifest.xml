@@ -1,9 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.android.quality062">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.android.motion070">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <application android:label="SELA Lyrics · 0.6.2" android:icon="@drawable/sela"
+    <application android:label="SELA Lyrics · 0.7.0" android:icon="@drawable/sela"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name="studio.rafli.sela.android.MainActivity" android:exported="true"

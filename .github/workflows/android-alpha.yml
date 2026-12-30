@@ -1,7 +1,7 @@
 name: Android alpha checks
 on:
   push:
-    branches: ['dev/android-0.1', 'dev/android-inapp-0.5']
+    branches: ['dev/android-0.1', 'dev/android-inapp-0.5', 'dev/android-motion-0.7']
     paths: ['android/**', '.github/workflows/android-alpha.yml']
 permissions:
   contents: read

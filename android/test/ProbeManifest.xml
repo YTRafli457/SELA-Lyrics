@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.rafli.sela.test">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
-    <instrumentation android:name="studio.rafli.sela.android.Probe" android:targetPackage="studio.rafli.sela.android.quality062"/>
+    <instrumentation android:name="studio.rafli.sela.android.Probe" android:targetPackage="studio.rafli.sela.android.motion070"/>
     <application android:label="SELA CI"/>
 </manifest>

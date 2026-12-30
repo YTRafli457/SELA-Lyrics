@@ -1,8 +1,8 @@
-# SELA Lyrics · Android 0.6.2 Alpha
+# SELA Lyrics · Android 0.7.0 Alpha
 
 Versi uji Android 10 ke atas dengan Android System WebView terkini. Putar lagu di perangkat dengan lirik dan poster atau ikuti pemutar eksternal yang kompatibel. Mode Video satu layar menampilkan tipografi bergerak secara langsung. Aplikasi ini tidak merekam video, mengambil audio, atau menjalankan equalizer.
 
-## Kualitas audio 0.6.2
+## Kualitas audio 0.7.0
 
 Sumber ekstensi dibaca melalui jendela memori 128 KiB. Batas persiapan 16 detik per sumber. Bila semua gagal, pesan merangkum jenis kegagalan tanpa alamat atau kredensial.
 
@@ -12,8 +12,8 @@ Uji emulator memakai enam detik audio senyap stereo 48 kHz yang dihasilkan denga
 
 ## Memulai
 
-- **SELA Player · 0.6.2** cocok untuk mencoba koleksi lokal tanpa akses notifikasi. Paket `studio.rafli.sela.android.quality062.player` bisa dipasang berdampingan dengan edisi lama. Siaran opsional Spotify hanya bekerja jika tersedia di perangkat.
-- **SELA Lyrics · 0.6.2** (edisi lengkap) juga dapat mengikuti sesi media Android dengan persetujuan pengguna. Akses sesi eksternal tidak diperlukan untuk memutar file lokal.
+- **SELA Player · 0.7.0** cocok untuk mencoba koleksi lokal tanpa akses notifikasi. Paket `studio.rafli.sela.android.motion070.player` bisa dipasang berdampingan dengan edisi lama. Siaran opsional Spotify hanya bekerja jika tersedia di perangkat.
+- **SELA Lyrics · 0.7.0** (edisi lengkap) juga dapat mengikuti sesi media Android dengan persetujuan pengguna. Akses sesi eksternal tidak diperlukan untuk memutar file lokal.
 - Buka **Tambah lagu** atau **+** untuk memilih beberapa file audio atau satu folder melalui pemilih sistem. Pilih folder untuk memasangkan, misalnya, `Malam.mp3` dengan `Malam.lrc` di lokasi yang sama. Lirik lokal yang terbaca diutamakan. Pilih **Lirik → Buka .lrc** jika ingin memasangkan file lain selama pemutaran.
 - Ketuk judul untuk mulai. Geser waktu, acak antrean, ulangi semua atau satu lagu, atau buka **•••** untuk antrean, playlist dan timer tidur. Tekan logo atau tombol Kembali untuk membuka koleksi sambil mendengarkan lewat pemutar mini.
 - **Cari** mencocokkan judul, artis, dan album lokal. **Koleksi** memuat lagu, favorit, riwayat dan playlist. Gunakan **•••** di samping lagu untuk mengaturnya. Hapus dari koleksi tidak menghapus berkas asli.
@@ -52,9 +52,9 @@ Versi ini belum memuat login layanan, pemutaran streaming Spotify, dukungan DRM,
 
 ## Menghubungkan pemutar
 
-APK SELA-Lyrics-Android-0.6.2-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
+APK SELA-Lyrics-Android-0.7.0-Alpha.apk menggunakan sesi media Android seperti versi 0.1. Pilih **Ikuti pemutar** di beranda dan tinjau penjelasan izin. Aktifkan pencarian LRCLIB jika diinginkan, lalu berikan akses notifikasi ke SELA Lyrics melalui pengaturan Android. Akses ini luas dan bisa dicabut. Aplikasi hanya menggunakan sesi media dan tidak mengolah pesan. Pemutar yang sedang berjalan diprioritaskan, dengan Spotify diutamakan saat ada beberapa sesi aktif. Sampul mengikuti metadata yang tersedia.
 
-Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4, 0.5 dan 0.6. Edisi lengkap memakai paket `studio.rafli.sela.android.quality062`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
+Biarkan Play Protect aktif. Jika diblokir, batalkan pemasangan. Kedua APK adalah percobaan terpisah dari 0.4, 0.5 dan 0.6. Edisi lengkap memakai paket `studio.rafli.sela.android.motion070`. Data dan izin versi terdahulu tidak ikut dipindah. Kunci sementara hanya untuk pengujian.
 
 Font Default mengikuti Windows untuk Brat Paper, Mono dan Stack menggunakan Arial 400 atau sans-serif bawaan jika Arial tidak tersedia. Pilihan font manual diutamakan.
 
@@ -96,4 +96,4 @@ Kedua varian menggunakan INTERNET dan layanan latar depan bertipe mediaPlayback.
 
 GitHub Actions menjalankan tes logika, pengecekan manifes dan tanda tangan, pratinjau Chromium dengan data sintetis dan pengujian emulator Android 15. Hasil emulator tidak menjamin kompatibilitas ColorOS, Google Play Protect atau layanan musik asli.
 
-Kode SELA mengikuti GPL-3.0 proyek induk. [Kode sumber versi Android](https://github.com/YTRafli457/SELA-Lyrics/tree/dev/android-inapp-0.5/android) tersedia bersama instruksi build di atas. Antarmuka dan model data menggunakan [Echo Common 1.0 oleh brahmkshatriya](https://github.com/brahmkshatriya/echo/tree/main/common) dengan [Unabandon Public License](https://github.com/brahmkshatriya/echo/blob/main/LICENSE.md). Setiap ekstensi memiliki lisensi sendiri dan tidak disertakan dalam APK. Kotlin, kotlinx.coroutines, kotlinx.serialization, OkHttp dan Okio menggunakan Apache 2.0. Lihat juga [lisensi Protocol Buffers](https://github.com/protocolbuffers/protobuf/blob/main/LICENSE). DM Sans dan Space Grotesk menyertakan lisensi OFL.
+Kode SELA mengikuti GPL-3.0 proyek induk. [Kode sumber versi Android](https://github.com/YTRafli457/SELA-Lyrics/tree/dev/android-motion-0.7/android) tersedia bersama instruksi build di atas. Antarmuka dan model data menggunakan [Echo Common 1.0 oleh brahmkshatriya](https://github.com/brahmkshatriya/echo/tree/main/common) dengan [Unabandon Public License](https://github.com/brahmkshatriya/echo/blob/main/LICENSE.md). Setiap ekstensi memiliki lisensi sendiri dan tidak disertakan dalam APK. Kotlin, kotlinx.coroutines, kotlinx.serialization, OkHttp dan Okio menggunakan Apache 2.0. Lihat juga [lisensi Protocol Buffers](https://github.com/protocolbuffers/protobuf/blob/main/LICENSE). DM Sans dan Space Grotesk menyertakan lisensi OFL.
