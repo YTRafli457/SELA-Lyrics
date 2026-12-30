@@ -1,4 +1,4 @@
-# SELA Lyrics 1.1.0 · Windows x64 dan web
+# SELA Lyrics 1.0.2 · Windows x64 dan web
 
 - **Empat preset video.** Tekan **Q → Preset video**, lalu pilih Tidal, Bloom, Scarlet, atau Encore. Lirik mengikuti waktu per suku kata jika tersedia di file LRC. Simpan kombinasi Smart Mix milikmu sebelum memilih preset.
 - **Tampilan untuk OBS.** Buka **⋯ → Mode rekam** dan pilih 1:1 atau 9:16. Di OBS pilih **Window Capture → SELA Capture**. Tampilkan lirik saja, pemutar mini, atau antarmuka lengkap. Logo pojok bersifat opsional. Mulai dan hentikan perekaman di OBS.
@@ -11,12 +11,11 @@
 
 SELA Lyrics 0.7.0 Alpha untuk Android 10 ke atas membawa gerakan lirik baru, navigasi usap, pengaturan tempo dan nada, serta pilihan untuk melanjutkan antrean.
 
-- **SELA Player** cocok untuk file lokal dan lirik .lrc tanpa izin membaca notifikasi.
-- **SELA Lyrics Android** juga bisa mengikuti sesi media aplikasi lain. Tinjau izin akses notifikasi sebelum mengaktifkannya. Izin ini tidak diperlukan untuk memutar file lokal.
+- **SELA Player** memutar musik lokal dan lirik LRC tanpa akses notifikasi.
+- **Ekstensi YouTube Music** kini bisa diunduh dari [halaman Android](https://rafli.studio/sela#android). Ikuti panduan di bawah tombol unduhan untuk mengimpor file .eapk melalui SELA Player.
 - Usap pemutar mini ke atas untuk membuka pemutar penuh. Usap sampul ke atas untuk melihat lirik. Buka **Pengaturan → Pemutar** untuk mengatur suara dan penyimpanan antrean.
-- Musik lokal bisa diputar tanpa ekstensi. Katalog daring memerlukan ekstensi terpisah dan koneksi internet.
 
-**Khusus pengujian.** Kedua APK ditandatangani dengan kunci uji sementara. Versi ini dipasang terpisah dari 0.6.2. Koleksi dan pengaturan lama tidak berpindah otomatis. Jika ada build uji dengan ID sama dan kunci berbeda, pembaruan langsung bisa gagal. Cadangkan data sebelum mengganti instalasi. Uji otomatis menggunakan emulator Android 15 dan data simulasi. Hasil di HP fisik bisa berbeda.
+**Khusus pengujian.** APK Alpha ditandatangani dengan kunci uji sementara. Versi ini dipasang terpisah dari 0.6.2. Koleksi dan pengaturan lama tidak berpindah otomatis. Jika ada build uji dengan ID sama dan kunci berbeda, pembaruan langsung bisa gagal. Cadangkan data sebelum mengganti instalasi. Uji otomatis menggunakan emulator Android 15 dan data simulasi. Hasil di HP fisik bisa berbeda.
 
 # SELA Lyrics 1.0.1 · Windows x64
 

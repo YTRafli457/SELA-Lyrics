@@ -1,21 +1,21 @@
 <p align="center">
   <img src="src-tauri/icons/icon.png" width="96" height="96" alt="Logo spektrum SELA">
 </p>
-<h1 align="center">SELA Lyrics 1.1.0</h1>
+<h1 align="center">SELA Lyrics 1.0.2</h1>
 <p align="center">
   <strong>Your music. Your lyrics. Your vibe.</strong><br>
   <em>Musikmu. Lirikmu. Suasanamu.</em>
 </p>
 <p align="center">
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.1.0/SELA-Lyrics-1.1.0-x64-Setup.exe"><img src="docs/download-windows.svg" width="296" height="62" alt="Unduh SELA untuk Windows x64 (.exe)"></a>
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.2/SELA-Lyrics-1.0.2-x64-Setup.exe"><img src="docs/download-windows.svg" width="296" height="62" alt="Unduh SELA untuk Windows x64 (.exe)"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.1.0/SELA-Lyrics-1.1.0-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,48 MiB<br>
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.2/SELA-Lyrics-1.0.2-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,48 MiB<br>
   <a href="https://apps.microsoft.com/detail/9NPMQRCMTDKJ">Microsoft Store</a> ·
   <a href="https://sela-lyrics-rafli.vercel.app/">Pemutar web</a> ·
   <a href="https://rafli.studio/sela#android">Android Alpha</a> ·
   <a href="https://rafli.studio/sela">Situs SELA</a> ·
-  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.1.0">Catatan rilis</a> ·
+  <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.0.2">Catatan rilis</a> ·
   <a href="SIGNING.md">Cek SHA-256</a> ·
   <a href="https://trakteer.id/rafli_firdaus11">Dukung via Trakteer</a>
 </p>
@@ -26,20 +26,28 @@
 
 | Platform | Versi | Cara mulai |
 | --- | --- | --- |
-| Windows 11 x64 | 1.1.0 | [Installer EXE](https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.1.0/SELA-Lyrics-1.1.0-x64-Setup.exe) · [Microsoft Store](https://apps.microsoft.com/detail/9NPMQRCMTDKJ) mengikuti jadwal penerbitan Store. |
-| Web | 1.1.0 | [Buka di peramban](https://sela-lyrics-rafli.vercel.app/), pilih **Video lirik**, lalu pilih preset. Mode Klasik dan Motion tetap tersedia. |
-| Android 10+ | 0.7.0 Alpha | [Player](https://github.com/YTRafli457/SELA-Lyrics/releases/download/android-v0.7.0-alpha/SELA-Lyrics-Player-0.7.0-Alpha.apk) untuk file lokal tanpa akses notifikasi, atau [Lyrics](https://github.com/YTRafli457/SELA-Lyrics/releases/download/android-v0.7.0-alpha/SELA-Lyrics-Android-0.7.0-Alpha.apk) untuk mengikuti sesi media dengan izin opsional. |
+| Windows 11 x64 | 1.0.2 | [Installer EXE](https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.2/SELA-Lyrics-1.0.2-x64-Setup.exe) · [Microsoft Store](https://apps.microsoft.com/detail/9NPMQRCMTDKJ) mengikuti jadwal penerbitan Store. |
+| Web | 1.0.2 | [Buka di peramban](https://sela-lyrics-rafli.vercel.app/), pilih **Video lirik**, lalu pilih preset. Mode Klasik dan Motion tetap tersedia. |
+| Android 10+ | 0.7.0 Alpha | [SELA Player · APK · 2,89 MiB](https://github.com/YTRafli457/SELA-Lyrics/releases/download/android-v0.7.0-alpha/SELA-Lyrics-Player-0.7.0-Alpha.apk) dan [Ekstensi YouTube Music · EAPK · 5,04 MiB](https://github.com/Abhishek890/Eco-Youtube_Music/releases/download/vba0fa73/Youtube_music-ba0fa73.eapk) |
+
+### Cara pasang di Android
+
+1. Unduh dan pasang **SELA Player**. Untuk memutar musik lokal dan membaca file LRC, cukup pasang APK ini.
+2. Untuk YouTube Music, unduh ekstensi dari tautan di atas. Di SELA Player, buka **Ekstensi → Impor .eapk**. Pilih **Youtube_music-ba0fa73.eapk** di folder **Unduhan**.
+3. Ketuk **Impor dan aktifkan YouTube Music**. Buka **Cari → YouTube Music** lalu ketik judul lagu.
+
+Ekstensi pihak ketiga dari Abhishek890 memerlukan koneksi internet. Pertahankan format **.eapk** dan impor dari dalam SELA Player. Gunakan hanya berkas dari sumber yang kamu percaya.
 
 APK Alpha memakai kunci uji sementara dan terpasang terpisah dari 0.6.2. Data lama tidak dipindah otomatis. Lihat [catatan pengujian dan SHA-256](https://github.com/YTRafli457/SELA-Lyrics/releases/tag/android-v0.7.0-alpha) serta [panduan, izin dan kode Android](https://github.com/YTRafli457/SELA-Lyrics/tree/android-v0.7.0-alpha/android).
 
-## Yang baru di Windows 1.1.0
+## Yang baru di Windows 1.0.2
 
 - **Empat preset video.** Tekan **Q → Preset video**, lalu pilih Tidal, Bloom, Scarlet, atau Encore. Lirik mengikuti waktu per suku kata jika tersedia di file LRC. Simpan kombinasi Smart Mix milikmu sebelum memilih preset.
 - **Tampilan untuk OBS.** Buka **⋯ → Mode rekam** dan pilih 1:1 atau 9:16. Di OBS pilih **Window Capture → SELA Capture**. Tampilkan lirik saja, pemutar mini, atau antarmuka lengkap. Logo pojok bersifat opsional. Mulai dan hentikan perekaman di OBS.
 - **Sinkronisasi.** Perubahan posisi lagu saat jeda ikut memperbarui baris lirik dan efek di jendela rekam.
 - **Pembaruan.** Edisi EXE memberi pilihan untuk melihat rilis baru, melewati satu versi, atau meminta pengingat besok. Edisi Store mengikuti pembaruan Microsoft Store.
 
-[Panduan empat preset](docs/lyric-edits.md) · [Pengujian pemutar web](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52828268988)
+[Panduan empat preset](docs/lyric-edits.md) · [Pengujian pemutar web](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52855751771)
 
 Untuk memperbarui edisi EXE, tutup SELA dan jalankan installer baru setelah memeriksa SHA-256. Pengguna edisi Microsoft Store dapat memeriksa pembaruan di Store. Nomor versi yang tersedia di sana bisa berbeda.
 
@@ -83,7 +91,7 @@ Tekan **Esc** di jendela rekam atau pilih **Bawaan** untuk menutupnya. Setiap ka
 | **Gradasi dan filter** | Pilih **Gradasi → Hanya latar** agar lirik tetap tenang. Aktifkan analisis audio untuk mengikuti musik. Atur urutan filter dan intensitas tiap lapisan. |
 | **Visualizer** | Coba 13 template bawaan. Pilih mode otomatis untuk lagu tanpa lirik, lalu buat atau impor desain sendiri. |
 
-[Catatan perubahan](CHANGELOG.md) · [Pengujian Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52827920343)
+[Catatan perubahan](CHANGELOG.md) · [Pengujian Windows](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52855751632)
 
 ## Template dan visualisasi musik
 
@@ -123,15 +131,15 @@ Tekan **Esc** di jendela rekam atau pilih **Bawaan** untuk menutupnya. Setiap ka
 5. Putar lagu. SELA langsung mengikuti sesi Windows yang aktif. Untuk mengganti bahasa, buka **⋯ → Settings → General → Language → Indonesia**.
 
 <details>
-<summary><strong>Nama file dan SHA-256 untuk 1.1.0</strong></summary>
+<summary><strong>Nama file dan SHA-256 untuk 1.0.2</strong></summary>
 
-`SELA-Lyrics-1.1.0-x64-Setup.exe` · 3.648.316 byte
+`SELA-Lyrics-1.0.2-x64-Setup.exe` · 3.647.590 byte
 
 ```text
-c6fd0a1ab5c3fa21ba2f466d755ab2a92718a5b0e9858f9776fc92954a0ccdc6
+66881d192b12755dc67a8d12421efe8dfd3a37f897091c785104756c011f4613
 ```
 
-Nilai ini khusus untuk installer [build Windows 1.1.0](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52827920343). File yang dikompilasi ulang bisa memiliki nilai yang berbeda.
+Nilai ini khusus untuk installer [build Windows 1.0.2](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52855751632). File yang dikompilasi ulang bisa memiliki nilai yang berbeda.
 
 </details>
 

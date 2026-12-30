@@ -2,20 +2,20 @@
 
 SELA • Rafli Studio • Windows x64
 
-**Status saat ini** — SELA Lyrics 1.1.0 dari [build 52827920343](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52827920343) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
+**Status saat ini** — SELA Lyrics 1.0.2 dari [build 52855751632](https://github.com/YTRafli457/SELA-Lyrics/actions/runs/52855751632) masih tanpa tanda tangan Authenticode. Belum ada layanan penandatanganan yang aktif untuk build ini. Berkas yang telah diunduh tidak berubah saat proses build diperbarui.
 
-## Memeriksa installer 1.1.0
+## Memeriksa installer 1.0.2
 
-Ukuran file acuan 3.648.316 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
+Ukuran file acuan 3.647.590 byte. SHA-256 di bawah hanya untuk installer NSIS dari build tersebut. Jangan memakainya untuk installer versi sebelumnya, MSI, atau hasil build ulang.
 
 ```text
-c6fd0a1ab5c3fa21ba2f466d755ab2a92718a5b0e9858f9776fc92954a0ccdc6
+66881d192b12755dc67a8d12421efe8dfd3a37f897091c785104756c011f4613
 ```
 
 Jika berkas sudah ada di PC, buka PowerShell di folder unduhan dan periksa tanpa menjalankan EXE.
 
 ```powershell
-$file = '.\SELA-Lyrics-1.1.0-x64-Setup.exe'
+$file = '.\SELA-Lyrics-1.0.2-x64-Setup.exe'
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
@@ -31,6 +31,12 @@ Kedua APK hanya untuk pengujian dan memakai kunci uji sementara. Gunakan nilai k
 ```text
 a30c7d132c21a43e30dd37f0d2649974453bbf4a9a5c020b1326a74f99bb6da8  SELA-Lyrics-Android-0.7.0-Alpha.apk
 b088654d08990c581ae6f714ba358ce0e7702c3b61ff86bf3ed39649c0e85f38  SELA-Lyrics-Player-0.7.0-Alpha.apk
+```
+
+SELA Player mengenali [ekstensi YouTube Music vba0fa73](https://github.com/Abhishek890/Eco-Youtube_Music/releases/download/vba0fa73/Youtube_music-ba0fa73.eapk) dari Abhishek890 berdasarkan SHA-256 berikut. [Cara impor di Android](https://rafli.studio/sela#android).
+
+```text
+a12efb320cbf09d33348699b14748a66ca614f360a3d6c2ea69de87c831ccdda  Youtube_music-ba0fa73.eapk
 ```
 
 ## Proses yang disiapkan untuk pengelola
