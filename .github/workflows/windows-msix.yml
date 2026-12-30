@@ -1,0 +1,137 @@
+name: SELA Microsoft Store MSIX (candidate)
+on:
+  push:
+    branches: ['dev/windows-1.1.0']
+    paths: ['.github/workflows/windows-msix.yml', 'store/**', 'src-tauri/**', 'ui/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      STORE_NAME: 'RafliStudio.SELALyrics'
+      STORE_PUBLISHER: 'CN=67DC32D7-ACE5-44A1-B541-353FE622D152'
+      STORE_DISPLAY: 'Rafli Studio'
+      SELA_UPDATER_PUBLIC_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/sync.cjs
+      - run: node tests/visual.cjs
+      - run: rustup update stable
+      - name: Prepare Store-only update UI
+        shell: pwsh
+        run: |
+          # The Store package uses its own status UI, with no GitHub update checks.
+          Copy-Item -LiteralPath store/updates.js -Destination ui/updates.js -Force
+          node --check ui/updates.js
+          if ($LASTEXITCODE) { throw 'Store UI syntax check failed.' }
+          npm install --no-save playwright
+          if ($LASTEXITCODE) { throw 'Playwright installation failed.' }
+          node store/check.cjs
+          if ($LASTEXITCODE) { throw 'Store UI check failed.' }
+      - name: Build SELA for x64 without desktop installers
+        shell: pwsh
+        run: |
+          npx --yes @tauri-apps/cli@2 build --no-bundle
+          if ($LASTEXITCODE) { throw 'Tauri build failed.' }
+      - name: Create and validate MSIX package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:STORE_NAME -notmatch '^[A-Za-z0-9.-]{3,50}$') { throw 'Invalid package identity name.' }
+          if ($env:STORE_PUBLISHER -notmatch '^CN=') { throw 'Use exact Partner Center publisher beginning CN=.' }
+          $identity = [System.Security.SecurityElement]::Escape($env:STORE_NAME)
+          $publisher = [System.Security.SecurityElement]::Escape($env:STORE_PUBLISHER)
+          $display = [System.Security.SecurityElement]::Escape($env:STORE_DISPLAY)
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $version = [string]$config.version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected an x.y.z stable version.' }
+          $msixVersion = "$version.0"
+          $root = Join-Path $env:RUNNER_TEMP 'sela-msix-staging'
+          $assets = Join-Path $root 'Assets'
+          New-Item -ItemType Directory -Path $assets -Force | Out-Null
+          New-Item -ItemType Directory -Path 'msix-output' -Force | Out-Null
+          Copy-Item -LiteralPath 'src-tauri/target/release/sela-lyrics.exe' -Destination (Join-Path $root 'SELA.exe')
+          Copy-Item -LiteralPath 'LICENSE' -Destination $root
+          Add-Type -AssemblyName System.Drawing
+          $source = [System.Drawing.Image]::FromFile((Resolve-Path 'src-tauri/icons/icon.png').Path)
+          try {
+            foreach ($size in @(44, 50, 150)) {
+              $bitmap = [System.Drawing.Bitmap]::new($size, $size)
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              try {
+                $graphics.Clear([System.Drawing.Color]::Transparent)
+                $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $graphics.DrawImage($source, 0, 0, $size, $size)
+                $bitmap.Save((Join-Path $assets "Logo$size.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $graphics.Dispose(); $bitmap.Dispose() }
+            }
+          } finally { $source.Dispose() }
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+            xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+            xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+            xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+            IgnorableNamespaces="uap rescap uap10">
+            <Identity Name="$identity" Publisher="$publisher" Version="$msixVersion" ProcessorArchitecture="x64"/>
+            <Properties>
+              <DisplayName>SELA Lyrics</DisplayName>
+              <PublisherDisplayName>$display</PublisherDisplayName>
+              <Description>SELA Lyrics</Description>
+              <Logo>Assets\Logo50.png</Logo>
+            </Properties>
+            <Resources><Resource Language="en-US"/><Resource Language="id-ID"/></Resources>
+            <Dependencies>
+              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/>
+            </Dependencies>
+            <Capabilities>
+              <Capability Name="internetClient"/>
+              <rescap:Capability Name="runFullTrust"/>
+            </Capabilities>
+            <Applications>
+              <Application Id="SELA" Executable="SELA.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+                <uap:VisualElements DisplayName="SELA Lyrics" Description="Music lyrics and visualization" BackgroundColor="transparent" Square150x150Logo="Assets\Logo150.png" Square44x44Logo="Assets\Logo44.png"/>
+              </Application>
+            </Applications>
+          </Package>
+          "@ | Set-Content -LiteralPath (Join-Path $root 'AppxManifest.xml') -Encoding utf8
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $makeappx = Get-ChildItem -Path (Join-Path $sdk '*\x64\makeappx.exe') -File |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (!$makeappx) { throw 'Windows SDK MakeAppx.exe not found.' }
+          $kind = 'Store'
+          $package = Join-Path (Resolve-Path 'msix-output').Path "SELA-Lyrics-$msixVersion-x64-$kind.msix"
+          & $makeappx.FullName pack /d $root /p $package /o
+          if ($LASTEXITCODE -or !(Test-Path -LiteralPath $package)) { throw 'MakeAppx pack failed.' }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'sela-msix-validation'
+          & $makeappx.FullName unpack /p $package /d $unpacked /o
+          if ($LASTEXITCODE) { throw 'MakeAppx unpack failed.' }
+          [xml]$manifest = Get-Content -LiteralPath (Join-Path $unpacked 'AppxManifest.xml') -Raw
+          if ($manifest.Package.Identity.Name -cne $env:STORE_NAME -or
+              $manifest.Package.Identity.Publisher -cne $env:STORE_PUBLISHER -or
+              $manifest.Package.Properties.PublisherDisplayName -cne $env:STORE_DISPLAY -or
+              $manifest.Package.Identity.Version -ne $msixVersion -or
+              $manifest.Package.Identity.ProcessorArchitecture -ne 'x64') { throw 'Package identity mismatch.' }
+          if ((Get-FileHash (Join-Path $root 'SELA.exe')).Hash -ne (Get-FileHash (Join-Path $unpacked 'SELA.exe')).Hash) { throw 'Executable changed during packaging.' }
+          if (Test-Path (Join-Path $unpacked 'AppxSignature.p7x')) { throw 'Unexpected package signature.' }
+          $hash = (Get-FileHash $package -Algorithm SHA256).Hash
+          "$hash  $(Split-Path $package -Leaf)" | Set-Content msix-output/SHA256SUMS.txt
+          Copy-Item -LiteralPath (Join-Path $unpacked 'AppxManifest.xml') -Destination msix-output/AppxManifest.xml
+          "SHA-256 (MSIX): $hash" >> $env:GITHUB_STEP_SUMMARY
+          "MSIX pack/unpack checks passed: $kind. This is unsigned; not installed or certified. Windows 11 x64 only pending clean-device testing." >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SELA-MSIX-Store-candidate
+          path: msix-output/
+          if-no-files-found: error
+          retention-days: 7

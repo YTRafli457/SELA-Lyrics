@@ -80,6 +80,7 @@ const Preferences=(()=>{
   row('author',t('Created by','Dibuat oleh'),'Rafli Studio')
   row('website',t('Website','Situs web'),'rafli.studio','https://rafli.studio/sela')
   row('music',t('Lyrics','Sumber lirik'),'LRCLIB')
+  row('fx','SELA Pro',t('Coming soon','Segera hadir'))
   row('code',t('Source code','Kode sumber'),'GitHub',repo)
   row('heart',t('Support SELA','Dukung SELA'),'Trakteer','https://trakteer.id/rafli_firdaus11')
   const links=item(root,'div','','aboutLinks')
