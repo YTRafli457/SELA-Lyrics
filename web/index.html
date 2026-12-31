@@ -40,9 +40,13 @@ button,a,header i,#credit{color:var(--tint)}button{border-color:#72ffb52b;backgr
 <main><section><img id="spImage" alt="Sampul album Spotify" hidden><canvas width="700" height="700" aria-label="Ilustrasi matahari di balik bukit"></canvas><div><h2 id="song"></h2><div id="artist"></div><a hidden id="credit" target="_blank" rel="noopener noreferrer">Sumber & lisensi ↗</a></div></section><div><i id="badge"></i><div id="screen"><div id="lines"></div><div id="stage" hidden></div>
 <div id="focusStage" data-effect="edit" data-face="Default" hidden><div id="copies" aria-hidden="true"></div><div id="verse"><div id="phrase"></div></div></div></div></div></main>
 <footer><button id="play" aria-label="Putar atau jeda">▶</button><small id="now"></small><input id="seek" type="range" min="0" step=".05" aria-label="Posisi"><small id="end"></small><span id="status"></span></footer>
-<div id="links"><a href="https://rafli.studio/sela#download">Windows ↗</a><a href="https://rafli.studio/sela#android">Android Alpha ↗</a><a href="https://github.com/YTRafli457/SELA-Lyrics/tree/main/web">Kode sumber</a><a href="LICENSE.txt">GPL-3.0</a></div>
+<div id="links"><a href="https://rafli.studio/sela#download">Windows ↗</a><a href="https://rafli.studio/sela#android">Android Alpha ↗</a><a href="https://rafli.studio/">Rafli Studio ↗</a><a href="https://github.com/YTRafli457/SELA-Lyrics/tree/main/web">Kode sumber</a><a href="LICENSE.txt">GPL-3.0</a></div>
 <dialog id="library"><div class="row"><h2>Jelajah musik</h2><button onclick="this.closest('dialog').close()" aria-label="Tutup">×</button></div>
 <small>Streaming gratis · Domain publik dan CC0</small>
+<div id="moveFavorites" hidden>
+ <button type="button" id="copyFavorites">Salin favorit dari player lama</button>
+ <small id="copyStatus" role="status">Buka di browser yang sama. Favorit lama tetap tersimpan.</small>
+</div>
 <form id="find" class="row"><input type="search" id="query" aria-label="Cari rekaman" placeholder="Judul atau komposer" maxlength="80"><button>Cari</button></form>
 <button id="favorites" aria-pressed="false">♡ Favorit saya</button><small id="resultMsg" role="status"></small><div id="results"></div></dialog><dialog id="modal"><button onclick="modal.close()">Tutup ×</button><div id="sources"><button id="manualCover" onclick="document.getElementById('picture').click()">Pilih sampul sendiri</button><input type="file" id="picture" style="display:none" accept="image/jpeg,image/png,image/webp"><button onclick="file.click()">Pilih audio dari perangkat</button><input hidden style="display:none" id="file" type="file" accept="audio/*"><small>File diputar di perangkatmu. Pencarian lirik mengirim judul dan artis ke LRCLIB.</small><input id="url" placeholder="Link Spotify, YouTube, atau Apple Music"><button id="go">Buka di pemutar asli ↗</button><small id="error"></small><button onclick="location.reload()">Kembali ke demo visual</button></div>
 <div id="settings"><small>Pencarian LRCLIB mengirim judul dan artis. Kamu juga bisa memilih file .lrc sendiri.</small><input id="titleInput" placeholder="Judul"><input id="nameInput" placeholder="Artis"><button id="search">Perbarui poster & cari lirik</button><button onclick="lrc.click()">Buka file .lrc</button><input style="display:none" id="lrc" type="file" accept=".lrc,.txt"><label>Majukan lirik <output id="shift"></output> detik<input type="range" min="-5" max="5" step=".1" value="0" id="offset"></label></div></dialog>
@@ -359,4 +363,4 @@ function listen(song){
  audioEl.src=song.url
  audioEl.play().catch(e=>{if(stream===song&&e.name==='NotAllowedError')note('Tekan putar untuk mulai.')})
 }
-</script></html>
+</script><script src="favorites.js"></script></html>

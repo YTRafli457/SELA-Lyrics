@@ -5,7 +5,7 @@ const web=fileURLToPath(new URL('.',import.meta.url))
 const ui=resolve(web,'../ui')
 const out=resolve(web,'dist')
 mkdirSync(join(out,'fonts'),{recursive:true})
-for(const name of ['index.html','presets.js','presets.css'])copyFileSync(join(web,name),join(out,name))
+for(const name of ['index.html','favorites.js','presets.js','presets.css'])copyFileSync(join(web,name),join(out,name))
 for(const name of ['design.js','timing.js','lyric-edits.js','lyric-edits.css','mark.svg'])copyFileSync(join(ui,name),join(out,name))
 for(const font of readdirSync(join(ui,'fonts'))){
  if(/^(barlow|bebas|bodoni|caveat)/i.test(font)&&/\.(woff|txt)$/.test(font))
