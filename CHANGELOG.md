@@ -12,7 +12,7 @@
 SELA Lyrics 0.7.0 Alpha untuk Android 10 ke atas membawa gerakan lirik baru, navigasi usap, pengaturan tempo dan nada, serta pilihan untuk melanjutkan antrean.
 
 - **SELA Player** memutar musik lokal dan lirik LRC tanpa akses notifikasi.
-- **Ekstensi YouTube Music** kini bisa diunduh dari [halaman Android](https://rafli.studio/sela#android). Ikuti panduan di bawah tombol unduhan untuk mengimpor file .eapk melalui SELA Player.
+- **Ekstensi YouTube Music** kini bisa diunduh dari [halaman Android](https://sela.rafli.studio/#android). Ikuti panduan di bawah tombol unduhan untuk mengimpor file .eapk melalui SELA Player.
 - Usap pemutar mini ke atas untuk membuka pemutar penuh. Usap sampul ke atas untuk melihat lirik. Buka **Pengaturan → Pemutar** untuk mengatur suara dan penyimpanan antrean.
 
 **Khusus pengujian.** APK Alpha ditandatangani dengan kunci uji sementara. Versi ini dipasang terpisah dari 0.6.2. Koleksi dan pengaturan lama tidak berpindah otomatis. Jika ada build uji dengan ID sama dan kunci berbeda, pembaruan langsung bisa gagal. Cadangkan data sebelum mengganti instalasi. Uji otomatis menggunakan emulator Android 15 dan data simulasi. Hasil di HP fisik bisa berbeda.

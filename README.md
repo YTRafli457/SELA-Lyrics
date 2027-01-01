@@ -12,9 +12,9 @@
 <p align="center">
   <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.2/SELA-Lyrics-1.0.2-x64-Setup.exe">Unduh untuk Windows x64</a> · 3,48 MiB<br>
   <a href="https://apps.microsoft.com/detail/9NPMQRCMTDKJ">Microsoft Store</a> ·
-  <a href="https://sela-lyrics-rafli.vercel.app/">Pemutar web</a> ·
-  <a href="https://rafli.studio/sela#android">Android Alpha</a> ·
-  <a href="https://rafli.studio/sela">Situs SELA</a> ·
+  <a href="https://play.rafli.studio/">Pemutar web</a> ·
+  <a href="https://sela.rafli.studio/#android">Android Alpha</a> ·
+  <a href="https://sela.rafli.studio/">Situs SELA</a> ·
   <a href="https://github.com/YTRafli457/SELA-Lyrics/releases/tag/v1.0.2">Catatan rilis</a> ·
   <a href="SIGNING.md">Cek SHA-256</a> ·
   <a href="https://trakteer.id/rafli_firdaus11">Dukung via Trakteer</a>
@@ -27,8 +27,12 @@
 | Platform | Versi | Cara mulai |
 | --- | --- | --- |
 | Windows 11 x64 | 1.0.2 | [Installer EXE](https://github.com/YTRafli457/SELA-Lyrics/releases/download/v1.0.2/SELA-Lyrics-1.0.2-x64-Setup.exe) · [Microsoft Store](https://apps.microsoft.com/detail/9NPMQRCMTDKJ) mengikuti jadwal penerbitan Store. |
-| Web | 1.0.2 | [Buka di peramban](https://sela-lyrics-rafli.vercel.app/), pilih **Video lirik**, lalu pilih preset. Mode Klasik dan Motion tetap tersedia. |
+| Web | 1.0.2 | [Buka di peramban](https://play.rafli.studio/), pilih **Video lirik**, lalu pilih preset. Mode Klasik dan Motion tetap tersedia. |
 | Android 10+ | 0.7.0 Alpha | [SELA Player · APK · 2,89 MiB](https://github.com/YTRafli457/SELA-Lyrics/releases/download/android-v0.7.0-alpha/SELA-Lyrics-Player-0.7.0-Alpha.apk) dan [Ekstensi YouTube Music · EAPK · 5,04 MiB](https://github.com/Abhishek890/Eco-Youtube_Music/releases/download/vba0fa73/Youtube_music-ba0fa73.eapk) |
+
+### Memindahkan favorit pemutar web
+
+Buka [play.rafli.studio](https://play.rafli.studio/) di browser dan perangkat yang sama dengan [pemutar lama](https://sela-lyrics-rafli.vercel.app/). Pilih **Cari musik → Salin favorit dari player lama**. Izinkan jendela pop-up bila diminta. Favorit yang sudah ada tetap tersimpan di kedua alamat. Proses ini hanya menyalin daftar favorit di browser, tanpa mengunggah file musik.
 
 ### Cara pasang di Android
 
