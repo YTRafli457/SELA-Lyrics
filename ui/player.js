@@ -89,7 +89,7 @@ async function localArt(f){
  if(meta.TALB)albumName=meta.TALB;if(meta.TCON)detectGenre(meta.TCON);if(meta.TIT2)$('song').textContent=$('titleInput').value=meta.TIT2
  if(meta.TPE1)$('artist').textContent=$('nameInput').value=meta.TPE1
  if((meta.TIT2||meta.TPE1)&&duration&&!manualLyrics)queueLyrics()
- refreshPoster();displayCover(meta.img)
+ window.SelaPlayer?.meta(f);refreshPoster();displayCover(meta.img)
  }catch{}
 }
 $('picture').onchange=e=>{let f=e.target.files[0];if(f){displayCover(f,true);$('modal').close()}e.target.value=''}
@@ -264,7 +264,11 @@ $('lrc').onchange=async e=>{
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('go').onclick=()=>{try{let u=new URL($('url').value);if(u.protocol==='https:'&&['open.spotify.com','youtu.be','youtube.com','www.youtube.com','music.youtube.com','music.apple.com'].includes(u.hostname)){window.open(u.href,'_blank','noopener,noreferrer');$('modal').close();return}}catch{}$('error').textContent='Periksa link musik kamu.'}
 const fileAudio=audioEl,netAudio=new Audio()
-function change(m){connectControls(null);window.selaAd=false;document.body.classList.toggle('waiting',false);stopLookup();clearTimeout(pollTimeout);albumName='';$('follow').textContent='Ikuti Windows';stream=null;$('credit').hidden=true;epoch++;version++;audioEl.pause();audioEl.onloadedmetadata=null;audioEl.onerror=null;audioEl.removeAttribute('src');audioEl.load();audioEl=fileAudio;SelaAudio.reset();running=false;mode=m;$('play').disabled=$('seek').disabled=m==='win';$('modal').close();key=''}
+function change(m){
+ window.SelaPlayer?.detach()
+ audioEl.onended=null
+ if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
+ connectControls(null);window.selaAd=false;document.body.classList.toggle('waiting',false);stopLookup();clearTimeout(pollTimeout);albumName='';$('follow').textContent='Ikuti Windows';stream=null;$('credit').hidden=true;epoch++;version++;audioEl.pause();audioEl.onloadedmetadata=null;audioEl.onerror=null;audioEl.removeAttribute('src');audioEl.load();audioEl=fileAudio;SelaAudio.reset();running=false;mode=m;$('play').disabled=$('seek').disabled=m==='win';$('modal').close();key=''}
 $('file').onchange=e=>{
  const files=Array.from(e.target.files)
  e.target.value=''
@@ -272,22 +276,25 @@ $('file').onchange=e=>{
  const lyrics=files.filter(f=>/\.lrc$/i.test(f.name))
  const audio=files.filter(f=>!lyrics.includes(f))
  if(files.length===1&&lyrics.length){$('modal').close();return importLyrics(lyrics[0])}
+ if(window.SelaPlayer)return window.SelaPlayer.openFiles(files)
  if(audio.length!==1||lyrics.length>1){
   Experience.notice(Experience.t('Choose one audio file and optionally one .lrc.','Pilih satu audio dan, jika ada, satu file .lrc.'))
   return
  }
- const f=audio[0]
+ playLocal(audio[0],lyrics[0])
+}
+function playLocal(f,sidecar){
  change('local');SelaAudio.enable(fileAudio)
- if(objectURL)URL.revokeObjectURL(objectURL)
  const parts=f.name.replace(/\.[^.]+$/,'').split(' - '),a=parts.length>1?parts.shift():''
- key=JSON.stringify(['file',f.name,f.size,f.lastModified])
+ key=JSON.stringify(['file',f.name,f.size,f.lastModified,f.webkitRelativePath||''])
  track(parts.join(' - '),a,0)
  localArt(f);note('Membaca audio…',true)
- if(lyrics.length)importLyrics(lyrics[0])
+ if(sidecar)importLyrics(sidecar)
  audioEl.onloadedmetadata=()=>{duration=audioEl.duration;if(!manualLyrics)queueLyrics()}
  audioEl.onerror=()=>note('Format audio tidak didukung.')
  audioEl.src=objectURL=URL.createObjectURL(f)
- audioEl.play().catch(()=>{})
+ const ticket=epoch
+ audioEl.play().catch(e=>{if(epoch===ticket&&e.name==='NotAllowedError')note('Tekan putar untuk mulai.')})
 }
 function jump(t){if(mode==='win')return;time=Math.max(0,Math.min(duration,t));if(mode==='local')audioEl.currentTime=time}
 $('seek').oninput=e=>jump(+e.target.value)
@@ -324,7 +331,7 @@ function paintResults(items,info=''){
  $('resultMsg').textContent=info||items.length+' rekaman · Wikimedia Commons'
  for(const song of items){
  const row=document.createElement('div'),play=document.createElement('button'),star=document.createElement('button'),sub=document.createElement('small'),src=document.createElement('a')
- play.textContent='▶  '+song.title;sub.textContent=song.artist;play.append(sub);play.onclick=()=>listen(song)
+ play.textContent='▶  '+song.title;sub.textContent=song.artist;play.append(sub);play.onclick=()=>window.SelaPlayer?window.SelaPlayer.openSong(song):listen(song)
  star.textContent=favorites.has(song.file)?'♥':'♡';star.setAttribute('aria-label','Favorit '+song.title);star.setAttribute('aria-pressed',favorites.has(song.file))
  star.onclick=()=>{
  if(favorites.has(song.file))favorites.delete(song.file);else favorites.set(song.file,song)
@@ -332,7 +339,15 @@ function paintResults(items,info=''){
  if(onlyFav)filterList();else{star.textContent=favorites.has(song.file)?'♥':'♡';star.setAttribute('aria-pressed',favorites.has(song.file))}
  }
  src.href=sourceURL(song);src.target='_blank';src.rel='noopener noreferrer';src.textContent='↗';src.setAttribute('aria-label','Sumber '+song.title)
- row.append(play,star,src);list.append(row)
+ row.append(play,star)
+ if(window.SelaPlayer){
+  const add=document.createElement('button')
+  add.textContent='+';add.title=Experience.t('Add to queue','Tambah ke antrean')
+  add.setAttribute('aria-label',add.title+' · '+song.title)
+  add.onclick=()=>{$('resultMsg').textContent=window.SelaPlayer.enqueueSong(song)}
+  row.append(add)
+ }
+ row.append(src);list.append(row)
  }
 }
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
@@ -369,7 +384,6 @@ $('find').onsubmit=async e=>{
 function listen(song){
  if(!/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(song.url))return
  change('local');audioEl=netAudio;stream=song;$('library').close()
- if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
  track(song.title,song.artist,0);detectGenre('classical')
  $('credit').href=sourceURL(song);$('credit').hidden=false
  note('Memuat rekaman…',true)

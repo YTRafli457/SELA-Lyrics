@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+require('./queue.cjs')
 const matcher=require('../ui/sync.js')
 const item={trackName:'Tiba',artistName:'Artis',duration:90,albumName:'Satu',syncedLyrics:'[00:00]a'}
 const select=xs=>matcher.choose(xs,'Tiba (Official Video)','Artis',90,'Satu')

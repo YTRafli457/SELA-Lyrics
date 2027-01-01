@@ -4,6 +4,7 @@ const {pathToFileURL}=require('node:url')
 ;(async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
+ await require('./player-preview.cjs')(browser)
  await require('./lyric-edits.cjs')(browser)
  await require('./release.cjs')(browser)
  await require('./update-alerts.cjs')(browser)

@@ -14,6 +14,7 @@ function connectControls(x){
 }
 async function sendControl(action,value=0){
  const x=liveSession
+ if(mode==='local'&&window.SelaPlayer?.active())return window.SelaPlayer.control(action,value)
  if(!invoke||!x||mode!=='win'||controlBusy||window.selaAd)return
  controlBusy=true
  let limit
@@ -42,7 +43,7 @@ function initTransport(){
  $('repeat').onclick=()=>sendControl('repeat',((liveSession?.controls?.repeat||0)+1)%3)
  $('seek').addEventListener('change',e=>{if(mode==='win')sendControl('seek',+e.target.value)})
  window.addEventListener('keydown',e=>{
-  if(mode!=='win'||!e.altKey||e.repeat||document.querySelector('dialog[open]'))return
+  if((mode!=='win'&&!window.SelaPlayer?.active())||!e.altKey||e.repeat||document.querySelector('dialog[open]'))return
   if(['ArrowLeft','ArrowRight'].includes(e.key)){
    const button=$(e.key==='ArrowRight'?'next':'previous')
    if(!button.hidden){e.preventDefault();button.click()}

@@ -1,6 +1,16 @@
 // Only analyse the file the listener has opened. Never request microphone access.
 const SelaAudio=(()=>{
  let ctx,node,wave,fft,last=0,avg=0,intervals=[],tap=0,source
+ const bands=[],gains=[0,0,0]
+ let trim
+ function equalize(levels){
+  for(let i=0;i<3;i++){
+   gains[i]=Math.min(9,Math.max(-9,Number(levels[i])||0))
+   if(bands[i])bands[i].gain.setTargetAtTime(gains[i],ctx.currentTime,.024)
+  }
+  // Reserve headroom for boosts. The neutral setting is unity gain.
+  if(trim)trim.gain.setTargetAtTime(10**(-Math.max(0,...gains)/20),ctx.currentTime,.024)
+ }
  let info={active:false}
  function enable(el){
   try{
@@ -8,7 +18,14 @@ const SelaAudio=(()=>{
     ctx=new AudioContext()
     const input=ctx.createMediaElementSource(el)
     node=ctx.createAnalyser();node.fftSize=8192
-    input.connect(node);node.connect(ctx.destination)
+    trim=ctx.createGain()
+    let tail=input.connect(trim)
+    for(const [type,hz] of [['lowshelf',135],['peaking',1300],['highshelf',7200]]){
+     const band=ctx.createBiquadFilter();band.type=type;band.frequency.value=hz
+     bands.push(band);tail=tail.connect(band)
+    }
+    equalize(gains)
+    tail.connect(node);node.connect(ctx.destination)
     fft=new Uint8Array(node.frequencyBinCount);wave=new Float32Array(node.fftSize)
    }
    ctx.resume().catch(()=>{})
@@ -40,5 +57,5 @@ const SelaAudio=(()=>{
   let bpm=intervals.length>=4?Math.round(60/[...intervals].sort((a,b)=>a-b)[Math.floor(intervals.length/2)]):0
   return info={active:true,rate:ctx.sampleRate,bpm,peak,rms,bass,mid,treble,silent:rms<.004,onset,energy:Math.min(1,3*rms+.4*bass),pulse:tap?Math.max(0,1-4*(t-tap)):0,fft,wave}
  }
- return {enable,measure,reset}
+ return {enable,measure,reset,equalize}
 })()

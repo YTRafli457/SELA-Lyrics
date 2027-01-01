@@ -1,0 +1,98 @@
+#musicBox #openPlayer{display:flex;align-items:center;gap:10px;background:#baa1ff17;border:1px solid #b7a2fb33;border-radius:12px;margin-bottom:5px;color:#ebe2ff;font-weight:700}
+#musicBox #openPlayer::after{content:'Ctrl J';margin-left:auto;font:12px var(--body,sans-serif);opacity:.75}
+#musicBox #openPlayer:hover{background:#baa1ff2e}
+#selaPlayer,#plEdit{color-scheme:dark;--accent:#cfbbff;--sub:#c0bad3;--border:#eae0ff1b;color:#faf8ff;border:1px solid #e9dfff26;background:radial-gradient(ellipse at 24% -10%,#46316d 0,transparent 51%),linear-gradient(128deg,#1e192f,#131222 72%);padding:0;margin:auto;letter-spacing:normal;line-height:1.35;font:400 14px "DM Sans",system-ui,sans-serif;box-shadow:0 30px 100px #07031391}
+#selaPlayer{width:min(900px,94vw);height:min(670px,92dvh);max-width:96vw;max-height:94dvh;border-radius:26px}
+#selaPlayer[open]{display:grid;grid-template-rows:auto auto auto auto minmax(142px,1fr) auto auto;overflow:auto}
+#selaPlayer::backdrop,#plEdit::backdrop{background:#09061599;backdrop-filter:blur(18px)}
+:is(#selaPlayer,#plEdit) :is(input,select,button){color:inherit;width:auto;max-width:100%;min-width:0;margin:0;cursor:pointer;border:1px solid var(--border);background:#e8deff0a;padding:10px 13px;border-radius:12px;font:inherit;letter-spacing:normal}
+:is(#selaPlayer,#plEdit) input:not([type=checkbox],[type=range]){cursor:text;background:#0a08182e}
+:is(#selaPlayer,#plEdit) input::placeholder{color:#b8b0d1}
+:is(#selaPlayer,#plEdit) :is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:is(#selaPlayer,#plEdit) button{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:9px;border-color:transparent;background:none;min-height:36px;flex-shrink:0;color:#ebe6fe}
+:is(#selaPlayer,#plEdit) button.plText{padding-inline:12px;font-weight:500}
+:is(#selaPlayer,#plEdit) button:hover:not(:disabled){background:#dfd3ff17}
+:is(#selaPlayer,#plEdit) button[aria-pressed=true]{background:#c4a1ff24;color:#e2ccff}
+:is(#selaPlayer,#plEdit) button.plPrimary,#selaPlayer #plPlay{color:#241636;background:var(--accent);border-radius:22px;font-weight:bold;padding-inline:16px}
+:is(#selaPlayer,#plEdit) button.plPrimary:hover,#selaPlayer #plPlay:hover{background:#e9ddff}
+:is(#selaPlayer,#plEdit) svg{display:block;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(#selaPlayer,#plEdit) small{display:block;margin:0;font-size:12px;letter-spacing:normal;color:var(--sub);line-height:1.45}
+:is(#selaPlayer,#plEdit) .plFlex{display:flex;align-items:center;gap:8px;min-width:0}
+:is(#selaPlayer,#plEdit) .plFill{min-width:0;flex:1}
+#selaPlayer .plTitle{padding:22px 24px 13px;gap:10px}
+#plHeading{font:700 clamp(20px,3.3vw,29px) "Space Grotesk",system-ui,sans-serif;letter-spacing:-.055em}
+#selaPlayer .plSwitch{justify-content:space-between;padding:0 23px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+#plTabs{display:flex;overflow:auto;gap:2px;scrollbar-width:thin}
+#plTabs button{color:var(--sub);border-radius:24px;font-size:13px;padding:8px 11px}
+#plTabs button[aria-pressed=true]{color:white;background:#ffffff18}
+#plLists select{min-width:80px;width:142px;padding:8px 10px;font-size:13px;text-overflow:ellipsis}
+#plLists option{background:#211935}
+#selaPlayer #plLists{gap:2px}
+#selaPlayer #plActions{padding:15px 24px 9px}
+#selaPlayer .plAdd{background:#e3d8ff16}
+#selaPlayer .plOptions{color:var(--sub);padding:3px 25px 12px;font-size:12px}
+#selaPlayer #plKeep{width:15px;height:15px;padding:0;flex:none;accent-color:var(--accent)}
+#plRows{min-width:0;overflow:auto;padding:0 15px;scrollbar-color:#ffffff29 transparent;scrollbar-width:thin;overscroll-behavior:contain}
+#selaPlayer .plRow{display:flex;align-items:center;min-width:0;border-radius:13px;gap:6px;padding:3px 9px}
+#selaPlayer .plRow:hover{background:#ffffff07}
+#selaPlayer .plCurrent{background:linear-gradient(95deg,#ab86ff29,#a67dff0b)}
+#selaPlayer .plSong,#selaPlayer .plSong:hover{flex:1;gap:13px;text-align:left;justify-content:flex-start;padding:8px 6px;background:none}
+#selaPlayer .plNumber{display:grid;place-content:center;width:27px;color:var(--sub);flex:none;font-variant-numeric:tabular-nums;font-size:12px}
+#selaPlayer .plCurrent .plNumber,#selaPlayer .plCurrent strong{color:var(--accent)}
+#selaPlayer .plHeart[aria-pressed=true]{background:none;color:#e6b0df}
+#selaPlayer .plHeart[aria-pressed=true] svg{fill:currentColor}
+#selaPlayer .plCaption{min-width:0;display:block;text-align:left}
+#selaPlayer .plCaption :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px}
+#selaPlayer .plCaption small{margin-top:3px;font-size:12px;color:var(--sub)}
+#selaPlayer .plBlank{text-align:center;padding:18px 6px;display:grid;justify-items:center;align-content:center;gap:9px;height:100%;min-height:155px}
+#selaPlayer .plBlank>svg{width:32px;height:32px;color:var(--accent)}
+#selaPlayer .plBlank strong{font:bold 25px "Space Grotesk",sans-serif;letter-spacing:-.045em}
+#selaPlayer .plBlank button{margin-top:8px}
+#plInfo{padding:10px 24px;color:#bcb4d0;line-height:1.5;font-size:12px}
+#plDock{border-top:1px solid var(--border);padding:16px 24px;background:linear-gradient(100deg,#54407238,#9482dd12);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:15px}
+#plCover,#plMark{width:45px;height:45px;border-radius:10px}
+#plButtons{justify-content:center}
+#selaPlayer #plPlay{width:44px;height:44px;min-height:0;padding:0}
+#plClock{font-variant-numeric:tabular-nums;font-size:11px;white-space:nowrap}
+#selaPlayer #plProgress,#plEdit input[type=range]{accent-color:#d1beff;border:none;background:none;padding:0;min-width:35px}
+#plRepeat{position:relative}
+#plRepeat::after{content:attr(data-one);position:absolute;right:2px;bottom:0;font-size:10px}
+#plEdit[open]{width:min(420px,92vw);padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+#plEdit button.plText{justify-content:flex-start;text-align:left}
+#plEdit label>span{width:65px}
+#plEdit output{width:46px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:865px){
+ #selaPlayer .plSwitch{gap:4px}
+ #plDock{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #plDock .plSeek{grid-column:1/-1}
+ #plTabs svg{display:none}
+}
+@media(max-width:670px){
+ #selaPlayer .plTitle{padding:12px 10px;gap:3px}
+ #selaPlayer .plTitle img{width:25px;height:25px}
+ #selaPlayer .plTitle button span,#selaPlayer #plActions button:not(.plPrimary) span{display:none}
+ #selaPlayer :is(.plSwitch,#plActions,.plOptions,#plInfo,#plDock){padding:6px 10px}
+ #selaPlayer #plActions{gap:3px}
+ #plTabs button{padding:7px 9px}
+ #selaPlayer #plLists{width:100%}
+ #plNames{flex:1}
+ #plRows{padding:0 5px}
+ #selaPlayer .plRow,#selaPlayer .plSong,#selaPlayer #plButtons{gap:1px;padding:3px}
+ #selaPlayer .plRow button,#selaPlayer #plButtons button{padding:6px}
+ #selaPlayer .plNumber,#plCover,#plMark{display:none}
+ #plDock .plCaption strong{font-size:13px}
+ #selaPlayer .plOptions{font-size:11px}
+ #selaPlayer #plPlay{width:36px;height:36px}
+ #selaPlayer .plBlank{min-height:175px}
+}
+@media(max-width:430px){
+ #selaPlayer .plTitle button,#selaPlayer #plActions button{padding:7px}
+ #selaPlayer .plRow button{padding:5px}
+ #selaPlayer #plAll span{display:none}
+ #selaPlayer .plCaption strong{font-size:13px}
+ #selaPlayer #plDock{display:flex;flex-direction:column;align-items:stretch}
+}
+@media(max-height:570px){
+ #selaPlayer[open]{display:block;overflow:auto}
+ #selaPlayer #plRows{max-height:55vh}
+}
